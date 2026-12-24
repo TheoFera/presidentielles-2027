@@ -1,0 +1,5 @@
+brigitte-combat-v1 nouveau/brigitte-base-v1.png ../../assets/images/candidats/attal/attal-combat-v6.png
+brigitte-movement-v1 nouveau/brigitte-base-v1.png ../../assets/images/candidats/attal/attal-movement-v6.png
+brigitte-actions-v1 nouveau/brigitte-base-v1.png ../../assets/images/candidats/attal/attal-actions-v6.png
+brigitte-garde-v1 nouveau/brigitte-base-v1.png ../../assets/images/candidats/attal/attal-garde-v7.png
+brigitte-chutes-v1 nouveau/brigitte-base-v1.png ../../assets/images/candidats/attal/attal-chutes-v7.png
