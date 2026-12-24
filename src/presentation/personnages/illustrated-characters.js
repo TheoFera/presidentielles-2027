@@ -86,6 +86,12 @@ export function meetingCrowdRow(entity, state) {
 }
 
 export function drawIllustratedCharacter(renderer, entity, x, state) {
+  // Double de Macron (« En même temps ») : le même personnage, un peu transparent et nimbé d'or.
+  if (entity.role === 'HOLOGRAMME' && entity.mirrored) {
+    const { ctx } = renderer, appear = Math.min(1, (state.tick - (entity.spawn_tick || 0)) / Math.max(1, (entity.ready_tick || 1) - (entity.spawn_tick || 0)));
+    ctx.save(); ctx.globalAlpha *= .72 * appear; ctx.shadowColor = '#ffd75e'; ctx.shadowBlur = 14;
+    try { return drawCharacter(renderer, { ...entity, role: 'CANDIDAT', minor: true }, x, state); } finally { ctx.restore(); }
+  }
   const size = entity.role === 'CANDIDAT' ? CANDIDATE_SIZE[entity.faction_id] : null;
   if (!size) return drawCharacter(renderer, entity, x, state);
   // Candidat plus grand (Riner) : tout son dessin est agrandi autour de ses pieds, quels que soient la pose et l'ultime.

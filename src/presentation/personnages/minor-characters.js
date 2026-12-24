@@ -21,6 +21,7 @@ export const MINOR_LOOKS = {
   retailleau: { name: 'Retailleau', fullName: 'Bruno Retailleau', suit: '#1f2a3a', shirt: '#f0f2f4', accent: '#2d8fcf', hair: '#696763', hairStyle: 'receding', build: 0.95, tall: 1, tie: true, glasses: true },
   attal: { name: 'Attal', fullName: 'Gabriel Attal', suit: '#1d2f5a', shirt: '#f5f5f2', accent: '#ee9322', hair: '#2a211d', hairStyle: 'short', build: 0.9, tall: 0.98, tie: false, young: true },
   durif: { name: 'Durif', fullName: 'Sylvain Durif', suit: '#f3efe4', shirt: '#f7f4ea', accent: '#c9b26b', hair: '#f2f0ea', hairStyle: 'mop', build: 0.9, tall: 1, tie: false, trousers: '#ece6d6' },
+  macron: { name: 'Macron', fullName: 'Emmanuel Macron', suit: '#1e2638', shirt: '#f5f5f2', accent: '#1f3b73', hair: '#6b4f3a', hairStyle: 'short', build: 0.95, tall: 1, tie: true },
   riner: { name: 'Riner', fullName: 'Teddy Riner', suit: '#2b2e35', shirt: '#f4f4f2', accent: '#2f6fd1', hair: '#1b1512', hairStyle: 'short', build: 1.35, tall: 1.15, tie: true, skin: '#7a4a30' },
 };
 

@@ -1,6 +1,6 @@
 export function electoralReport(state, config, candidate) {
   const hz = config.balance.simulation_architecture.fixed_tick_hz;
-  const names = { melenchon: 'Mélenchon', le_pen: 'Le Pen', philippe: 'Philippe', neutral: 'Neutres', pending: 'À apparaître' };
+  const names = { melenchon: 'Mélenchon', le_pen: 'Le Pen', philippe: 'Lisnard', neutral: 'Neutres', pending: 'À apparaître' };
   const scores = support => Object.entries(names).map(([id, name]) => `${name} ${support[id].toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`).join(' · ');
   const poll = state.polls[candidate.faction_id];
   const lines = ['', '— ÉLECTEURS PHYSIQUES —', `${state.npcs.length} / ${config.layout.total_electors} PNJ apparus`,

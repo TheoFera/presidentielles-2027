@@ -1,4 +1,4 @@
-import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit } from './combat-state.js';
+import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit, combatState } from './combat-state.js';
 import { combatDelta, combatPosition } from './combat-geometry.js';
 import { MINOR_ULTIMATE_KINDS, pendingSatchel, invisibleToEnemies } from './minor-ultimate-catalog.js';
 
@@ -67,6 +67,21 @@ export function startMinorUltimate(sim, owner, power) {
       Object.assign(power, { launch_tick: tick + seconds(sim, b.flute.play_seconds), launched: false, travelled: 0,
         height: (owner.combat.height || 0) + b.flute.height, hit_ids: [] });
       power.expires_tick = power.launch_tick + seconds(sim, b.flute.range / b.flute.speed) + 1; break;
+    case 'EN_MEME_TEMPS': {
+      // Un double apparaît de l'autre côté de l'adversaire le plus proche et rejoue chaque geste en miroir.
+      const s = b.en_meme_temps, target = nearestEnemy(sim.state, owner, s.range, t => t.role === 'CANDIDAT') || nearestEnemy(sim.state, owner, s.range);
+      power.trail = []; power.target_id = target?.id ?? null;
+      power.pivot_x = target?.x ?? combatPosition(sim.state, owner.x + owner.facing * s.fallback_distance);
+      power.expires_tick = tick + seconds(sim, s.appearance_seconds + s.duration_seconds);
+      const x = 2 * power.pivot_x - owner.x;
+      sim.state.temporary_units.push({ id: `temporary:${sim.state.next_temporary_id++}`, power_id: power.id, owner_id: owner.id,
+        role: 'HOLOGRAMME', faction_id: owner.faction_id, ...(owner.team_id ? { team_id: owner.team_id } : {}), temporary: true, expired: false,
+        x: sim.state.debate_bounds ? Math.min(sim.state.debate_bounds.max, Math.max(sim.state.debate_bounds.min, x)) : combatPosition(sim.state, x),
+        follow_offset: 0, facing: -owner.facing, mirror_delay_ticks: 0, mirror_done_id: null, mirrored: true, moving: false,
+        spawn_tick: tick, ready_tick: tick + seconds(sim, s.appearance_seconds), expires_tick: power.expires_tick, hidden_durability: 0,
+        combat: combatState(), persuasion_target_ids: [] });
+      break;
+    }
     case 'IPPON':
       power.expires_tick = tick + seconds(sim, b.ippon.duration_seconds);
       owner.ultimate_effect = { kind: power.kind, expires_tick: power.expires_tick }; break;

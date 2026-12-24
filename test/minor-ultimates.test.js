@@ -15,6 +15,8 @@ import { readPng } from '../scripts/lib/png.mjs';
 import { CampaignPrediction } from '../src/network/campaign-prediction.js';
 import { encodePresentationState } from '../src/network/state-stream.js';
 import { retireMinorsForSecondRound } from '../src/simulation/minor-candidates.js';
+import { DEBATE_ONLY_FACTIONS } from '../src/simulation/world.js';
+import { DebateMatch } from '../src/simulation/debate-mode.js';
 import { minorUltimateGesture, minorBarrierPose } from '../src/presentation/effets/minor-ultimate-gestures.js';
 import { deliveryPlanePose, deliveryMissilePose } from '../src/presentation/effets/minor-delivery-flight.js';
 import { sausageFlightPose, SAUSAGE_HELD_ANGLE } from '../src/presentation/effets/minor-sausage-flight.js';
@@ -47,7 +49,8 @@ function tick(sim, count = 1) {
   for (let n = 0; n < count; n++) { sim.state.tick++; beginCombatTick(sim); updateCombat(sim); }
 }
 
-for (const [faction, ultimate] of Object.entries(MINOR_ULTIMATES)) {
+// Macron n'a pas de place sur la carte : son ultime est vérifié en Débat télé plus bas.
+for (const [faction, ultimate] of Object.entries(MINOR_ULTIMATES).filter(([f]) => !DEBATE_ONLY_FACTIONS.includes(f))) {
   test(`${faction} : ultime personnel, consommation unique et sauvegarde reproductible`, () => {
     const config = configFor(faction);
     const sim = new GameSimulation(config, 42), owner = sim.state.candidates.find(c => c.faction_id === faction);
@@ -456,4 +459,24 @@ test('Riner : en kimono, la prochaine prise réussie est un ippon qui met K.-O. 
   assert.equal(target.is_ko, true);
   assert.equal(owner.ultimate_effect, null);
   assert.equal(sim.state.powers.some(p => p.kind === 'IPPON'), false);
+});
+
+test('Macron : « En même temps », son double apparaît de l’autre côté et frappe dans l’autre sens, en même temps', () => {
+  const match = new DebateMatch(config, { format: '1v1', map: 'remue_menage', seed: 5,
+    fighters: [{ faction: 'macron', style: 'macron_standard' }, { faction: 'le_pen', style: 'le_pen_souverainiste' }] });
+  while (match.state.phase === 'COUNTDOWN') match.step();
+  const s = match.state; s.ai_enabled = false;
+  const macron = s.candidates.find(c => c.faction_id === 'macron'), lePen = s.candidates.find(c => c.faction_id === 'le_pen');
+  macron.x = 10; macron.facing = 1; lePen.x = 11; macron.special_charge = config.balance.special_charge.required_points;
+  match.step([{ type: 'ActivateUltimate', candidateId: macron.id }]);
+  for (let i = 0; i < 20; i++) match.step();
+  const double = s.temporary_units.find(u => u.owner_id === macron.id);
+  assert.ok(double, 'Le double existe');
+  assert.ok(Math.abs(double.x - (2 * lePen.x - macron.x)) < .3, `Double en miroir : ${double.x}`);
+  assert.equal(double.facing, -macron.facing);
+  const hp = lePen.debate_hp;
+  match.step([{ type: 'Attack', candidateId: macron.id }]);
+  for (let i = 0; i < 20; i++) match.step();
+  assert.ok(hp - lePen.debate_hp >= 12, 'Les deux coups portent en même temps');
+  assert.ok(s.attacks.every(a => a.owner_id !== double.id || a.direction === -1) , 'Le double frappe vers Macron');
 });

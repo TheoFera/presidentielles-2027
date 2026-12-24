@@ -9,6 +9,7 @@ const files = {
   glucksmann: 'assets/images/candidats/glucksmann/glucksmann-garde-v6.png',
   durif: 'assets/images/candidats/durif/durif-garde-v2.png',
   riner: 'assets/images/candidats/riner/riner-garde-v2.png',
+  macron: 'assets/images/candidats/macron/macron-garde-v2.png',
 };
 
 const data = {};

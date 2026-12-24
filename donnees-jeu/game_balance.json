@@ -318,6 +318,16 @@
       "bubble_width_units": 0.8,
       "bubble_hit_radius": 0.22
     },
+    "karcher": {
+      "windup_seconds": 0.35,
+      "spray_seconds": 1.5,
+      "range": 5,
+      "tick_seconds": 0.15,
+      "damage": 5,
+      "push_speed": 2,
+      "stun_seconds": 0.2,
+      "height": 1.2
+    },
     "scarf": {
       "duration_seconds": 5,
       "range": 5,
@@ -345,7 +355,13 @@
     "barrier": { "duration_seconds": 3.5, "fall_seconds": 0.65, "height": 1.15, "half_width": 0.3, "max_distance": 3, "fall_range": 3.2, "damage": 30, "knockback": 9 },
     "satchel": { "launch_seconds": 0.3, "speed": 9, "range": 6, "radius": 2.6, "damage": 25, "knockback": 7, "lifetime_seconds": 30, "release_offset": 1.4, "height": 0.45 },
     "flute": { "play_seconds": 0.6, "speed": 7, "range": 7, "damage": 6, "height": 0.7, "lizard_seconds": 4, "lizard_speed_multiplier": 0.55 },
-    "ippon": { "duration_seconds": 6, "range": 1.6, "windup_seconds": 0.38, "recovery_seconds": 0.5, "knockback": 10, "stun_seconds": 1.2 }
+    "ippon": { "duration_seconds": 6, "range": 1.6, "windup_seconds": 0.38, "recovery_seconds": 0.5, "knockback": 10, "stun_seconds": 1.2 },
+    "en_meme_temps": {
+      "range": 8,
+      "fallback_distance": 3,
+      "appearance_seconds": 0.3,
+      "duration_seconds": 4
+    }
   },
   "buildings": {
     "permanence": {
@@ -1195,7 +1211,8 @@
       "retailleau": 4,
       "attal": 5,
       "durif": 1.5,
-      "riner": 4
+      "riner": 4,
+      "macron": 0
     },
     "appearance_chance": {
       "durif": 0.5,

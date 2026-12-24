@@ -10,6 +10,7 @@ import { updateCandidateResistance } from '../src/simulation/candidate-resistanc
 import { CampaignEventDirector, resolveCampaignEvent } from '../src/simulation/campaign-events.js';
 import { characterAssetId } from '../src/presentation/personnages/illustrated-characters.js';
 import { saveCampaignProfile, loadCampaignProfile } from '../src/presentation/menus/campaign-profile.js';
+import { withEuropeUltimate } from './reserve-ultimates.js';
 
 const allUnlocked = () => ({ unlocked_campaign_styles: Object.fromEntries(Object.entries(CAMPAIGN_STYLES).map(([f, styles]) => [f, styles.map(s => s.id)])) });
 const make = (profile = allUnlocked()) => new GameSimulation(campaignConfig(), 42, 'candidate:melenchon', profile);
@@ -186,7 +187,7 @@ test('Bardellisation : une seule relève ; KO suivant et respawn sous forme Mari
   sim.state.tick = c.respawn_tick; updateCandidateResistance(sim); assert.equal(c.is_ko, false); assert.equal(c.bardella_form, false);
 });
 
-test('Super Européiste : riposte en mêlée et aux militants, aucun renvoi à distance d’un candidat, nettoyage au KO', () => {
+test('Super Européiste : riposte en mêlée et aux militants, aucun renvoi à distance d’un candidat, nettoyage au KO', () => withEuropeUltimate(() => {
   const sim = make(), c = isolate(sim, 'philippe', 'philippe_europeiste'), enemy = sim.state.candidates[0];
   c.special_charge = sim.config.balance.special_charge.required_points; activateUltimate(sim, c); tickCombat(sim);
   const before = enemy.resistance; hit(sim, enemy, c, { damage: 7, knockback: 1 }, 'test:melee'); assert.equal(enemy.resistance, before - 7); assert.ok(c.resistance < sim.config.balance.candidate_combat.resistance_max);
@@ -194,7 +195,7 @@ test('Super Européiste : riposte en mêlée et aux militants, aucun renvoi à d
   const militant = supporter(sim, 140); militant.role = 'MILITANT'; militant.hidden_durability = 100; const durability = militant.hidden_durability;
   hit(sim, militant, c, { kind: 'VERBAL', ranged: true, damage: 1, knockback: 1 }, 'test:militant'); assert.ok(militant.hidden_durability < durability, 'La pique d’un militant est renvoyée');
   hit(sim, enemy, c, { ranged: true, damage: 999, knockback: 1 }, 'test:ko'); assert.equal(c.ultimate_effect, null); assert.equal(sim.state.powers.length, 0);
-});
+}));
 
 test('Le maintien et les styles se sauvegardent ; une sauvegarde invalide est atomiquement rejetée', () => {
   const a = make(), c = a.state.candidates[0]; choose(a, c, 'melenchon_universaliste');
@@ -234,4 +235,20 @@ test('Les coups de Le Pen font plus de dégâts aux sympathisants', () => {
   };
   assert.equal(strike('le_pen'), damage * sim.config.balance.candidate_combat.le_pen_sympathisant_damage_multiplier);
   assert.equal(strike('philippe'), damage);
+});
+
+test('Kärcher de Lisnard : il arrose droit devant, repousse et touche par rafales, sans frapper en même temps', () => {
+  const sim = make(), c = isolate(sim, 'philippe', 'philippe_gestionnaire'), enemy = sim.state.candidates.find(x => x.faction_id === 'melenchon');
+  const s = sim.config.balance.specials.karcher;
+  enemy.x = c.x + 1.5; enemy.resistance = sim.config.balance.candidate_combat.resistance_max;
+  const behind = sim.state.candidates.find(x => x.faction_id === 'le_pen'); behind.x = c.x - 1.5; const behindHp = behind.resistance;
+  c.special_charge = sim.config.balance.special_charge.required_points; activateUltimate(sim, c);
+  assert.equal(c.ultimate_effect?.kind, 'KARCHER');
+  const x0 = enemy.x, hp0 = enemy.resistance;
+  for (let i = 0; i < Math.ceil(sim.hz * (s.windup_seconds + s.spray_seconds)) + 2; i++) tickCombat(sim);
+  const lost = hp0 - enemy.resistance;
+  assert.ok(lost >= 40 && lost <= 60, `Dégâts du jet : ${lost}`);
+  assert.ok(enemy.x > x0 + 2, 'Le jet repousse');
+  assert.equal(behind.resistance, behindHp, 'Rien derrière lui');
+  assert.equal(c.ultimate_effect, null);
 });

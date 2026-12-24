@@ -18,7 +18,7 @@ const person = id => CANDIDATES.find(c => c.id === id);
 const PORTRAITS = [
   new URL('../../../assets/images/resultats/portrait-melenchon.png', import.meta.url).href,
   new URL('../../../assets/images/resultats/portrait-le-pen.png', import.meta.url).href,
-  new URL('../../../assets/images/resultats/portrait-philippe.png', import.meta.url).href,
+  new URL('../../../assets/images/resultats/portrait-lisnard.png', import.meta.url).href,
 ];
 const warmedPortraits = [];
 export function warmElectionPortraits() {

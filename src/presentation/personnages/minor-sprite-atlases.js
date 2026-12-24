@@ -367,5 +367,18 @@ export const MINOR_ATLASES = {
         1273
       ]
     ]
+  },
+  "macron": {
+    "referenceHeight": 1240,
+    "frames": [
+      [
+        252,
+        38,
+        718,
+        1240,
+        758,
+        1278
+      ]
+    ]
   }
 };

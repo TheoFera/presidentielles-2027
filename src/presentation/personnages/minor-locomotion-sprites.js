@@ -7,6 +7,7 @@ export const minorLocomotionAssets = {
   'character-minor-glucksmann-locomotion': { file: new URL('../../../assets/images/candidats/glucksmann/glucksmann-garde-v6.png', import.meta.url).href },
   'character-minor-durif-locomotion': { file: new URL('../../../assets/images/candidats/durif/durif-garde-v2.png', import.meta.url).href },
   'character-minor-riner-locomotion': { file: new URL('../../../assets/images/candidats/riner/riner-garde-v2.png', import.meta.url).href },
+  'character-minor-macron-locomotion': { file: new URL('../../../assets/images/candidats/macron/macron-garde-v2.png', import.meta.url).href },
 };
 
 // Aller-retour de 0,7 seconde : relâchée → intermédiaire → resserrée → intermédiaire.

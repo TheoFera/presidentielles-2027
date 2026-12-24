@@ -9,7 +9,7 @@ import { prepareMinorFrames, preparedMinorFrames, prepareAtlasFrames } from '../
 const MINOR_NAMES = [
   ['Raphaël Glucksmann', 'Glucksmann'], ['Fabien Roussel', 'Roussel'], ['Nathalie Arthaud', 'Arthaud'],
   ['Nicolas Dupont-Aignan', 'Dupont-Aignan'], ['Bruno Retailleau', 'Retailleau'], ['Gabriel Attal', 'Attal'],
-  ['Sylvain Durif', 'Durif'], ['Teddy Riner', 'Riner'],
+  ['Sylvain Durif', 'Durif'], ['Teddy Riner', 'Riner'], ['Emmanuel Macron', 'Macron'],
 ];
 export const DEBATE_CANDIDATES = [...CANDIDATES, ...MINOR_FACTIONS.map((id, i) => ({ id, name: MINOR_NAMES[i][0], short: MINOR_NAMES[i][1], minor: true }))];
 export const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -72,7 +72,7 @@ export function rosterContent(config, fighters, active, { disabled = false, unav
     const markers = fighters.map((f, i) => f.faction === c.id ? `<span class="select-marker" style="--player-color:${PLAYER_COLORS[i]}">${f.badge || (i ? `IA ${i}` : 'J1')}</span>` : '').join('');
     // Candidat mineur verrouillé : il se débloque en le mettant K.-O. en campagne, puis en gagnant l’élection.
     const locked = c.minor && !disabled && unavailable(c.id);
-    return `<button class="select-tile" data-faction="${c.id}" aria-label="${escape(c.name)}${locked ? ' · verrouillé' : ''}" ${locked ? 'title="Mettre KO en campagne et gagner l’élection pour débloquer"' : ''} aria-pressed="${selected}" ${disabled || unavailable(c.id) ? 'disabled' : ''} ${locked ? 'data-locked' : ''} style="--candidate-color:${config.prototype.presentation.factions[c.id].color}">${portraitContent(c.id)}<span class="select-markers" aria-hidden="true">${markers}</span>${locked ? '<span class="collection-lock" aria-hidden="true">🔒</span>' : ''}<strong>${escape(c.short)}</strong></button>`;
+    return `<button class="select-tile" data-faction="${c.id}" aria-label="${escape(c.name)}${locked ? ' · verrouillé' : ''}" ${locked ? `title="${c.id === 'macron' ? 'Battre Macron à l’Élysée, après l’élection, pour le débloquer' : 'Mettre KO en campagne et gagner l’élection pour débloquer'}"` : ''} aria-pressed="${selected}" ${disabled || unavailable(c.id) ? 'disabled' : ''} ${locked ? 'data-locked' : ''} style="--candidate-color:${config.prototype.presentation.factions[c.id].color}">${portraitContent(c.id)}<span class="select-markers" aria-hidden="true">${markers}</span>${locked ? '<span class="collection-lock" aria-hidden="true">🔒</span>' : ''}<strong>${escape(c.short)}</strong></button>`;
   }).join('')}</div>`;
 }
 export const PLAYER_COLORS = ['#69dcff', '#ff6685', '#f5d369'];

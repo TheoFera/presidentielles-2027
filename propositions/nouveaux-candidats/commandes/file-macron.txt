@@ -1,0 +1,5 @@
+macron-combat-v2 nouveau/macron-base-v3.png references/attal-combat-v6.png
+macron-movement-v2 nouveau/macron-base-v3.png references/attal-movement-v6.png
+macron-actions-v2 nouveau/macron-base-v3.png references/attal-actions-v6.png
+macron-garde-v2 nouveau/macron-base-v3.png references/attal-garde-v7.png
+macron-chutes-v2 nouveau/macron-base-v3.png references/attal-chutes-v7.png

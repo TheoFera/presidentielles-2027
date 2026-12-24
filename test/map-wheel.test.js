@@ -141,7 +141,7 @@ test('Seul le sondage acheté colore les secteurs, par identifiant', t => {
   assert.equal(first.attributes.fill, territoryColors.melenchon);
   // Texte lisible : les 3 candidats (parmi les électeurs décidés) puis les indécis.
   assert.deepEqual(node('poll-scores').children.map(span => span.textContent),
-    ['Mélenchon (vous) : 50 %', 'Le Pen : 33 %', 'Philippe : 17 %', 'Indécis : 40 %']);
+    ['Mélenchon (vous) : 50 %', 'Le Pen : 33 %', 'Lisnard : 17 %', 'Indécis : 40 %']);
   // Anneau : une part par candidat, la plus grande d'abord, et celle du joueur plus épaisse.
   const parts = display.wheel.ring.children.filter(n => n.attributes.class?.startsWith('map-poll-part'));
   assert.deepEqual(parts.map(p => p.attributes.stroke), [territoryColors.melenchon, territoryColors.le_pen, territoryColors.philippe]);
@@ -149,7 +149,7 @@ test('Seul le sondage acheté colore les secteurs, par identifiant', t => {
   assert.ok(display.wheel.ring.classes.has('map-poll-animate'));
   // Mini-classement : rang, nom et score, la ligne du joueur mise en avant.
   const rows = display.wheel.ranking.children;
-  assert.deepEqual(rows.map(r => r.children.map(c => c.textContent).join(' ')), ['1. Mélenchon 50 %', '2. Le Pen 33 %', '3. Philippe 17 %']);
+  assert.deepEqual(rows.map(r => r.children.map(c => c.textContent).join(' ')), ['1. Mélenchon 50 %', '2. Le Pen 33 %', '3. Lisnard 17 %']);
   assert.equal(rows.filter(r => r.className.includes('map-poll-row-player')).length, 1);
   // Les autres candidats de la partie figurent aussi dans le sondage affiché.
   const autres = state.candidates.filter(c => c.minor).map(c => c.faction_id);

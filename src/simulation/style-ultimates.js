@@ -84,6 +84,13 @@ export function startStyleUltimate(sim, actor, power) {
     createStyleProjectile(sim,actor,power,'MOLOTOV',settings.fire,{target_id:target?.id??null,target_x:targetX,direction:Math.sign(delta)||actor.facing,
       remaining_range:travel,initial_range:travel,launch_tick:launchTick,launched:false});
     actor.ultimate_effect = { kind: 'FIRE', expires_tick: sim.state.tick + sim.secondsToTicks(0.9) };
+  } else if (power.kind === 'KARCHER') {
+    // Lisnard met son masque, épaule son nettoyeur haute pression, puis arrose droit devant lui.
+    const s = settings.karcher;
+    power.spray_tick = sim.state.tick + sim.secondsToTicks(s.windup_seconds);
+    power.expires_tick = power.spray_tick + sim.secondsToTicks(s.spray_seconds);
+    power.direction = actor.facing; power.next_tick = power.spray_tick;
+    actor.ultimate_effect = { kind: 'KARCHER', expires_tick: power.expires_tick };
   } else if (['SCARF', 'EUROPE'].includes(power.kind)) {
     power.expires_tick += sim.secondsToTicks(settings[power.kind.toLowerCase()].duration_seconds);
     actor.ultimate_effect = { kind: power.kind, expires_tick: power.expires_tick };
@@ -157,6 +164,7 @@ export function updateStyleEffects(sim) {
   for (const c of state.candidates) {
     if (c.ultimate_effect?.expires_tick <= state.tick) c.ultimate_effect = null;
   }
+  for (const power of state.powers) if (power.kind === 'KARCHER') updateKarcher(sim, power);
   for (const power of [...state.powers]) {
     if (!power.fire_zone) continue;
     const owner = state.candidates.find(c => c.id === power.owner_id);
@@ -174,5 +182,23 @@ export function updateStyleEffects(sim) {
         burn.next_tick = state.tick + sim.secondsToTicks(s.tick_seconds);
       }
     }
+  }
+}
+
+/** Jet du Kärcher : tant qu'il arrose, il pousse les adversaires devant lui et les touche par petites rafales. */
+function updateKarcher(sim, power) {
+  const { state } = sim, s = sim.config.balance.specials.karcher;
+  const owner = state.candidates.find(c => c.id === power.owner_id);
+  if (!owner || owner.is_ko || owner.eliminated || state.tick < power.spray_tick || state.tick >= power.expires_tick) return;
+  owner.facing = power.direction;
+  const strike = state.tick >= power.next_tick;
+  if (strike) power.next_tick = state.tick + sim.secondsToTicks(s.tick_seconds);
+  for (const target of combatActors(state)) {
+    const along = combatDelta(state, owner.x, target.x) * power.direction;
+    if (!enemies(owner, target) || along < 0 || along > s.range || (target.combat.height || 0) > s.height) continue;
+    if (target.dash_active && state.tick <= target.dash_invulnerable_until_tick) continue;
+    target.x = combatPosition(state, target.x + power.direction * s.push_speed / sim.hz);
+    if (strike) hit(sim, owner, target, { kind: 'KARCHER', ultimate: true, ranged: true, exact_damage: true, damage: s.damage,
+      knockback: 0, electoral_damage: 0, stun_seconds: s.stun_seconds, no_hitstop: true, direction: power.direction }, power.id);
   }
 }
