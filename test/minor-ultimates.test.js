@@ -23,12 +23,13 @@ import { sausageFlightPose, SAUSAGE_HELD_ANGLE } from '../src/presentation/effet
 import { candidateExtraPose } from '../src/presentation/personnages/candidate-extra-poses.js';
 import { characterFrameScale, CHARACTER_HEIGHT_RATIO } from '../src/presentation/personnages/character-scale.js';
 
-// Durif et Riner remplacent Dupont-Aignan et Attal selon une chance : chaque test fixe qui est en campagne.
+// Durif, Riner et Édouard Philippe remplacent Dupont-Aignan et Attal selon une chance : chaque test fixe qui est en campagne.
 const configs = new Map();
 const configFor = faction => {
   if (!configs.has(faction)) {
     const c = campaignConfig();
-    c.balance.minor_candidates.appearance_chance = { durif: faction === 'durif' ? 1 : 0, riner: faction === 'riner' ? 1 : 0 };
+    c.balance.minor_candidates.appearance_chance = { durif: faction === 'durif' ? 1 : 0, riner: faction === 'riner' ? 1 : 0,
+      edouard_philippe: faction === 'edouard_philippe' ? 1 : 0 };
     configs.set(faction, c);
   }
   return configs.get(faction);

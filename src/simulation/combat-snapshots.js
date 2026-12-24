@@ -117,7 +117,7 @@ function validateMinorPower(p, state, check, fail) {
   const { integer, finite, position } = check;
   const ids = values => Array.isArray(values) && values.every(id => typeof id === 'string') && new Set(values).size === values.length;
   const owner = state.candidates.find(c => c.id === p.owner_id);
-  const kinds = { roussel: 'SAUSAGE', dupont_aignan: 'INVISIBLE', glucksmann: 'DELIVERY', arthaud: 'TOOLS', retailleau: 'BARRIER', attal: 'SATCHEL', durif: 'FLUTE', riner: 'IPPON', macron: 'EN_MEME_TEMPS' };
+  const kinds = { roussel: 'SAUSAGE', dupont_aignan: 'INVISIBLE', glucksmann: 'DELIVERY', arthaud: 'TOOLS', retailleau: 'BARRIER', attal: 'SATCHEL', durif: 'FLUTE', riner: 'IPPON', edouard_philippe: 'EUROPE', macron: 'EN_MEME_TEMPS' };
   if (kinds[owner?.faction_id] !== p.kind || !position(p.x) || ![-1, 1].includes(p.direction)) fail('ultime secondaire incohérent');
   if (p.kind === 'SAUSAGE' && (!finite(p.height) || !finite(p.travelled) || typeof p.returning !== 'boolean'
     || p.launch_tick != null && !integer(p.launch_tick) || p.launched != null && typeof p.launched !== 'boolean'

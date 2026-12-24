@@ -1,0 +1,5 @@
+edouard-philippe-combat-v1 nouveau/edouard-philippe-base-v1.png references/attal-combat-v6.png
+edouard-philippe-movement-v1 nouveau/edouard-philippe-base-v1.png references/attal-movement-v6.png
+edouard-philippe-actions-v1 nouveau/edouard-philippe-base-v1.png references/attal-actions-v6.png
+edouard-philippe-garde-v1 nouveau/edouard-philippe-base-v1.png references/attal-garde-v7.png
+edouard-philippe-chutes-v1 nouveau/edouard-philippe-base-v1.png references/attal-chutes-v7.png

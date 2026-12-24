@@ -106,6 +106,8 @@ function drawCharacter(renderer, entity, x, state) {
   if (drawServiceOrderCharacter(renderer, entity, x, state)) return true;
   if (drawLizard(renderer, entity, x, state)) return true;
   if (drawMinorUltimateCandidate(renderer, entity, x, state)) return true;
+  // Super Européiste d'Édouard Philippe : sa planche de super-héros, comme pour les candidats principaux.
+  if (entity.minor && entity.ultimate_effect?.kind === 'EUROPE' && drawUltimateCharacter(renderer, entity, x, state)) return true;
   if (drawMinorCandidate(renderer, entity, x, state)) return true;
   if (drawMountedCandidate(renderer, entity, x, state)) return true;
   if (drawUltimateCharacter(renderer, entity, x, state)) return true;

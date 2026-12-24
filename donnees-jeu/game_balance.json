@@ -1217,11 +1217,13 @@
       "attal": 5,
       "durif": 1.5,
       "riner": 4,
+      "edouard_philippe": 4,
       "macron": 0
     },
     "appearance_chance": {
       "durif": 0.5,
-      "riner": 0.5
+      "riner": 0.3333,
+      "edouard_philippe": 0.3333
     }
   },
   "boss_macron": {

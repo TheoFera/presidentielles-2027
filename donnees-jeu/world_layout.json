@@ -556,7 +556,7 @@
       "name": "Gabriel Attal",
       "subzone_id": "retraites_c",
       "site_id": "site:retraites_c",
-      "alternates": [{ "faction_id": "riner", "name": "Teddy Riner" }]
+      "alternates": [{ "faction_id": "riner", "name": "Teddy Riner" }, { "faction_id": "edouard_philippe", "name": "Édouard Philippe" }]
     }
   ]
 }

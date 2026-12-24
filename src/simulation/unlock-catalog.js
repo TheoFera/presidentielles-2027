@@ -13,7 +13,7 @@ export const STYLE_UNLOCKS = {
   philippe: ['philippe_gestionnaire', 'philippe_notable', 'philippe_europeiste'],
 };
 /** Candidats mineurs (identifiant de camp), tous verrouillés au départ. */
-export const MINOR_UNLOCKS = ['glucksmann', 'roussel', 'arthaud', 'dupont_aignan', 'retailleau', 'attal', 'durif', 'riner', 'macron'];
+export const MINOR_UNLOCKS = ['glucksmann', 'roussel', 'arthaud', 'dupont_aignan', 'retailleau', 'attal', 'durif', 'riner', 'edouard_philippe', 'macron'];
 
 /** Disponibles pour tout nouveau joueur : Mélenchon universaliste, Le Pen, David Lisnard (identifiant « philippe »). */
 export const DEFAULT_UNLOCKED = Object.values(STYLE_UNLOCKS).map(styles => styles[0]);
