@@ -165,16 +165,30 @@ function drawHelicopter(renderer, state, alpha) {
   ctx.restore();
   return { x, y };
 }
-/** Petite bulle de cri au-dessus de celui qui parle. */
+/** Coupe une réplique en deux lignes équilibrées, jamais devant une ponctuation ni à l’intérieur des guillemets « ». */
+export function shoutLines(text, measure, maxWidth = 230) {
+  if (measure(text) <= maxWidth) return [text];
+  let best = null;
+  for (let i = text.indexOf(' '); i > 0; i = text.indexOf(' ', i + 1)) {
+    const before = text[i - 1], after = text[i + 1];
+    if ('!?:;»'.includes(after) || before === '«') continue;
+    const lines = [text.slice(0, i), text.slice(i + 1)], width = Math.max(...lines.map(measure));
+    if (!best || width < best.width) best = { lines, width };
+  }
+  return best ? best.lines : [text];
+}
+/** Petite bulle de cri au-dessus de celui qui parle : deux lignes au plus, pour rester étroite. */
 function drawShout(renderer, text, x, y) {
   const { ctx } = renderer;
   ctx.font = `900 18px ${IMPACT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width + 22;
+  const lines = shoutLines(text, t => ctx.measureText(t).width), lineHeight = 21;
+  const w = Math.max(...lines.map(t => ctx.measureText(t).width)) + 22, h = 9 + lines.length * lineHeight;
   const bx = Math.max(w / 2 + 6, Math.min(renderer.width - w / 2 - 6, x));
   ctx.fillStyle = '#fffdf3'; ctx.strokeStyle = '#1a1715'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(bx - w / 2, y - 34, w, 30, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(bx - w / 2, y - 4 - h, w, h, 10); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 6, y - 5); ctx.lineTo(x, y + 6); ctx.lineTo(x + 6, y - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#1a1715'; ctx.fillText(text, bx, y - 19);
+  ctx.fillStyle = '#1a1715';
+  lines.forEach((t, i) => ctx.fillText(t, bx, y - 4 - h + 4.5 + lineHeight * (i + 0.5)));
 }
 
 /** Images à charger : planches des candidats du boss (Attal, Retailleau, le joueur), CRS et ultimes. */
