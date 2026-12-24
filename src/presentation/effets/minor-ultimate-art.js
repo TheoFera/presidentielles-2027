@@ -46,7 +46,8 @@ export const minorUltimateAtlases = {
   // Ippon de Riner : saisir, tirer en pivotant, projeter, finir accroupi. La garde en kimono sert d'étalon.
   ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657 * .8, // même tête qu'en costume
     frames: [[14,127,450,657,207.5,784],[432,146,378,641,602.5,787],[828,168,533,619,1031,787],[1295,307,479,481,1482,788]] },
-  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1373 * .94, frames: [[38,20,1025,1373,509,1393]] },
+  // Kimono : même carrure que la garde en costume et que la prise.
+  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1373 * .855, frames: [[38,20,1025,1373,509,1393]] },
 };
 
 // Lézard de la flûte de Durif : repos, deux pas, surprise. Découpes mesurées, appui au centre du corps.

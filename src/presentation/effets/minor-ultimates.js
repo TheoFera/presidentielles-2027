@@ -5,6 +5,7 @@ import { minorCombatAtlases } from '../personnages/minor-animation-sprites.js';
 import { characterFrameScale } from '../personnages/character-scale.js';
 import { minorUltimateGesture, minorBarrierPose } from './minor-ultimate-gestures.js';
 import { combatDelta } from '../../simulation/combat-geometry.js';
+import { CANDIDATE_SIZE } from '../personnages/candidate-size.js';
 import { deliveryPlanePose, deliveryMissilePose, DELIVERY_SIZES } from './minor-delivery-flight.js';
 import { sausageFlightPose, SAUSAGE_SIZE, SAUSAGE_HELD_ANGLE } from './minor-sausage-flight.js';
 
@@ -89,7 +90,8 @@ export function drawMinorUltimateCandidate(renderer, entity, x, state) {
     // Une fois l'adversaire chargé, Riner s'est retourné : il projette vers l'autre côté.
     return body(renderer, throwing ? { ...entity, facing: -attack.direction } : entity, x, minorUltimateAtlases.ippon, index);
   }
-  if (entity.ultimate_effect?.kind === 'IPPON' && entity.ultimate_effect.expires_tick > state.tick && !attack
+  // Dès l'activation, Riner est en kimono : le nuage d'habillage (dessiné par-dessus) cache le changement de tenue.
+  if (entity.ultimate_effect?.kind === 'IPPON' && entity.ultimate_effect.expires_tick > state.tick && (!attack || attack.kind === 'SPECIAL')
     && !entity.dash_active && entity.combat.jump_tick == null) return body(renderer, entity, x, minorUltimateAtlases.kimono, 0);
   if (attack?.kind === 'SPECIAL' && power?.kind === 'BARRIER') {
     const atlas = minorCombatAtlases[entity.faction_id];
@@ -132,6 +134,7 @@ export function drawMinorUltimateEffects(renderer, state) {
       }
     }
     if (p.kind === 'FLUTE') { drawFluteNotes(renderer, p, state, x, ground, age); continue; }
+    if (p.kind === 'IPPON') { drawKimonoPuff(renderer, state, p, age, ground); continue; }
     if (p.kind === 'SAUSAGE') {
       if (!p.launched || p.caught_tick != null) continue;
       const owner = state.candidates.find(c => c.id === p.owner_id);
@@ -235,6 +238,34 @@ function drawFluteNotes(renderer, p, state, x, ground, age) {
     ctx.fillStyle = i % 2 ? '#b98be6' : '#f3c94a';
     const glyph = i % 3 === 1 ? '♫' : '♪';
     ctx.strokeText(glyph, nx, ny); ctx.fillText(glyph, nx, ny);
+  }
+  ctx.restore();
+}
+
+/** Habillage de Riner : un tourbillon de nuages blancs et de traits de vitesse, le temps d'enfiler le kimono. */
+const KIMONO_PUFF_SECONDS = .4;
+function drawKimonoPuff(renderer, state, power, age, ground) {
+  if (age >= KIMONO_PUFF_SECONDS) return;
+  const owner = state.candidates.find(c => c.id === power.owner_id);
+  if (!owner || owner.is_ko) return;
+  const { ctx, metrics: m } = renderer, progress = age / KIMONO_PUFF_SECONDS, ease = 1 - (1 - progress) ** 2;
+  const size = m.characterHeight * (CANDIDATE_SIZE[owner.faction_id] || 1), x = renderer.screenX(owner.x);
+  const cy = ground - (owner.combat?.height || 0) * m.characterHeight - size * .5;
+  ctx.save();
+  const fade = (1 - progress) ** 1.5;
+  // Traits de vitesse qui tournent autour du corps.
+  ctx.strokeStyle = '#fffaf0'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, size * .02);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + progress * 4.5, r = size * (.36 + ease * .1);
+    ctx.globalAlpha = .85 * fade;
+    ctx.beginPath(); ctx.ellipse(x, cy, r, r * 1.25, 0, a, a + .7); ctx.stroke();
+  }
+  // Bouffées blanches : denses au début pour couvrir le changement, puis elles s'écartent et s'effacent.
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI / 5 + .3, d = size * (.16 + ease * .3), puff = size * (.15 + ease * .05) * (1 + (i % 3) * .15);
+    ctx.globalAlpha = .82 * fade;
+    ctx.fillStyle = i % 2 ? '#ffffff' : '#ece6da';
+    ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * d * .8, cy + Math.sin(a) * d * 1.2, puff, puff * .85, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
