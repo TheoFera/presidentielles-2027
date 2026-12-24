@@ -58,7 +58,8 @@ export class CombatPoseTracker {
     const threat = state.candidates.some(threatens) || state.npcs.some(threatens) || state.temporary_units.some(threatens);
     const attack = state.attacks.some(a => a.owner_id === entity.id);
     const recentHit = entity.combat?.last_hit?.tick === state.tick;
-    if (threat || attack || recentHit || entity.combat?.charge_active) entry.until = state.tick + Math.ceil(2 * config.balance.simulation_architecture.fixed_tick_hz);
+    // scripted_guard : une scène du boss met le personnage en garde avant que l'adversaire soit à portée.
+    if (threat || attack || recentHit || entity.combat?.charge_active || entity.scripted_guard) entry.until = state.tick + Math.ceil(2 * config.balance.simulation_architecture.fixed_tick_hz);
     entry.tick = state.tick; this.actors.set(entity.id, entry);
     return state.tick <= entry.until;
   }

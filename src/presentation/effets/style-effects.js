@@ -1,12 +1,14 @@
 import { drawUltimateEffect, scarfPose } from './ultimate-sprites.js';
 import { scarfHand, scarfGrip } from './scarf-character.js';
 import { usesScarfWeapon } from '../personnages/scarf-costume.js';
+import { drawKarcherJet } from './karcher.js';
 
 export function drawStyleEffects(renderer, state) {
   const { ctx, metrics:m, config }=renderer,hz=config.balance.simulation_architecture.fixed_tick_hz;
   const frame=(count,fps=10)=>Math.floor(state.tick*fps/hz)%count;
   ctx.save();
   for(const power of state.powers) {
+    if(power.kind==='KARCHER'){const owner=state.candidates.find(c=>c.id===power.owner_id);if(owner)drawKarcherJet(renderer,owner,power,state);}
     if(power.fire_zone?.expires_tick>state.tick) {
       const radius=config.balance.specials.fire.radius*m.pixelsPerUnit;
       // Conserver la taille des flammes et descendre leur sprite : sa base

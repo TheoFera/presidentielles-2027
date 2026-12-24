@@ -4,7 +4,7 @@ import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { GameSimulation } from '../src/simulation/game-simulation.js';
 import { candidateCombatPose, usesCandidateCombat, combatAtlasFor } from '../src/presentation/personnages/melenchon-combat.js';
 import { candidateExtraPose, extraAtlasesFor } from '../src/presentation/personnages/candidate-extra-poses.js';
-import { MINOR_ANIMATION_FILES, minorCombatAtlases, minorExtraAtlases, minorStandingAtlases } from '../src/presentation/personnages/minor-animation-sprites.js';
+import { MINOR_ANIMATION_FILES, minorCombatAtlases, minorExtraAtlases, minorStandingAtlases, MINOR_SHEET_CORRECTIONS } from '../src/presentation/personnages/minor-animation-sprites.js';
 import { MINOR_ANIMATION_DATA } from '../src/presentation/personnages/minor-animation-data.js';
 import { visualManifest } from '../src/presentation/rendu/visual-manifest.js';
 import { readPng } from '../scripts/lib/png.mjs';
@@ -139,9 +139,10 @@ test('Pas de garde, esquive, réception, persuasion et relevé partagent les pri
     actor.dash_active = true; actor.dash_direction = -1; actor.dash_until_tick = state.tick+Math.ceil(config.balance.dash.duration_seconds*config.balance.simulation_architecture.fixed_tick_hz);
     assert.equal(pose().sheet,'movement'); assert.equal(pose().frame,8); assert.equal(pose().direction,-1);
     actor.dash_active = false; actor.is_ko = true; actor.ko_started_tick = state.tick;
-    assert.equal(pose().frame,faction==='attal'?1:8); actor.ko_started_tick -= 60; assert.equal(pose().frame,faction==='attal'?4:11);
+    const chutes = ['attal', 'durif', 'riner', 'edouard_philippe', 'macron', 'brigitte'].includes(faction);
+    assert.equal(pose().frame,chutes?1:8); actor.ko_started_tick -= 60; assert.equal(pose().frame,chutes?4:11);
     actor.is_ko = false; actor.combat.knockdown_tick = state.tick;
-    assert.equal(pose().frame,faction==='attal'?1:8);
+    assert.equal(pose().frame,chutes?1:8);
     actor.combat.knockdown_tick = null; actor.purchase_hold = {};
     assert.equal(pose(),null,'Aucune planche d’achat inutile pour un secondaire.');
   }
@@ -177,12 +178,14 @@ test('La marche générale conserve le mouvement discret commun et alterne les a
 
 
 test('Les six secondaires : garde, huit pas et persuasion à la taille de garde de Philippe', () => {
- const reference = additionalCombatAtlases.philippe.frames[0][3] / 340 * 1.1236;
+ // Étalon historique : garde de Philippe (296 px), conservée pour Lisnard qui le remplace.
+ const reference = 296 / 340 * 1.1236;
  assert.equal(CHARACTER_HEIGHT_RATIO,reference);
  for(const faction of Object.keys(MINOR_ANIMATION_FILES)) {
   for(const [sheet,indices]of [['combat',[0,1,2,3,4,5,6,7,9,10,11]],['movement',[0,1,2,3,4,5,6,7]],['actions',[0,1,4,5,6,7]]]) {
    const atlas=sheet==='combat'?minorCombatAtlases[faction]:minorExtraAtlases[faction][sheet];
-   const posture = faction === 'glucksmann' && sheet === 'combat' ? .92 : 1;
+   // Durif et Riner : planche d'actions dessinée plus petite, agrandie pour garder la tête de la garde.
+   const posture = (faction === 'glucksmann' && sheet === 'combat' ? .92 : 1) * (MINOR_SHEET_CORRECTIONS[faction]?.[sheet] ?? 1);
    for(const index of indices)for(const height of [80,150,220])assert.ok(Math.abs(atlas.frames[index][3]*characterFrameScale(atlas,index,height)-reference*height*posture)<(faction==='dupont_aignan'?height*.06:1e-10),faction+' '+sheet+' '+index);
   }
  }

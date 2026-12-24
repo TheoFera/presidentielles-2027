@@ -253,6 +253,7 @@ Le journal d'enquête ne contient aucune donnée personnelle. Se reconnecter ens
 | `DELETE account` | oui | suppression |
 | `GET progression` | oui | candidats débloqués |
 | `POST runs`, `POST runs/{id}/complete` | oui (pseudo choisi) | campagne solo |
+| `POST runs/{id}/boss` | oui (pseudo choisi) | boss Macron battu juste après la campagne (dans les 15 min de la fin) : débloque Macron, seul moyen de l'obtenir |
 | `POST matches`, `POST matches/{id}/join`, `POST matches/{id}/result`, `GET matches/{id}` | oui (pseudo choisi) | parties en ligne |
 | `GET leaderboard`, `GET leaderboard/me` | — / oui | classement |
 | `GET/POST newsletter/unsubscribe` | lien signé | désinscription |

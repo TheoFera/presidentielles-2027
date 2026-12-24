@@ -9,6 +9,10 @@ export const minorUltimateAssets = {
   'ultimate-minor-rafale': { file: new URL('../../../assets/images/pouvoirs/glucksmann-rafale-v1.png', import.meta.url).href },
   'ultimate-minor-missile': { file: new URL('../../../assets/images/pouvoirs/glucksmann-missile-democratie-v1.png', import.meta.url).href },
   'ultimate-minor-barriere': { file: new URL('../../../assets/images/pouvoirs/retailleau-barriere-v1.png', import.meta.url).href },
+  'ultimate-minor-lezard': { file: new URL('../../../assets/images/pouvoirs/durif-lezard-v1.png', import.meta.url).href },
+  'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v3.png', import.meta.url).href },
+  'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v3.png', import.meta.url).href },
+  'ultimate-minor-riner-kimono': { file: new URL('../../../assets/images/pouvoirs/riner-kimono-v3.png', import.meta.url).href },
 };
 
 // Rectangles mesurés dans les PNG originaux, conservés sans retouche.
@@ -35,4 +39,17 @@ export const minorUltimateAtlases = {
     anatomicalScales: [1,409/408,409/406,409/407,409/410,1,409/411,409/410],
     frames: [[76,37,304,409,227.5,446],[476,38,339,408,653.5,446],[937,39,323,406,1098,445],[1375,39,364,407,1536.5,446],[54,456,338,410,222.5,866],[491,457,347,409,659,866],[938,456,333,411,1104,867],[1373,457,329,410,1537,867]],
     hands: [null,[500,174],[1215,240],[1692,220],null,[790,670],[1224,673],[1537,649]] },
+  // Flûte de Durif : porter à la bouche, jouer en arrière, jouer penché, abaisser. Hauteur debout de sa planche.
+  // Planche v3 : mêmes proportions que la base de Durif (la v2 avait la tête trop petite).
+  flute: { sprite: 'ultimate-minor-durif-flute', standingHeight: 738, anatomicalScales: [1, 738/730, 1, 1],
+    frames: [[12,15,350,738,145,753],[339,23,392,730,498.5,753],[751,46,399,707,836.5,753],[1156,15,324,738,1281,753]] },
+  // Ippon de Riner : saisir, tirer en pivotant, projeter, finir accroupi. La garde en kimono sert d'étalon.
+  ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657 * .8, // même tête qu'en costume
+    frames: [[14,127,450,657,207.5,784],[432,146,378,641,602.5,787],[828,168,533,619,1031,787],[1295,307,479,481,1482,788]] },
+  // Kimono : même carrure que la garde en costume et que la prise.
+  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1373 * .855, frames: [[38,20,1025,1373,509,1393]] },
 };
+
+// Lézard de la flûte de Durif : repos, deux pas, surprise. Découpes mesurées, appui au centre du corps.
+export const LIZARD_ATLAS = { sprite: 'ultimate-minor-lezard', referenceWidth: 353,
+  frames: [[15,201,353,139,191.5,340],[398,187,349,154,572.5,341],[784,188,346,153,957,341],[1166,162,338,181,1335,343]] };

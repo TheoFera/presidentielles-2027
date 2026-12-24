@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { campaignConfig } from '../scripts/validate-campaign.mjs';
+import { validateConfig } from '../src/config.js';
+import { BossMatch, BOSS_IDS, bossEligible } from '../src/simulation/boss-macron.js';
+import { DebateSimulation } from '../src/simulation/debate-simulation.js';
+import { hit } from '../src/simulation/combat-state.js';
+
+const config = validateConfig(campaignConfig());
+const player = { faction: 'le_pen', style: 'le_pen_souverainiste' };
+const hz = config.balance.simulation_architecture.fixed_tick_hz;
+const run = (match, ticks, commands = () => []) => { for (let i = 0; i < ticks; i++) match.step(commands(match.state)); };
+// Jusqu'au combat ; le combat attend le premier geste du joueur (au moins une seconde) : on le lance comme ce geste.
+const untilFight = match => { let guard = 0; while (match.state.phase !== 'FIGHT' && guard++ < hz * 20) match.step(); assert.equal(match.state.phase, 'FIGHT'); if (match.state.boss.waiting) match.beginFight(match.state.boss.waiting.next); };
+const me = match => match.state.candidates.find(c => c.id === match.state.local_candidate_id);
+const find = (match, id) => match.state.candidates.find(c => c.id === id);
+/** Coup direct d’un personnage sur un autre (exactement comme un coup du jeu). */
+const strike = (match, source, target, damage) => hit(new DebateSimulation(match.config, match.state), source, target, { kind: 'CANDIDATE', step: 1, damage, knockback: 0, stun_seconds: 0.1, area_height: (target.combat.height || 0) + 0.5, area_radius: 1 }, `test:${match.state.tick}`);
+
+test('Phase 1 : réplique d’ouverture, puis ligne de CRS qui bloque la marche mais se traverse en dash', () => {
+  const match = new BossMatch(config, player, { seed: 3 });
+  assert.equal(match.state.phase, 'SCENE');
+  assert.match(match.state.boss.scene.lines[1].text, /Tu croyais que j’allais laisser l’Élysée comme ça/);
+  untilFight(match);
+  const crs = () => match.state.temporary_units.filter(u => u.role === 'CRS');
+  assert.equal(crs().length, config.balance.boss_macron.crs_waves[0]);
+  run(match, hz * 2);
+  const line = Math.min(...crs().map(u => u.x));
+  const p = me(match);
+  // À pied : bloqué devant les boucliers.
+  p.x = line - 2.5;
+  run(match, hz * 2, s => [{ type: 'Move', candidateId: s.local_candidate_id, axis: 1 }]);
+  assert.ok(me(match).x < line, 'la marche traverse la ligne');
+  // En dash depuis un peu plus loin : de l’autre côté.
+  Object.assign(me(match), { x: line - 1.9 }); Object.assign(me(match).combat, { stun_ticks: 0, knockback_velocity: 0, attack_id: null });
+  me(match).dash_charges = 3;
+  run(match, 1, s => [{ type: 'Dash', candidateId: s.local_candidate_id, direction: 1 }]);
+  run(match, hz);
+  assert.ok(me(match).x > Math.max(...crs().map(u => u.x)), `le dash reste coincé (${me(match).x})`);
+});
+
+test('Phase 1 : on saute aussi par-dessus le mur de boucliers des CRS', () => {
+  const match = new BossMatch(config, player, { seed: 3 });
+  untilFight(match);
+  const crs = () => match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired);
+  run(match, hz * 2);
+  const line = Math.min(...crs().map(u => u.x)), last = Math.max(...crs().map(u => u.x));
+  Object.assign(me(match), { x: line - 1.6 }); Object.assign(me(match).combat, { stun_ticks: 0, knockback_velocity: 0, attack_id: null });
+  for (const u of crs()) u.attack_cooldown_until_tick = match.state.tick + hz * 5;
+  run(match, 1, s => [{ type: 'Jump', candidateId: s.local_candidate_id }, { type: 'Move', candidateId: s.local_candidate_id, axis: 1 }]);
+  run(match, hz * 1.4, s => [{ type: 'Move', candidateId: s.local_candidate_id, axis: 1 }]);
+  assert.ok(me(match).x > last, `le saut ne passe pas la ligne (${me(match).x.toFixed(2)} pour un dernier CRS à ${last.toFixed(2)})`);
+});
+
+test('Phase 1 : le flashball touche un joueur immobile, pas un joueur qui saute', () => {
+  for (const jump of [false, true]) {
+    const match = new BossMatch(config, player, { seed: 4 });
+    untilFight(match);
+    match.state.temporary_units = [];
+    const p = me(match); p.x = 5;
+    const before = p.debate_hp;
+    let guard = 0;
+    while (match.state.projectiles.length === 0 && guard++ < hz * 5) run(match, 1);
+    assert.equal(match.state.projectiles[0].kind, 'FLASHBALL');
+    // Sauter quand la balle arrive (à 4 unités, un quart de seconde avant).
+    let jumped = false;
+    for (let i = 0; i < hz * 2; i++) {
+      const ball = match.state.projectiles[0];
+      const jumpNow = jump && !jumped && ball && Math.abs(ball.x - me(match).x) < 4;
+      if (jumpNow) jumped = true;
+      run(match, 1, s => jumpNow ? [{ type: 'Jump', candidateId: s.local_candidate_id }] : []);
+    }
+    if (jump) assert.equal(me(match).debate_hp, before, 'le saut n’esquive pas');
+    else assert.ok(me(match).debate_hp < before, 'le flashball ne touche pas');
+  }
+});
+
+test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le joueur est remis devant la ligne', () => {
+  const match = new BossMatch(config, player, { seed: 5 });
+  untilFight(match);
+  const waves = config.balance.boss_macron.crs_waves;
+  const macron = () => find(match, BOSS_IDS.macron);
+  let height = macron().combat.height;
+  for (let wave = 1; wave < waves.length; wave++) {
+    // Le joueur a franchi la ligne et frappe Macron sur sa marche.
+    me(match).x = macron().x - 1;
+    macron().combat.invulnerable_until_tick = -1;
+    strike(match, me(match), macron(), macron().debate_hp - macron().debate_initial_hp * (waves.length - wave) / waves.length + 1);
+    run(match, 1);
+    assert.equal(match.state.boss.wave, wave);
+    assert.equal(match.state.boss.scene?.id, 'vague');
+    assert.ok(macron().debate_hp > 0);
+    untilFight(match);
+    const crs = match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired);
+    assert.equal(crs.length, waves[wave]);
+    const line = Math.min(...crs.map(u => u.hold_x));
+    assert.ok(me(match).x < line, `le joueur doit être remis devant la ligne (${me(match).x} ≥ ${line})`);
+    assert.ok(macron().combat.height > height, 'Macron doit être monté d’une marche');
+    height = macron().combat.height;
+  }
+  macron().combat.invulnerable_until_tick = -1;
+  strike(match, me(match), macron(), 999);
+  run(match, 1);
+  assert.equal(match.state.boss.scene?.id, 'vers_palais');
+  assert.equal(match.state.boss.segments.perron, 0);
+  assert.ok(macron().debate_hp > 0, 'Macron reste debout pour rentrer dans le palais');
+  let guard = 0;
+  while (match.state.stage !== 'palais' && guard++ < hz * 8) run(match, 1);
+  assert.equal(match.state.stage, 'palais');
+  assert.equal(match.state.phase, 'SCENE');
+  untilFight(match);
+});
+
+test('Phase 2 : « En même temps », le vrai Macron est à droite ; Attal entre à gauche, Retailleau à droite', () => {
+  const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' });
+  untilFight(match);
+  run(match, Math.ceil(config.balance.boss_macron.split_after_seconds * hz) + 1);
+  // Transition : le double sort de Macron, les renforts entrent par les portes encore dans l'ombre.
+  assert.equal(match.state.boss.scene?.id, 'dedoublement');
+  assert.equal(find(match, BOSS_IDS.double).x, find(match, BOSS_IDS.macron).x);
+  assert.equal(find(match, BOSS_IDS.attal).boss_alpha, 0);
+  untilFight(match);
+  const real = find(match, BOSS_IDS.macron), double = find(match, BOSS_IDS.double);
+  assert.ok(double, 'pas de dédoublement');
+  assert.ok(real.x > double.x, 'le vrai Macron doit être celui de droite');
+  assert.equal(double.boss_alpha, 1);
+  const attal = find(match, BOSS_IDS.attal), retailleau = find(match, BOSS_IDS.retailleau);
+  assert.ok(attal.x > 2.4 && attal.x < 6 && attal.boss_alpha === 1, 'Attal entre par la porte de gauche');
+  assert.ok(retailleau.x < 25.6 && retailleau.x > 22 && retailleau.boss_alpha === 1, 'Retailleau entre par la porte de droite');
+  // Le double disparaît au premier coup ; le vrai encaisse normalement.
+  strike(match, me(match), double, 5);
+  run(match, 1);
+  assert.equal(find(match, BOSS_IDS.double), undefined);
+  assert.ok(match.state.events.some(e => e.type === 'BossDoublePopped'));
+});
+
+test('Phase 3 : la baffe de Brigitte jette du perron ; une chute = défaite, élection gagnée sans Macron', () => {
+  const match = new BossMatch(config, player, { seed: 8, startAt: 'brigitte' });
+  assert.equal(match.state.map_id, 'perron_haut');
+  for (let life = 0; life <= config.balance.boss_macron.continues; life++) {
+    untilFight(match);
+    const brigitte = find(match, BOSS_IDS.brigitte);
+    assert.ok(find(match, BOSS_IDS.macron).boss_hidden, 'Macron doit être caché');
+    // Le joueur au bord gauche du perron, Brigitte à sa droite : la baffe le pousse dans le vide.
+    const edge = match.state.platforms[0].x - match.state.platforms[0].half_width;
+    Object.assign(me(match), { x: edge + 1.2 }); brigitte.x = edge + 3.4;
+    let guard = 0;
+    while (match.state.phase === 'FIGHT' && guard++ < hz * 12) run(match, 1);
+    assert.ok(match.state.events.some(e => e.type === 'BossSlap'), 'pas de baffe');
+    // La baffe est un vrai coup du moteur (poses d’attaque des candidats).
+    assert.ok(match.state.events.some(e => e.type === 'AttackStarted' && e.actor_id === BOSS_IDS.brigitte), 'la baffe doit être un coup animé');
+    assert.equal(me(match).ko_reason, 'FALL');
+    if (life < config.balance.boss_macron.continues) assert.equal(match.state.phase, 'CONTINUE');
+  }
+  assert.equal(match.state.boss.scene?.id, 'defaite');
+  run(match, hz * 3);
+  assert.equal(match.state.phase, 'OVER');
+  assert.equal(match.state.boss.outcome, 'LOST');
+});
+
+test('Brigitte battue : l’hélicoptère se pose, « On se reverra ! », puis victoire', () => {
+  const match = new BossMatch(config, player, { seed: 9, startAt: 'brigitte' });
+  untilFight(match);
+  const brigitte = find(match, BOSS_IDS.brigitte);
+  me(match).x = brigitte.x - 1;
+  strike(match, me(match), brigitte, 999);
+  run(match, 1);
+  assert.equal(match.state.boss.scene.id, 'escape');
+  assert.equal(match.state.boss.scene.lines[0].text, 'On se reverra !');
+  assert.ok(match.state.boss.heli);
+  assert.ok(find(match, BOSS_IDS.macron).boss_hidden, 'Macron reste caché pendant que l’hélicoptère descend');
+  run(match, hz * 4);
+  assert.ok(!find(match, BOSS_IDS.macron).boss_hidden && find(match, BOSS_IDS.macron).moving, 'Macron doit courir vers l’hélicoptère');
+  let guard = 0;
+  while (match.state.phase !== 'OVER' && guard++ < hz * 12) run(match, 1);
+  assert.equal(match.state.boss.outcome, 'WON');
+  assert.ok(find(match, BOSS_IDS.macron).boss_aboard, 'Macron n’est pas monté dans l’hélicoptère');
+});
+
+test('Boss proposé seulement après une élection gagnée en solo', () => {
+  const state = { phase: 'RESULTS', result: { winner: 'le_pen' }, local_candidate_id: 'candidate:le_pen' };
+  assert.equal(bossEligible(state), true);
+  assert.equal(bossEligible(state, { multiplayer: true }), false);
+  assert.equal(bossEligible({ ...state, result: { winner: 'melenchon' } }), false);
+  assert.equal(bossEligible({ ...state, phase: 'FIRST_ROUND_RESULTS' }), false);
+});

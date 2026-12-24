@@ -1,7 +1,7 @@
 import { drawMountedCandidate } from '../carte/vehicles.js';
 import { drawRallyAccessories } from './rally-sprites.js';
 import { drawCandidateCombat } from './melenchon-combat.js';
-import { drawUltimateCharacter } from '../effets/ultimate-sprites.js';
+import { drawUltimateCharacter, crsVariant } from '../effets/ultimate-sprites.js';
 import { specialCharacterAssetId } from './campaign-style-art.js';
 import { meetingCrowdPlace } from '../../simulation/electoral-buildings.js';
 import { militantSpriteForFaction } from './militant-sprites.js';
@@ -11,10 +11,14 @@ import { zoneAt } from '../../simulation/world.js';
 import { drawMinorCandidate } from './minor-characters.js';
 import { conversionBadgeLanded, conversionHop, conversionProgress } from '../effets/persuasion-feedback.js';
 import { drawMinorUltimateCandidate } from '../effets/minor-ultimates.js';
+import { drawLizard } from '../effets/lizard.js';
+import { drawSkinStanding } from './skin-standing.js';
 import { drawServiceOrderCharacter } from './service-order-sprites.js';
 import { drawPressCharacter } from './press-sprites.js';
 
 import { biomeArtId, npcAppearanceAssetId } from '../../simulation/npc-appearance.js';
+
+import { CANDIDATE_SIZE } from './candidate-size.js';
 export { biomeArtId, npcAppearanceAssetId, npcBiomeOrder, npcVariantCounts, npcVisualBiome } from '../../simulation/npc-appearance.js';
 const hashes = new Map();
 const hash = value => {
@@ -43,7 +47,7 @@ export function characterAssetId(entity, state) {
   const dedicated = specialCharacterAssetId(entity, state);
   if (dedicated) return dedicated;
   if (entity.role === 'CANDIDAT' || entity.role === 'HOLOGRAMME') return `character-${entity.faction_id}`;
-  if (entity.role === 'CRS') return `crs-${variation % 2}`;
+  if (entity.role === 'CRS') return `crs-${crsVariant(entity.id)}`;
   if (entity.role === 'SERVICE_D_ORDRE') return `security-${variation % 2}`;
   const origin = (state.world?.subzones && subzoneById(state.world, entity.origin_subzone_id))
     || (state.world?.subzones.length ? zoneAt(state.world, entity.x) : null);
@@ -83,13 +87,32 @@ export function meetingCrowdRow(entity, state) {
 }
 
 export function drawIllustratedCharacter(renderer, entity, x, state) {
+  // Double de Macron (« En même temps ») : le même personnage, un peu transparent et nimbé d'or.
+  if (entity.role === 'HOLOGRAMME' && entity.mirrored) {
+    const { ctx } = renderer, appear = Math.min(1, (state.tick - (entity.spawn_tick || 0)) / Math.max(1, (entity.ready_tick || 1) - (entity.spawn_tick || 0)));
+    ctx.save(); ctx.globalAlpha *= .72 * appear; ctx.shadowColor = '#ffd75e'; ctx.shadowBlur = 14;
+    try { return drawCharacter(renderer, { ...entity, role: 'CANDIDAT', minor: true }, x, state); } finally { ctx.restore(); }
+  }
+  const size = entity.role === 'CANDIDAT' ? CANDIDATE_SIZE[entity.faction_id] : null;
+  if (!size) return drawCharacter(renderer, entity, x, state);
+  // Candidat plus grand (Riner) : tout son dessin est agrandi autour de ses pieds, quels que soient la pose et l'ultime.
+  const { ctx, metrics: m } = renderer, ground = m.groundY + m.characterHeight * (m.groundOffsetRatio ?? 0.06);
+  ctx.save(); ctx.translate(x, ground); ctx.scale(size, size); ctx.translate(-x, -ground);
+  try { return drawCharacter(renderer, entity, x, state); } finally { ctx.restore(); }
+}
+
+function drawCharacter(renderer, entity, x, state) {
   if (drawPressCharacter(renderer, entity, x, state)) return true;
   if (drawServiceOrderCharacter(renderer, entity, x, state)) return true;
+  if (drawLizard(renderer, entity, x, state)) return true;
   if (drawMinorUltimateCandidate(renderer, entity, x, state)) return true;
+  // Super Européiste d'Édouard Philippe : sa planche de super-héros, comme pour les candidats principaux.
+  if (entity.minor && entity.ultimate_effect?.kind === 'EUROPE' && drawUltimateCharacter(renderer, entity, x, state)) return true;
   if (drawMinorCandidate(renderer, entity, x, state)) return true;
   if (drawMountedCandidate(renderer, entity, x, state)) return true;
   if (drawUltimateCharacter(renderer, entity, x, state)) return true;
   if (drawCandidateCombat(renderer, entity, x, state)) return true;
+  if (drawSkinStanding(renderer, entity, x, state)) return true;
   const id = characterAssetId(entity, state);
   const source = renderer.assets.get(id);
   if (!source) { void renderer.assets.load(id); return false; }

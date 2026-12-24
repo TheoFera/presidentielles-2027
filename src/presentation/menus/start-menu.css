@@ -82,6 +82,9 @@
 #legal-notice-accept:disabled { opacity: .35; cursor: progress; }
 #legal-notice-accept:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-height: 460px) { .legal-notice-text { width: min(100%, 44em); gap: 7px; font-size: 13.5px; line-height: 1.42; } .legal-notice-text h1 { font-size: 21px; } .legal-notice-text hr { display: none; } #legal-notice-accept { margin-top: 2px; min-height: 40px; padding: 8px 20px; } }
+/* Ordinateur : l'avertissement grandit avec l'écran au lieu de rester un petit pavé au milieu du noir. */
+@media (min-height: 700px) and (min-width: 1000px) { .legal-notice-text { font-size: 17px; zoom: 1.2; } #legal-notice-accept { font-size: 17px; padding: 12px 28px; } }
+@media (min-height: 950px) and (min-width: 1500px) { .legal-notice-text { zoom: 1.45; } }
 @media (prefers-reduced-motion: reduce) { .legal-notice-text { animation: none; } #legal-notice.closing, #legal-notice.closing .legal-notice-text { transition-duration: .01s; transition-delay: 0s; } }
 #start-menu input, #start-menu select { width: 100%; min-width: 0; min-height: 44px; color: #fff; background: #090f24; border: 1px solid #7187ad; box-shadow: none; border-radius: 2px; font-size: 16px; padding: 8px; }
 #start-menu label { color: var(--arcade-muted); font-size: 13px; }

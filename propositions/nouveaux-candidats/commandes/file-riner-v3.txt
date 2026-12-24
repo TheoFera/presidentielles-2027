@@ -1,0 +1,7 @@
+riner-combat-v3 nouveau/riner-base-v4.png references/attal-combat-v6.png
+riner-movement-v3 nouveau/riner-base-v4.png references/attal-movement-v6.png
+riner-actions-v3 nouveau/riner-base-v4.png references/attal-actions-v6.png
+riner-garde-v3 nouveau/riner-base-v4.png references/attal-garde-v7.png
+riner-chutes-v3 nouveau/riner-base-v4.png references/attal-chutes-v7.png
+riner-kimono-v3 nouveau/riner-base-v4.png references/riner-kimono-v2.png
+riner-ippon-v3 nouveau/riner-base-v4.png references/riner-ippon-v2.png

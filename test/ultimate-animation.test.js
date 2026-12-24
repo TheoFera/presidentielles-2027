@@ -5,10 +5,11 @@ import {campaignConfig} from '../scripts/validate-campaign.mjs';
 import {GameSimulation} from '../src/simulation/game-simulation.js';
 import {activateUltimate,beginCombatTick,updateCombat,cancelCurrentAttack} from '../src/simulation/combat.js';
 import {tryBardellisation,surgeMotionPlan} from '../src/simulation/style-ultimates.js';
+import {withEuropeUltimate} from './reserve-ultimates.js';
 import {ultimateAtlases} from '../src/presentation/effets/ultimate-sprite-data.js';
 import {waveEffectAtlas} from '../src/presentation/effets/wave-sprites.js';
 import {ultimateGuardAtlases} from '../src/presentation/effets/ultimate-guard-sprites.js';
-import {ultimateCharacterPose,scarfPose,drawUltimateCharacter,drawUltimateProjectile,drawUltimateEffect,molotovArcHeight,SURGE_HEIGHT_RATIO} from '../src/presentation/effets/ultimate-sprites.js';
+import {ultimateCharacterPose,scarfPose,drawUltimateCharacter,drawUltimateProjectile,drawUltimateEffect,molotovArcHeight,SURGE_HEIGHT_RATIO,crsVariant} from '../src/presentation/effets/ultimate-sprites.js';
 import {drawStyleEffects} from '../src/presentation/effets/style-effects.js';
 import {visualManifest} from '../src/presentation/rendu/visual-manifest.js';
 import {usesCandidateCombat,drawCandidateCombat,MELENCHON_HEIGHT_STRETCH} from '../src/presentation/personnages/melenchon-combat.js';
@@ -293,8 +294,8 @@ test('Europe : bouclier uniquement après une riposte confirmée, puis dispariti
   assert.ok(ultimateAtlases.bardella.clips[0]);assert.ok(ultimateAtlases.bardella.clips[15]);
 });
 test('Les vrais pouvoirs et unités sélectionnent leurs animations sans modifier la simulation',()=>{
-  const cases=[['le_pen','le_pen_souverainiste','wave'],['melenchon','melenchon_populiste','fire'],['melenchon','melenchon_communautariste','surge'],['philippe','philippe_gestionnaire','wall'],['le_pen','le_pen_zemmouriste','zemmour'],['le_pen','le_pen_gouvernement','bardella'],['philippe','philippe_europeiste','europe']];
-  for(const [faction,style,sheet]of cases){
+  const cases=[['le_pen','le_pen_souverainiste','wave'],['melenchon','melenchon_populiste','fire'],['melenchon','melenchon_communautariste','surge'],['philippe','philippe_europeiste','wall'],['le_pen','le_pen_zemmouriste','zemmour'],['le_pen','le_pen_gouvernement','bardella'],['philippe','philippe_europeiste','europe']];
+  for(const [faction,style,sheet]of cases)(sheet==='europe'?withEuropeUltimate:run=>run())(()=>{
     const sim=make(),state=sim.state,c=state.candidates.find(c=>c.faction_id===faction);
     c.current_campaign_style=style;c.special_charge=config.balance.special_charge.required_points;state.npcs=[];
     activateUltimate(sim,c);assert.equal(c.special_charge,0,style);
@@ -308,7 +309,7 @@ test('Les vrais pouvoirs et unités sélectionnent leurs animations sans modifie
       for(const p of state.projectiles)drawUltimateProjectile(r,p,state);
       drawStyleEffects(r,state);assert.equal(JSON.stringify(state),before);
     }
-  }
+  });
 });
 test('Hologrammes inchangés et garde habituelle conservée pendant le pouvoir écharpe',()=>{
   const sim=make(),state=sim.state;
@@ -350,13 +351,13 @@ test('Écharpe : retirée du torse et tenue entre les coups, puis remise après 
   assert.equal(drawCandidateCombat(r,c,100,state),true);
   assert.equal(r.calls.find(call=>call[0]==='drawImage')[1].id,'character-philippe-combat-v1');
   drawStyleEffects(r,state);
-  assert.equal(r.calls.filter(call=>call[0]==='drawImage').at(-1)[1].id,'ultimate-scarf-v1','Le tissu reste dans la main au repos');
+  assert.equal(r.calls.filter(call=>call[0]==='drawImage').at(-1)[1].id,'ultimate-scarf-lisnard-v1','Le tissu reste dans la main au repos');
   assert.equal(JSON.stringify(state),before);
   state.tick=c.ultimate_effect.expires_tick;
   const expired=recordingRenderer();expired.combatPoseTracker={active:()=>true};
   drawCandidateCombat(expired,c,100,state);drawStyleEffects(expired,state);
-  assert.equal(expired.calls.find(call=>call[0]==='drawImage')[1].id,'character-skin-philippe-notable-combat-v1');
-  assert.ok(!expired.calls.some(call=>call[0]==='drawImage'&&call[1].id==='ultimate-scarf-v1'));
+  assert.equal(expired.calls.find(call=>call[0]==='drawImage')[1].id,'character-skin-lisnard-cannes-combat-v1');
+  assert.ok(!expired.calls.some(call=>call[0]==='drawImage'&&call[1].id==='ultimate-scarf-lisnard-v1'));
 });
 
 test('Écharpe : tissu raccordé au poing entier, portée et sol du débat conservés',()=>{
@@ -378,9 +379,9 @@ test('Écharpe : tissu raccordé au poing entier, portée et sol du débat conse
   }
 });
 
-test('CRS : ils marchent dans le sens de Philippe et sur la pose debout animée, sans piétiner',()=>{
+test('CRS : ils marchent dans le sens de Lisnard et sur la pose debout animée, sans piétiner',()=>{
   const sim=make(),state=sim.state,c=state.candidates.find(c=>c.faction_id==='philippe');
-  c.current_campaign_style='philippe_gestionnaire';c.special_charge=config.balance.special_charge.required_points;
+  c.current_campaign_style='philippe_europeiste';c.special_charge=config.balance.special_charge.required_points;
   state.npcs=[];state.candidates=[c];activateUltimate(sim,c);
   const guards=state.temporary_units.filter(u=>u.role==='CRS');
   assert.equal(guards.length,2);
@@ -390,7 +391,7 @@ test('CRS : ils marchent dans le sens de Philippe et sur la pose debout animée,
     for(const g of guards){
       assert.equal(g.facing,direction,`CRS ${g.id} au tick ${state.tick}`);
       const pose=ultimateCharacterPose(g,state,config);
-      assert.deepEqual([pose.sheet,pose.frame,pose.walking],['wall',0,true]);
+      assert.deepEqual([pose.sheet,pose.frame,pose.walking],[crsVariant(g.id)?'wall_b':'wall',0,true]);
     }
   }
   // Arrêtés, ils gardent le sens de leur dernière marche.
@@ -399,4 +400,14 @@ test('CRS : ils marchent dans le sens de Philippe et sur la pose debout animée,
   const r=recordingRenderer();guards[0].moving=true;
   assert.equal(drawUltimateCharacter(r,guards[0],100,state),true);
   assert.equal(r.calls.filter(c=>c[0]==='drawImage').length,3);
+});
+
+test('CRS : deux têtes sur la même planche, la même que leur portrait', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `boss:crs:${i}`);
+  const variants = new Set(ids.map(crsVariant));
+  assert.deepEqual([...variants].sort(), [0, 1]);
+  for (const id of ids) {
+    const pose = ultimateCharacterPose({ id, role: 'CRS', combat: {}, moving: false }, { tick: 0, attacks: [] }, config);
+    assert.equal(pose.sheet, crsVariant(id) ? 'wall_b' : 'wall');
+  }
 });

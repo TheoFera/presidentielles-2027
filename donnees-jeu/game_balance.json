@@ -318,6 +318,16 @@
       "bubble_width_units": 0.8,
       "bubble_hit_radius": 0.22
     },
+    "karcher": {
+      "windup_seconds": 0.35,
+      "spray_seconds": 1.5,
+      "range": 5,
+      "tick_seconds": 0.15,
+      "damage": 5,
+      "push_speed": 2,
+      "stun_seconds": 0.2,
+      "height": 1.2
+    },
     "scarf": {
       "duration_seconds": 5,
       "range": 5,
@@ -343,7 +353,15 @@
     "delivery": { "call_seconds": 0.5, "entry_seconds": 0.25, "warning_seconds": 0.15, "interval_seconds": 0.06, "exit_seconds": 0.6, "spacing": 2.4, "radius": 1.5, "damage": 18, "knockback": 4 },
     "tools": { "duration_seconds": 6, "range": 2.3, "sickle_damage": 10, "hammer_damage": 14, "pull": 4, "flatten_seconds": 0.8 },
     "barrier": { "duration_seconds": 3.5, "fall_seconds": 0.65, "height": 1.15, "half_width": 0.3, "max_distance": 3, "fall_range": 3.2, "damage": 30, "knockback": 9 },
-    "satchel": { "launch_seconds": 0.3, "speed": 9, "range": 6, "radius": 2.6, "damage": 25, "knockback": 7, "lifetime_seconds": 30, "release_offset": 1.4, "height": 0.45 }
+    "satchel": { "launch_seconds": 0.3, "speed": 9, "range": 6, "radius": 2.6, "damage": 25, "knockback": 7, "lifetime_seconds": 30, "release_offset": 1.4, "height": 0.45 },
+    "flute": { "play_seconds": 0.6, "speed": 7, "range": 7, "damage": 6, "height": 0.7, "lizard_seconds": 4, "lizard_speed_multiplier": 0.55 },
+    "ippon": { "duration_seconds": 6, "range": 1.6, "windup_seconds": 0.3, "recovery_seconds": 0.4, "knockback": 10, "stun_seconds": 1.2, "throw_distance": 1.1, "throw_seconds": 0.4 },
+    "en_meme_temps": {
+      "range": 8,
+      "fallback_distance": 3,
+      "appearance_seconds": 0.3,
+      "duration_seconds": 4
+    }
   },
   "buildings": {
     "permanence": {
@@ -1196,7 +1214,37 @@
       "arthaud": 1.5,
       "dupont_aignan": 2,
       "retailleau": 4,
-      "attal": 5
+      "attal": 5,
+      "durif": 1.5,
+      "riner": 4,
+      "edouard_philippe": 4,
+      "macron": 0
+    },
+    "appearance_chance": {
+      "durif": 0.5,
+      "riner": 0.3333,
+      "edouard_philippe": 0.3333
     }
+  },
+  "boss_macron": {
+    "continues": 0,
+    "continue_seconds": 2.6,
+    "macron_hp": { "perron": 90, "palais": 95 },
+    "brigitte_hp": 90,
+    "sbire_hp": 30,
+    "sbire_ai": "facile",
+    "melee_tempo": { "perron": 0.55, "palais": 0.55 },
+    "max_attackers": 1,
+    "waiting_distance_units": 3.5,
+    "crs_waves": [2, 3, 4], "crs_damage": 4, "crs_cooldown_seconds": 1.8, "crs_run_speed": 8, "wait_seconds": 1,
+    "crs_hidden_durability": 90,
+    "crs_spacing_units": 0.5,
+    "shockwave_knockback": 14,
+    "shockwave_invulnerable_seconds": 2.4,
+    "flashball": { "aim_seconds": 1.15, "lock_seconds": 0.3, "shots_per_clip": 3, "between_shots_seconds": 0.7, "reload_seconds": 2.8, "speed": 14, "damage": 6, "knockback": 7, "stun_seconds": 0.45, "radius": 0.3 },
+    "split_after_seconds": 4,
+    "resplit_seconds": 8,
+    "double_distance_units": 3.4,
+    "slap": { "range_units": 3.5, "windup_seconds": 0.6, "lunge_seconds": 0.22, "lunge_units": 2.6, "recovery_seconds": 0.9, "strike_recovery_seconds": 0.35, "reach_units": 0.6, "cooldown_seconds": 0.5, "damage": 12, "knockback": 14, "stun_seconds": 0.75, "double_below_ratio": 0.3, "walk_speed": 3.2 }
   }
 }

@@ -1,6 +1,11 @@
 export const FACTIONS = ['melenchon', 'le_pen', 'philippe'];
 /** Candidats mineurs : un QG fixe, quelques sympathisants, pas d'économie ; éliminés définitivement s'ils sont battus. */
-export const MINOR_FACTIONS = ['glucksmann', 'roussel', 'arthaud', 'dupont_aignan', 'retailleau', 'attal'];
+export const MINOR_SLOT_FACTIONS = ['glucksmann', 'roussel', 'arthaud', 'dupont_aignan', 'retailleau', 'attal'];
+/** Candidats qui peuvent prendre la place d'un autre en campagne (Durif ↔ Dupont-Aignan, Riner ou Édouard Philippe ↔ Attal), selon une chance réglable. */
+export const ALTERNATE_MINOR_FACTIONS = ['durif', 'riner', 'edouard_philippe'];
+/** Candidats jouables seulement en Débat télé, sans place sur la carte (Macron, débloqué en le battant à l'Élysée). */
+export const DEBATE_ONLY_FACTIONS = ['macron'];
+export const MINOR_FACTIONS = [...MINOR_SLOT_FACTIONS, ...ALTERNATE_MINOR_FACTIONS, ...DEBATE_ONLY_FACTIONS];
 export const ALL_FACTIONS = [...FACTIONS, ...MINOR_FACTIONS];
 export const isMinorFaction = faction => MINOR_FACTIONS.includes(faction);
 

@@ -1,0 +1,7 @@
+Tâche : utilise ton outil intégré de génération d'images (image generation) en mode RETOUCHE de la PREMIÈRE image jointe, pour créer UNE seule image.
+La première image jointe est un personnage officiel d'un jeu vidéo existant. Elle est le GABARIT VERROUILLÉ : tu dois garder EXACTEMENT EXACTEMENT la même pose (mêmes jambes, mêmes bras, même orientation du corps et du regard), la même taille de tête par rapport au corps (grosse tête de caricature), le même cadrage et la même taille du personnage dans l'image, la même épaisseur des contours encrés noirs, le même ombrage peint, la même lumière et la même finition. Tu remplaces uniquement la PERSONNE (visage, cheveux, corpulence, vêtements) par celle décrite ci-dessous. Le résultat doit sembler dessiné par le même illustrateur, le même jour, que les autres images jointes.
+Si tu as accès à la recherche web, cherche d'abord des photos récentes de la personnalité décrite pour bien saisir sa ressemblance, puis dessine-la dans ce gabarit. Ne copie aucune photo : c'est une caricature bienveillante.
+Ensuite copie le PNG généré vers nouveau/NOM.png (relatif au dossier courant).
+Le fond doit être transparent : vérifie avec Python/PIL que l'image a un vrai canal alpha (coins transparents). Sinon, détoure proprement (fond uni retiré, bords nets, pas de halo) et enregistre le résultat avec alpha.
+Ne modifie aucun autre fichier. Réponds seulement par le chemin et les dimensions du fichier final.
+PERSONNE À DESSINER :

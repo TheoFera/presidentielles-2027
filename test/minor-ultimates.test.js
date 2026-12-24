@@ -15,14 +15,28 @@ import { readPng } from '../scripts/lib/png.mjs';
 import { CampaignPrediction } from '../src/network/campaign-prediction.js';
 import { encodePresentationState } from '../src/network/state-stream.js';
 import { retireMinorsForSecondRound } from '../src/simulation/minor-candidates.js';
+import { DEBATE_ONLY_FACTIONS } from '../src/simulation/world.js';
+import { DebateMatch } from '../src/simulation/debate-mode.js';
 import { minorUltimateGesture, minorBarrierPose } from '../src/presentation/effets/minor-ultimate-gestures.js';
 import { deliveryPlanePose, deliveryMissilePose } from '../src/presentation/effets/minor-delivery-flight.js';
 import { sausageFlightPose, SAUSAGE_HELD_ANGLE } from '../src/presentation/effets/minor-sausage-flight.js';
 import { candidateExtraPose } from '../src/presentation/personnages/candidate-extra-poses.js';
 import { characterFrameScale, CHARACTER_HEIGHT_RATIO } from '../src/presentation/personnages/character-scale.js';
 
-const config = campaignConfig();
+// Durif, Riner et Édouard Philippe remplacent Dupont-Aignan et Attal selon une chance : chaque test fixe qui est en campagne.
+const configs = new Map();
+const configFor = faction => {
+  if (!configs.has(faction)) {
+    const c = campaignConfig();
+    c.balance.minor_candidates.appearance_chance = { durif: faction === 'durif' ? 1 : 0, riner: faction === 'riner' ? 1 : 0,
+      edouard_philippe: faction === 'edouard_philippe' ? 1 : 0 };
+    configs.set(faction, c);
+  }
+  return configs.get(faction);
+};
+const config = configFor('titulaires');
 function setup(faction) {
+  const config = configFor(faction);
   const sim = new GameSimulation(config, 42), owner = sim.state.candidates.find(c => c.faction_id === faction);
   const target = sim.state.candidates.find(c => c.faction_id === 'philippe');
   sim.state.tick = 120; sim.state.npcs = [];
@@ -36,8 +50,10 @@ function tick(sim, count = 1) {
   for (let n = 0; n < count; n++) { sim.state.tick++; beginCombatTick(sim); updateCombat(sim); }
 }
 
-for (const [faction, ultimate] of Object.entries(MINOR_ULTIMATES)) {
+// Macron n'a pas de place sur la carte : son ultime est vérifié en Débat télé plus bas.
+for (const [faction, ultimate] of Object.entries(MINOR_ULTIMATES).filter(([f]) => !DEBATE_ONLY_FACTIONS.includes(f))) {
   test(`${faction} : ultime personnel, consommation unique et sauvegarde reproductible`, () => {
+    const config = configFor(faction);
     const sim = new GameSimulation(config, 42), owner = sim.state.candidates.find(c => c.faction_id === faction);
     owner.special_charge = config.balance.special_charge.required_points;
     assert.equal(ultimateBlockedReason(sim, owner), null);
@@ -416,4 +432,54 @@ test('Sauvegarde de cartable malformée : rejet atomique', () => {
   invalid.powers.find(p => p.kind === 'SATCHEL').height = -1;
   assert.throws(() => sim.importSnapshot(invalid));
   assert.equal(sim.exportSnapshot(), before);
+});
+
+test('Durif : la flûte change l’adversaire touché en lézard, plus lent et sans coups, puis il redevient humain', () => {
+  const { sim, owner, target } = setup('durif');
+  const before = target.resistance;
+  activateUltimate(sim, owner);
+  let ticks = 0;
+  while (!target.combat.lizard && ticks++ < sim.hz * 3) tick(sim);
+  assert.equal(target.combat.lizard, true);
+  assert.ok(target.resistance < before);
+  const special = sim.config.balance.minor_ultimates.flute;
+  target.current_campaign_style = 'philippe_gestionnaire'; target.special_charge = sim.config.balance.special_charge.required_points;
+  assert.match(ultimateBlockedReason(sim, target) || '', /lézard/);
+  tick(sim, Math.ceil(sim.hz * special.lizard_seconds) + 1);
+  assert.equal(target.combat.lizard, false);
+});
+
+test('Riner : en kimono, la prochaine prise réussie est un ippon : l’adversaire passe par-dessus lui, K.-O.', () => {
+  const { sim, owner, target } = setup('riner');
+  target.x = 101.2;
+  activateUltimate(sim, owner);
+  tick(sim, Math.ceil(sim.hz));
+  assert.equal(owner.ultimate_effect?.kind, 'IPPON');
+  requestAttack(sim, owner);
+  tick(sim, Math.ceil(sim.hz));
+  assert.equal(target.is_ko, true);
+  assert.ok(target.x < owner.x, `Projeté par-dessus Riner, il retombe derrière lui : ${target.x} / ${owner.x}`);
+  assert.ok(target.ippon_throw.from_offset > 2, 'L’arc part de devant Riner');
+  assert.equal(owner.ultimate_effect, null);
+  assert.equal(sim.state.powers.some(p => p.kind === 'IPPON'), false);
+});
+
+test('Macron : « En même temps », son double apparaît de l’autre côté et frappe dans l’autre sens, en même temps', () => {
+  const match = new DebateMatch(config, { format: '1v1', map: 'remue_menage', seed: 5,
+    fighters: [{ faction: 'macron', style: 'macron_standard' }, { faction: 'le_pen', style: 'le_pen_souverainiste' }] });
+  while (match.state.phase === 'COUNTDOWN') match.step();
+  const s = match.state; s.ai_enabled = false;
+  const macron = s.candidates.find(c => c.faction_id === 'macron'), lePen = s.candidates.find(c => c.faction_id === 'le_pen');
+  macron.x = 10; macron.facing = 1; lePen.x = 11; macron.special_charge = config.balance.special_charge.required_points;
+  match.step([{ type: 'ActivateUltimate', candidateId: macron.id }]);
+  for (let i = 0; i < 20; i++) match.step();
+  const double = s.temporary_units.find(u => u.owner_id === macron.id);
+  assert.ok(double, 'Le double existe');
+  assert.ok(Math.abs(double.x - (2 * lePen.x - macron.x)) < .3, `Double en miroir : ${double.x}`);
+  assert.equal(double.facing, -macron.facing);
+  const hp = lePen.debate_hp;
+  match.step([{ type: 'Attack', candidateId: macron.id }]);
+  for (let i = 0; i < 20; i++) match.step();
+  assert.ok(hp - lePen.debate_hp >= 12, 'Les deux coups portent en même temps');
+  assert.ok(s.attacks.every(a => a.owner_id !== double.id || a.direction === -1) , 'Le double frappe vers Macron');
 });

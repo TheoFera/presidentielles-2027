@@ -341,5 +341,70 @@ export const MINOR_ATLASES = {
         1267
       ]
     ]
+  },
+  "durif": {
+    "referenceHeight": 1264,
+    "frames": [
+      [
+        218,
+        8,
+        758,
+        1264,
+        758.5,
+        1272
+      ]
+    ]
+  },
+  "riner": {
+    "referenceHeight": 1222,
+    "frames": [
+      [
+        201,
+        54,
+        797,
+        1222,
+        762,
+        1276
+      ]
+    ]
+  },
+  "macron": {
+    "referenceHeight": 1240,
+    "frames": [
+      [
+        252,
+        38,
+        718,
+        1240,
+        758,
+        1278
+      ]
+    ]
+  },
+  "brigitte": {
+    "referenceHeight": 1262,
+    "frames": [
+      [
+        260,
+        22,
+        688,
+        1262,
+        769.5,
+        1284
+      ]
+    ]
+  },
+  "edouard_philippe": {
+    "referenceHeight": 1343,
+    "frames": [
+      [
+        163,
+        36,
+        780,
+        1343,
+        710.5,
+        1379
+      ]
+    ]
   }
 };

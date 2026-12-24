@@ -701,3 +701,17 @@ test('Pause de la carte : pour tout le salon, levée seulement par celui qui l�
   setRoomPause(room, 'a', false);
   assert.equal(room.paused, false);
 });
+
+test('Salon : l’équipe tirée par l’hôte arrive telle quelle chez l’invité, même si la sienne était autre', () => {
+  const config = campaignConfig();
+  const minors = state => state.candidates.filter(c => c.minor).map(c => c.faction_id).join();
+  const guestLocal = new GameSimulation(config, 2027);
+  let host = null;
+  for (let s = 1; s <= 40 && !host; s++) {
+    const sim = new GameSimulation(config, 2027, 'candidate:melenchon', {}, { lineupSeed: s });
+    if (minors(sim.state) !== minors(guestLocal.state)) host = sim;
+  }
+  const shown = applyStateDelta(null, JSON.parse(encodeStateDelta(encodePresentationState(host.state))));
+  assert.equal(minors(shown), minors(host.state));
+  assert.notEqual(minors(shown), minors(guestLocal.state));
+});

@@ -13,7 +13,7 @@ import { truceFilter } from './ai-balance.js';
 import { FACTIONS } from './world.js';
 import { isHumanCandidate } from './human-candidates.js';
 import { pendingSatchel, invisibleToEnemies } from './minor-ultimate-catalog.js';
-import { startMinorUltimate, updateMinorUltimates, detonateSatchel, barrierBlockedPosition, revealCandidate, toolsAttack, applyToolHit } from './minor-ultimates.js';
+import { startMinorUltimate, updateMinorUltimates, detonateSatchel, barrierBlockedPosition, revealCandidate, toolsAttack, applyToolHit, ipponAttack, applyIpponHit } from './minor-ultimates.js';
 
 export function requestAttack(sim, actor, direction = null) {
   if (!actor || actor.eliminated || actor.role !== 'CANDIDAT' || !actor.campaign_active || actor.is_ko) return;
@@ -98,6 +98,10 @@ export function wallBlockedPosition(sim, actor, desired) {
   const radius = sim.config.balance.specials.philippe_crs_wall.interception_radius;
   const guards = sim.state.temporary_units.filter(t => t.role === 'CRS' && enemies(actor, t));
   for (const guard of guards.sort((a, b) => distance(sim.state, actor.x, a.x) - distance(sim.state, actor.x, b.x))) {
+    // Boss final : la ligne de CRS de Macron se traverse en dash.
+    if (guard.dash_through && actor.dash_active) continue;
+    // … et se saute : assez haut au-dessus des boucliers, on passe par-dessus.
+    if (guard.dash_through && actor.combat?.jump_tick != null && (actor.combat.height || 0) - (guard.combat?.height || 0) >= 0.7) continue;
     const ahead = combatDelta(sim.state, actor.x, guard.x) * Math.sign(d);
     if (ahead >= 0 && ahead <= Math.abs(d) + radius) return combatPosition(sim.state, actor.x + Math.sign(d) * Math.max(0, ahead - radius));
   }
@@ -130,7 +134,7 @@ export function separateCandidates(sim) {
 function makeAttack(sim, actor, kind, spec) {
   if (['CANDIDATE', 'CHARGED', 'DIVE'].includes(kind)) {
     revealCandidate(sim, actor);
-    spec = toolsAttack(sim, actor, spec);
+    spec = ipponAttack(sim, actor, toolsAttack(sim, actor, spec), kind);
   }
   const b = sim.config.balance.candidate_combat;
   const attack = { id: `attack:${sim.state.next_attack_id++}`, owner_id: actor.id, faction_id: actor.faction_id,
@@ -178,7 +182,7 @@ function comboCancel(sim, actor) {
 function startCandidateAttack(sim, actor) {
   const c = actor.combat; const b = sim.config.balance;
   const cancel = comboCancel(sim, actor);
-  if (actor.campaign_debate_id || actor.crisis_meeting_id || actor.eliminated || c.buffer_until_tick < sim.state.tick || interrupted(actor) && !cancel || !actor.campaign_active || actor.is_ko) return;
+  if (actor.campaign_debate_id || actor.crisis_meeting_id || actor.eliminated || c.lizard || actor.ultimate_effect?.kind === 'KARCHER' || c.buffer_until_tick < sim.state.tick || interrupted(actor) && !cancel || !actor.campaign_active || actor.is_ko) return;
   // Pas de plongeon au ras du sol : l’appui reste en mémoire jusqu’à la hauteur minimale.
   if (diving(actor) || airborne(actor) && c.height < b.candidate_combat.dive_min_height) return;
   c.buffer_until_tick = -1;
@@ -211,6 +215,7 @@ export function ultimateBlockedReason(sim, actor) {
   if (!activeCampaignStyle(sim.config, actor)) return 'Choisis d’abord un style à ton QG.';
   const satchel = pendingSatchel(sim.state, actor);
   if (satchel) return actor.combat.stun_ticks > 0 ? 'Personnage étourdi : attends de reprendre le contrôle.' : satchel.launched ? null : 'Lancer du cartable en cours.';
+  if (actor.combat.lizard) return 'Transformé en lézard : attends de retrouver forme humaine.';
   if (actor.bardella_guardian_armed) return 'Bardellisation déjà armée : elle se déclenchera au prochain KO.';
   if (activeCampaignStyle(sim.config, actor).ultimate.kind === 'BARDELLA' && actor.bardellisation_used) return 'Bardellisation déjà utilisée pour cette vie.';
   if (actor.ultimate_effect) return 'Un effet d’ultime est encore actif.';
@@ -296,7 +301,7 @@ const MIRRORED_ATTACK_FIELDS = ['id', 'kind', 'step', 'strong', 'partial', 'rang
 function recordHologramTrail(sim) {
   const { state } = sim;
   for (const power of state.powers) {
-    if (power.kind !== 'HOLOGRAMS' || !power.trail) continue;
+    if (!['HOLOGRAMS', 'EN_MEME_TEMPS'].includes(power.kind) || !power.trail) continue;
     const owner = state.candidates.find(c => c.id === power.owner_id);
     if (!owner) continue;
     const c = owner.combat, attack = state.attacks.find(a => a.id === c.attack_id && MIRRORED_ATTACKS.includes(a.kind));
@@ -318,10 +323,17 @@ function mirrorHologram(sim, unit, power) {
   const { state } = sim, trail = power?.trail;
   if (!trail?.length) return;
   const frame = trail[Math.max(0, trail.length - 1 - unit.mirror_delay_ticks)], delay = state.tick - frame.tick;
-  unit.x = state.debate_bounds ? frame.x + unit.follow_offset : combatPosition(state, frame.x + unit.follow_offset);
-  unit.facing = frame.facing; unit.moving = frame.moving; unit.axis = frame.axis;
+  // « En même temps » de Macron : le double est le reflet de Macron de l'autre côté de sa cible.
+  const side = unit.mirrored ? -1 : 1;
+  if (unit.mirrored) {
+    const target = findCombatActor(state, power.target_id);
+    if (target && !target.is_ko && !target.eliminated) power.pivot_x = target.x;
+    const x = power.pivot_x + combatDelta(state, frame.x, power.pivot_x);
+    unit.x = state.debate_bounds ? Math.min(state.debate_bounds.max, Math.max(state.debate_bounds.min, x)) : combatPosition(state, x);
+  } else unit.x = state.debate_bounds ? frame.x + unit.follow_offset : combatPosition(state, frame.x + unit.follow_offset);
+  unit.facing = side * frame.facing; unit.moving = frame.moving; unit.axis = side * frame.axis;
   // Le dash se dessine dans son propre sens : sans cette copie, l’hologramme regarderait toujours à droite.
-  unit.dash_active = frame.dash_active; unit.dash_direction = frame.dash_direction; unit.dash_until_tick = frame.dash_until_tick + delay;
+  unit.dash_active = frame.dash_active; unit.dash_direction = side * frame.dash_direction; unit.dash_until_tick = frame.dash_until_tick + delay;
   unit.turn_tick = frame.turn_tick == null ? frame.turn_tick : frame.turn_tick + delay;
   const to = unit.combat;
   for (const key of MIRRORED_POSE) { if (frame.pose[key] === undefined) delete to[key]; else to[key] = frame.pose[key]; }
@@ -337,7 +349,7 @@ function mirrorHologram(sim, unit, power) {
       damage: source.damage, knockback: source.knockback, electoral_damage: source.electoral_damage });
     unit.mirror_done_id = source.id;
   }
-  Object.assign(copy, { direction: source.direction, elapsed_ticks: source.elapsed_ticks, windup_ticks: source.windup_ticks,
+  Object.assign(copy, { direction: side * source.direction, elapsed_ticks: source.elapsed_ticks, windup_ticks: source.windup_ticks,
     active_ticks: source.active_ticks, recovery_ticks: source.recovery_ticks });
 }
 
@@ -388,6 +400,7 @@ function updateAttacks(sim, work) {
             attack.hit_ids.push(target.id);
             if (attack.kind === 'MICROPHONE') attack.micro_hold_until_tick = sim.state.tick + target.combat.stun_ticks;
             applyToolHit(sim, actor, target, attack);
+            applyIpponHit(sim, actor, attack, target);
             if (['CANDIDATE', 'CHARGED', 'DIVE'].includes(attack.kind) && !attack.charged) { successfulNormalHit(sim, actor, target, attack); attack.charged = true; }
           }
         }
@@ -445,7 +458,7 @@ function updateProjectiles(sim, targets) {
       // Une esquive ou un relevé protégé ne consomme pas la touche de la vague.
       if (p.kind === 'WAVE' && !result) continue;
       p.hit_ids.push(target.id);
-      if (['VERBAL', 'BUBBLE'].includes(p.kind)) { p.remaining_range = 0; break; }
+      if (['VERBAL', 'BUBBLE', 'FLASHBALL'].includes(p.kind)) { p.remaining_range = 0; break; }
     }
     const nextX = p.x + p.direction * step;
     p.x = combatPosition(state, nextX); p.remaining_range -= step;
@@ -472,17 +485,22 @@ function updateTemporaryUnits(sim) {
     if (updateStyleTemporary(sim, unit)) continue;
     const s = config.balance.specials.philippe_crs_wall;
     const fromX = unit.x;
-    moveNpcTowards(sim, unit, combatPosition(state, owner.x + unit.follow_offset), s.follow_speed);
-    const target = nearestEnemy(state, unit, s.attack_range + config.balance.candidate_combat.target_radius);
+    // Boss final : les CRS de Macron tiennent leur poste au lieu de suivre leur candidat.
+    moveNpcTowards(sim, unit, unit.hold_x ?? combatPosition(state, owner.x + unit.follow_offset), s.follow_speed);
+    let target = nearestEnemy(state, unit, s.attack_range + config.balance.candidate_combat.target_radius);
+    // Boss final : la ligne de CRS ne frappe que devant elle ; une fois franchie, on est passé.
+    if (target && unit.front_only && combatDelta(state, unit.x, target.x) * unit.hold_facing <= 0) target = null;
+    // Un adversaire en plein saut passe au-dessus des boucliers : la ligne ne lance pas de coup sur lui.
+    if (target && unit.dash_through && target.combat?.jump_tick != null) target = null;
     unit.combat.target_id = target?.id || null;
     // Sans adversaire, un CRS regarde où il marche (comme Philippe) et garde ce sens à l’arrêt :
     // sinon celui de gauche avançait à reculons quand le candidat partait à droite.
-    if (!target) { unit.facing = Math.sign(combatDelta(state, fromX, unit.x)) || unit.facing; continue; }
+    if (!target) { unit.facing = unit.hold_x != null && unit.x === fromX ? unit.hold_facing ?? unit.facing : Math.sign(combatDelta(state, fromX, unit.x)) || unit.facing; continue; }
     const d = combatDelta(state, unit.x, target.x);
     unit.facing = Math.sign(d) || unit.facing;
     if (Math.abs(d) <= s.attack_range + config.balance.candidate_combat.target_radius) startNpcAttack(sim, unit, 'CRS', {
-      range: s.attack_range, damage: s.guard_hit_hidden_damage, knockback: s.guard_knockback,
-      electoral_damage: s.electoral_damage, cooldown_seconds: s.attack_cooldown_seconds });
+      range: s.attack_range, damage: unit.attack_damage ?? s.guard_hit_hidden_damage, knockback: s.guard_knockback,
+      electoral_damage: s.electoral_damage, cooldown_seconds: unit.attack_cooldown_seconds ?? s.attack_cooldown_seconds });
   }
   const expiredOwners = new Set(state.temporary_units.filter(t => t.expired).map(t => t.id));
   state.projectiles = state.projectiles.filter(p => !expiredOwners.has(p.owner_id));

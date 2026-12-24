@@ -9,6 +9,14 @@ export function minorUltimateGesture(power, tick, hz, balance, distanceToOwner =
     const phase = age / balance.delivery.call_seconds;
     return { atlas: 'phone', index: phase < .2 ? 1 : phase < .82 ? 2 : 3 };
   }
+  // Durif porte la flûte à ses lèvres, joue en se balançant, puis l'abaisse quand la mélodie est partie.
+  if (power.kind === 'FLUTE') {
+    const play = balance.flute.play_seconds;
+    if (age < play * .25) return { atlas: 'flute', index: 0 };
+    if (age < play) return { atlas: 'flute', index: Math.floor(age / .15) % 2 ? 2 : 1 };
+    if (age < play + .35) return { atlas: 'flute', index: 3 };
+    return null;
+  }
   const sausage = power.kind === 'SAUSAGE';
   if (!sausage && power.kind !== 'SATCHEL') return null;
   const atlas = sausage ? 'sausageThrow' : 'satchelThrow';

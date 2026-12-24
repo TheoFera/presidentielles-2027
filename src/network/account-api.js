@@ -90,6 +90,12 @@ export class AccountClient {
     if (this.me) this.setMe({ ...this.me, unlocks: result.unlocks });
     return result;
   }
+  /** Boss final gagné après cette campagne solo : Macron débloqué sur le compte. */
+  async completeBoss(runId) {
+    const result = await this.request('POST', `runs/${runId}/boss`, {});
+    if (this.me) this.setMe({ ...this.me, unlocks: result.unlocks });
+    return result;
+  }
   /** Reprise unique, sur le compte, des candidats débloqués sur cet appareil avant la connexion. */
   async importDeviceUnlocks(unlocks) {
     const token = this.session?.token;

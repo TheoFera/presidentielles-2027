@@ -28,7 +28,9 @@ export function vehicleCommand(candidate, command) {
 
 export function candidateTravelSpeed(config, candidate) {
   const multiplier = candidate.vehicle ? config.balance.vehicles[`${candidate.vehicle.type}_speed_multiplier`] : 1;
-  return config.prototype.movement.candidate_speed_units_per_second * multiplier;
+  // Changé en lézard par la flûte de Durif : il rampe.
+  const lizard = candidate.combat?.lizard ? config.balance.minor_ultimates.flute.lizard_speed_multiplier : 1;
+  return config.prototype.movement.candidate_speed_units_per_second * multiplier * lizard;
 }
 
 export function updateVehicles(sim) {

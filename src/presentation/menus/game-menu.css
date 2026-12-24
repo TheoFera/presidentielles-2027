@@ -1,5 +1,5 @@
 /* Illustrated game menus. The 16:9 stage keeps art and hit targets aligned. */
-:root { --menu-home-art: url('../../../assets/images/menus/accueil.png'); --menu-candidates-art: url('../../../assets/images/menus/candidats.png'); }
+:root { --menu-home-art: url('../../../assets/images/menus/accueil.png'); --menu-candidates-art: url('../../../assets/images/menus/candidats-lisnard-centre.png'); }
 .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
 #start-menu { padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: linear-gradient(#061329df, #061329ee), var(--menu-candidates-art) center / cover; }
 #start-menu::before, #start-menu::after { display: none; }
@@ -19,7 +19,7 @@
 /* No cropped illustration, including on tall desktop windows or wide phones. */
 #start-menu:is([data-screen='home'], [data-screen='players'], [data-screen='candidates']) { display: grid; place-items: center; padding: 0; background: #040c1d; }
 #start-menu:is([data-screen='home'], [data-screen='players'], [data-screen='candidates']) .menu-shell { flex: none; display: block; width: min(100cqw, 177.7778cqh); height: auto; aspect-ratio: 16 / 9; max-height: 100%; container-type: size; margin: 0; background: var(--menu-home-art) center / 100% 100% no-repeat; }
-#start-menu[data-screen='candidates'] .menu-shell { background-image: url('../../../assets/images/menus/candidats-philippe-centre-v2.png'); }
+#start-menu[data-screen='candidates'] .menu-shell { background-image: url('../../../assets/images/menus/candidats-lisnard-centre.png'); }
 #start-menu:is([data-screen='home'], [data-screen='players'], [data-screen='candidates']) .menu-header { position: absolute; z-index: 3; inset: max(2%, env(safe-area-inset-top)) max(1.8%, env(safe-area-inset-right)) auto max(1.8%, env(safe-area-inset-left)); pointer-events: none; }
 #start-menu:is([data-screen='home'], [data-screen='players'], [data-screen='candidates']) .menu-header button { pointer-events: auto; }
 #start-menu .menu-home { display: block; position: absolute; inset: 0; }
@@ -161,3 +161,15 @@
   .menu-loading { height: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .menu-loading::-webkit-progress-value, .loading-fill { transition: none; } .loading-strip.is-ready #start-campaign:not(:disabled) { animation: none; } }
+
+/* Grand écran : les menus dessinés pour le téléphone sont agrandis d'un bloc (--menu-zoom, calculé par start-menu.js),
+   au lieu de rester petits et tassés en haut de l'écran. La hauteur est divisée d'autant pour couvrir tout l'écran.
+   Les écrans illustrés (accueil, « avec qui ? », candidats) et le chargement suivent déjà la taille de l'écran :
+   seuls leurs boutons du haut sont agrandis. */
+@supports (zoom: 1) {
+  #start-menu:not(:is([data-screen='home'], [data-screen='players'], [data-screen='candidates'], [data-screen='loading'])) { zoom: var(--menu-zoom, 1); height: calc(var(--menu-height, 100dvh) / var(--menu-zoom, 1)); }
+  #start-menu:is([data-screen='home'], [data-screen='players'], [data-screen='candidates']) .menu-header, #start-menu .menu-version { zoom: var(--menu-zoom, 1); }
+  /* Même agrandissement pour les écrans ouverts pendant la partie : choix du style de campagne et déblocage de fin de partie. */
+  #campaign-styles { zoom: var(--menu-zoom, 1); width: calc(100vw / var(--menu-zoom, 1)); height: calc(var(--menu-height, 100dvh) / var(--menu-zoom, 1)); }
+  .unlock-choice-panel { zoom: var(--menu-zoom, 1); }
+}

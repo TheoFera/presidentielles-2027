@@ -50,7 +50,7 @@ export async function completeRun(db, userId, runId, body, now = nowSeconds()) {
   const run = await db.prepare('SELECT * FROM game_runs WHERE id = ? AND user_id = ?').bind(runId, userId).first();
   if (!run) throw new ApiError(404, 'run_not_found', 'Partie introuvable.');
   const knockouts = body.knockouts ?? [];
-  if (!Array.isArray(knockouts) || knockouts.length > 40 || knockouts.some(id => !isUnlockable(id))) {
+  if (!Array.isArray(knockouts) || knockouts.length > 40 || knockouts.some(id => !isUnlockable(id) || id === BOSS_UNLOCK)) {
     await audit(db, userId, 'run_invalid_unlock', runId).run();
     throw new ApiError(400, 'invalid_input', 'Liste de candidats invalide.');
   }
@@ -76,6 +76,31 @@ export async function completeRun(db, userId, runId, body, now = nowSeconds()) {
   if (wanted.length) await db.batch(wanted.map(id => db.prepare('INSERT OR IGNORE INTO player_candidate_unlocks (user_id, candidate_id, unlock_method, source_run_id, unlocked_at) VALUES (?, ?, \'knockout\', ?, ?)').bind(userId, id, runId, now)));
   if (wanted.length) await updateTitleRank(db, userId);
   return { unlocked: wanted.filter(id => !before.includes(id)), unlocks: await listUnlocks(db, userId) };
+}
+
+/**
+ * Boss final : Macron battu à l'Élysée, juste après une campagne solo gagnée. Même partie déclarée (game_runs),
+ * même durée minimale ; ne compte pas parmi les choix de déblocage de la partie. Un seul candidat possible : Macron.
+ */
+export const BOSS_UNLOCK = 'macron';
+export async function completeBoss(db, userId, runId, now = nowSeconds()) {
+  if (typeof runId !== 'string' || !/^r_[a-f0-9]{32}$/.test(runId)) throw new ApiError(404, 'run_not_found', 'Partie introuvable.');
+  const run = await db.prepare('SELECT * FROM game_runs WHERE id = ? AND user_id = ?').bind(runId, userId).first();
+  if (!run) throw new ApiError(404, 'run_not_found', 'Partie introuvable.');
+  if (!isUnlockable(BOSS_UNLOCK)) throw new ApiError(400, 'invalid_input', 'Candidat inconnu.');
+  const recent = run.status === 'completed' && now - run.completed_at <= RUN_FOLLOW_UP_SECONDS;
+  if (run.status !== 'playing' && !recent) throw new ApiError(409, 'run_closed', 'Cette partie est déjà terminée.');
+  if (now - run.created_at < SOLO_CAMPAIGN_MIN_SECONDS) {
+    await audit(db, userId, 'boss_rejected', runId, `${now - run.created_at}s`).run();
+    throw new ApiError(422, 'implausible_run', 'Victoire refusée : durée de campagne invalide.');
+  }
+  const before = await listUnlocks(db, userId);
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO player_candidate_unlocks (user_id, candidate_id, unlock_method, source_run_id, unlocked_at) VALUES (?, ?, \'knockout\', ?, ?)').bind(userId, BOSS_UNLOCK, runId, now),
+    audit(db, userId, 'boss_won', runId),
+  ]);
+  await updateTitleRank(db, userId);
+  return { unlocked: before.includes(BOSS_UNLOCK) ? [] : [BOSS_UNLOCK], unlocks: await listUnlocks(db, userId) };
 }
 
 /**

@@ -14,6 +14,13 @@ export { CANDIDATES } from './arcade-content.js';
 const installed = () => window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
 const mobileLandscape =() => { if (!APP_BUILD && window.matchMedia('(any-pointer: coarse)').matches) void enterLandscape(); };
 
+/**
+ * Agrandissement des menus sur grand écran. Les menus sont dessinés pour un téléphone en paysage
+ * (environ 850 × 400) ; sur ordinateur, ils seraient minuscules au milieu de l'écran.
+ * 1 sur téléphone et tablette, puis grandit avec la fenêtre (1,3 sur 1366 × 768, 1,8 sur 1920 × 1080), au plus 2,2.
+ */
+export const menuZoom = (width, height) => Math.round(Math.min(2.2, Math.max(1, Math.min(width / 1060, height / 600))) * 100) / 100;
+
 export class StartMenu {
   /** `saved()` : résumé de la campagne sauvegardée, ou `null` (voir menus/saved-campaign.js). */
   constructor({ prepare, play, multiplayer, combat, audio = null, account = null, ads = null, debate = null, arrivalSeconds = 0, saved = () => null }) {
@@ -23,6 +30,7 @@ export class StartMenu {
     const resize = () => {
       const height = window.visualViewport?.height || window.innerHeight;
       document.documentElement.style.setProperty('--menu-height', `${height}px`);
+      document.documentElement.style.setProperty('--menu-zoom', String(menuZoom(window.innerWidth, height)));
       const field = document.activeElement?.tagName === 'INPUT' && !document.activeElement.readOnly ? document.activeElement : null;
       const typing = !!field && height < window.innerHeight * .78;
       // Le bloc qui contient le champ reste affiché : masqué, il perdrait le focus et refermerait le clavier.

@@ -97,7 +97,7 @@ export function debateConfig(config) {
   return debateConfigs.get(config);
 }
 
-function createFighter(config, fighter, id, x, width) {
+export function createFighter(config, fighter, id, x, width) {
   // Même réserve de vie qu’en campagne.
   const hp = config.balance.candidate_combat.resistance_max;
   const c = {

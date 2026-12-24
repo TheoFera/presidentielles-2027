@@ -23,10 +23,12 @@ export const CAMPAIGN_STYLES = {
     style('le_pen_zemmouriste', 'Zemmouriste', 'quartiers_riches', 'Une invocation fragile, mais insistante.', 'Invocation Zemmour', 'ZEMMOUR', ['wealth', 'security'], '#9b6d4d', 'dark'),
     style('le_pen_gouvernement', 'Libérale · Parti de gouvernement', 'retraites', 'Une relève au moment décisif.', 'Bardellisation', 'BARDELLA', ['retirement', 'government'], '#81b9ce', 'formal'),
   ],
+  // David Lisnard a pris la place d'Édouard Philippe : les identifiants restent « philippe » pour garder
+  // les déblocages, sauvegardes et classements déjà enregistrés.
   philippe: [
-    style('philippe_gestionnaire', 'Gestionnaire', 'quartiers_riches', 'Deux CRS pour tenir la ligne.', 'Protection CRS', 'WALL', ['economy', 'business'], '#63ad9d', 'grey'),
-    style('philippe_notable', 'Notable local', 'retraites', 'Une écharpe, beaucoup d’allonge.', 'Écharpe du maire', 'SCARF', ['retirement', 'local'], '#db9b65', 'mayor'),
-    style('philippe_europeiste', 'Européiste', 'paris_19e', 'Frappez-le à vos risques et périls.', 'Super Européiste', 'EUROPE', ['urban', 'ecology', 'university', 'europe'], '#437cef', 'europe'),
+    style('philippe_gestionnaire', 'Libéral', 'quartiers_riches', 'Masque sur le nez, il nettoie au Kärcher.', 'Kärcher', 'KARCHER', ['economy', 'business'], '#63ad9d', 'grey'),
+    style('philippe_notable', 'Maire de Cannes', 'retraites', 'Une écharpe, beaucoup d’allonge.', 'Écharpe du maire', 'SCARF', ['retirement', 'local'], '#db9b65', 'mayor'),
+    style('philippe_europeiste', 'Président des maires', 'paris_19e', 'Les renforts de police tiennent la ligne.', 'Renforts de police', 'WALL', ['urban', 'local', 'security', 'university'], '#437cef', 'europe'),
   ],
 };
 

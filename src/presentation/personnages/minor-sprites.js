@@ -13,6 +13,11 @@ export const MINOR_SPRITES = {
   dupont_aignan: 'assets/images/candidats/dupont-aignan/dupont_aignan-base-v6.png',
   retailleau: 'assets/images/candidats/retailleau/retailleau-v2.png',
   attal: 'assets/images/candidats/attal/attal-base-v6.png',
+  durif: 'assets/images/candidats/durif/durif-base-v2.png',
+  riner: 'assets/images/candidats/riner/riner-base-v3.png',
+  edouard_philippe: 'assets/images/candidats/edouard-philippe/edouard-philippe-base-v1.png',
+  macron: 'assets/images/candidats/macron/macron-base-v2.png',
+  brigitte: 'assets/images/candidats/brigitte/brigitte-base-v1.png',
 };
 
 /** Ordre des cases, de gauche à droite puis de haut en bas. */

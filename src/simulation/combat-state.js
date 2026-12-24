@@ -32,7 +32,7 @@ export function findCombatActor(state, id) {
   for (const npc of state.npcs) if (npc.id === id) return npc;
   for (const unit of state.temporary_units) if (unit.id === id) return unit;
 }
-export const canBeHit = actor => actor && actor.faction_id && !actor.eliminated && !actor.campaign_debate_id && !actor.is_ko && !['NEUTRE', 'DEMOBILISE'].includes(actor.role) && !actor.expired
+export const canBeHit = actor => actor && actor.faction_id && !actor.boss_hidden && !actor.eliminated && !actor.campaign_debate_id && !actor.is_ko && !['NEUTRE', 'DEMOBILISE'].includes(actor.role) && !actor.expired
   && !(actor.task?.phase === 'INSIDE' && ['JOIN_GUARD', 'JOIN_RAID'].includes(actor.task.kind)) && (!isPress(actor) || actor.press_ready);
 // En mode Débat, deux copies d’un même candidat s’affrontent : chacune a sa propre équipe.
 const team = actor => actor.team_id ?? actor.faction_id;
@@ -114,7 +114,8 @@ export function hit(sim, source, target, spec, attackId) {
     const key = spec.kind === 'CHARGED' ? 'charged' : spec.kind === 'WAVE' ? 'wave' : spec.kind === 'HOLOGRAM' ? 'hologram' : spec.kind === 'CRS' ? 'crs' : spec.strong ? 'heavy' : spec.step === 2 ? 'light_2' : 'light_1';
     // Mode Débat : mêmes dégâts qu’en campagne ; premier tour et débats : barème du débat.
     const scale = spec.retaliation || state.campaign_hit_damage ? 1 : damage.light_1 / config.balance.candidate_combat.light_hit_hidden_damage * (state.campaign_damage_multiplier || 1);
-    const dealt = spec.exact_damage ? (spec.damage || 0) * scale : source.presentation_name === 'Journaliste' ? (source.journalist_damage ?? 1)
+    // Ippon de Riner : la prise réussie met K.-O. d'un coup.
+    const dealt = spec.one_shot ? target.debate_hp : spec.exact_damage ? (spec.damage || 0) * scale : source.presentation_name === 'Journaliste' ? (source.journalist_damage ?? 1)
       : state.campaign_hit_damage ? spec.damage || 0 : damage[key] * (state.campaign_damage_multiplier || 1);
     result.damage = Math.min(target.debate_hp, dealt); attackDamage = dealt;
     result.score_damage = result.damage; result.debate_hp_before = target.debate_hp;
@@ -129,7 +130,7 @@ export function hit(sim, source, target, spec, attackId) {
       return { subzone_id: e.subzone_id, before: e.support, after: { ...after.support }, controller_before: e.controller, controller_after: after.controller }; });
     target.electoral_damage_received += result.electoral_damage;
     target.hits_received++;
-    result.damage = Math.min(target.resistance, spec.damage || 0);
+    result.damage = Math.min(target.resistance, spec.one_shot ? target.resistance : spec.damage || 0);
     target.resistance = Math.max(0, target.resistance - result.damage); target.last_damage_tick = state.tick;
     if (target.resistance === 0 && !target.is_ko) revived = tryBardellisation(sim, target);
     if (target.resistance === 0 && !target.is_ko && !revived) {

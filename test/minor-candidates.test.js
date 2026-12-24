@@ -10,11 +10,16 @@ import { convertNeutral } from '../src/simulation/npc-votes.js';
 import { completePopulation } from '../src/simulation/spawns.js';
 import { refreshElectoralState } from '../src/simulation/electoral-state.js';
 import { startDebate, finishDebate } from '../src/simulation/match-lifecycle.js';
-import { minorTerritory, minorSympathisantCount } from '../src/simulation/minor-candidates.js';
+import { minorTerritory, minorSympathisantCount, minorLineup } from '../src/simulation/minor-candidates.js';
 import { MINOR_FACTIONS, zoneAt } from '../src/simulation/world.js';
 import { electionModel } from '../src/presentation/menus/election-results.js';
 
-const make = (seed = 42) => { const config = campaignConfig(); config.balance.campaign_events.event_enabled = false; return new GameSimulation(config, seed); };
+// Attal reste à sa place (ses remplaçants Riner et Édouard Philippe ne sont pas tirés) : les tests suivent Attal.
+const make = (seed = 42) => {
+  const config = campaignConfig(); config.balance.campaign_events.event_enabled = false;
+  Object.assign(config.balance.minor_candidates.appearance_chance, { riner: 0, edouard_philippe: 0 });
+  return new GameSimulation(config, seed);
+};
 const minor = (sim, faction) => sim.state.candidates.find(c => c.faction_id === faction);
 const knockOut = (sim, target) => {
   const attacker = sim.state.candidates.find(c => c.faction_id === 'le_pen'); attacker.x = target.x;
@@ -24,8 +29,8 @@ const knockOut = (sim, target) => {
 
 test('Six candidats mineurs : QG imprenable de leur vivant, contrôle de leur sous-zone, ni argent ni style', () => {
   const sim = make(), config = sim.config;
-  assert.deepEqual(sim.state.candidates.filter(c => c.minor).map(c => c.faction_id), MINOR_FACTIONS);
-  for (const entry of config.layout.minor_candidates) {
+  assert.deepEqual(sim.state.candidates.filter(c => c.minor).map(c => c.faction_id), minorLineup(config, sim.state.seed).map(e => e.faction_id));
+  for (const entry of minorLineup(config, sim.state.seed)) {
     const c = minor(sim, entry.faction_id), hq = sim.state.buildings.find(b => b.id === entry.site_id);
     assert.equal(hq.owner_id, c.faction_id); assert.ok(hq.headquarters && hq.controls_zone); assert.equal(c.headquarters_site_id, hq.id);
     assert.equal(zoneAt(sim.state.world, c.x).id, entry.subzone_id);
@@ -104,4 +109,25 @@ test('Élection : scores des mineurs affichés, seuls les principaux se qualifie
   assert.ok(fans.every(n => n.role === 'NEUTRE' && n.faction_id === null), 'électeurs libres au second tour');
   const copy = make(); copy.importSnapshot(sim.exportSnapshot());
   assert.deepEqual(copy.state.candidates.map(c => c.eliminated), sim.state.candidates.map(c => c.eliminated));
+});
+
+test('Tirage des remplaçants à part : il varie sans changer le reste de la partie, et une reprise garde son équipe', () => {
+  const config = campaignConfig();
+  const lineup = sim => sim.state.candidates.filter(c => c.minor).map(c => c.faction_id).join();
+  const fixed = new GameSimulation(config, 2027), seen = new Set();
+  let other = null;
+  for (let s = 1; s <= 40; s++) {
+    const sim = new GameSimulation(config, 2027, 'candidate:melenchon', {}, { lineupSeed: s });
+    seen.add(lineup(sim));
+    if (!other && lineup(sim) !== lineup(fixed)) other = sim;
+  }
+  assert.ok(seen.size >= 4, 'plusieurs équipes possibles');
+  assert.equal(lineup(new GameSimulation(config, 2027, 'candidate:melenchon', {}, { lineupSeed: 2027 })), lineup(fixed), 'même graine, même équipe');
+  // Le reste (PNJ, billets) ne dépend pas du tirage.
+  assert.deepEqual(other.state.npcs.map(n => [n.id, n.x]), fixed.state.npcs.map(n => [n.id, n.x]));
+  assert.deepEqual(other.state.money_pickups.map(p => p.x), fixed.state.money_pickups.map(p => p.x));
+  // Reprise : une simulation neuve (autre tirage) reprend l'équipe de la sauvegarde.
+  const resumed = new GameSimulation(config, 2027);
+  resumed.importSnapshot(other.exportSnapshot());
+  assert.equal(lineup(resumed), lineup(other));
 });

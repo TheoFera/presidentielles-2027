@@ -7,6 +7,11 @@ const files = {
   attal: 'assets/images/candidats/attal/attal-garde-v7.png',
   dupont_aignan: 'assets/images/candidats/dupont-aignan/dupont_aignan-garde-v7.png',
   glucksmann: 'assets/images/candidats/glucksmann/glucksmann-garde-v6.png',
+  durif: 'assets/images/candidats/durif/durif-garde-v2.png',
+  riner: 'assets/images/candidats/riner/riner-garde-v3.png',
+  edouard_philippe: 'assets/images/candidats/edouard-philippe/edouard-philippe-garde-v1.png',
+  macron: 'assets/images/candidats/macron/macron-garde-v2.png',
+  brigitte: 'assets/images/candidats/brigitte/brigitte-garde-v1.png',
 };
 
 const data = {};

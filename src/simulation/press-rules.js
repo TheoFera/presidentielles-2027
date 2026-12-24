@@ -20,7 +20,7 @@ export function filmed(state, config, actor, position = actor.x) {
   const group = state.press_team, s = config.balance.press_team;
   if (!s || !group || group.phase !== 'ACTIVE' || state.phase !== 'CAMPAIGN' || group.target_id !== actor.id
     || actor.is_ko || actor.eliminated || actor.campaign_debate_id
-    || actor.faction_id === 'philippe' && actor.ultimate_effect?.kind === 'EUROPE' && actor.ultimate_effect.expires_tick > state.tick) return false;
+    || actor.faction_id === 'edouard_philippe' && actor.ultimate_effect?.kind === 'EUROPE' && actor.ultimate_effect.expires_tick > state.tick) return false;
   const camera = pressMember(state, 'PRESS_CAMERA');
   if (!camera?.filming || camera.moving || camera.combat.stun_ticks || camera.hidden_durability <= 0) return false;
   const d = ringDelta(camera.x, position, state.world.length) * camera.facing;

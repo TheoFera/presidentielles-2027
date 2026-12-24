@@ -7,6 +7,7 @@ import { CAMPAIGN_STYLES, CampaignStyleSystem } from '../src/simulation/campaign
 import { attackInput, beginCombatTick, requestAttack, activateUltimate, updateCombat, ultimateBlockedReason } from '../src/simulation/combat.js';
 import { hit, combatState } from '../src/simulation/combat-state.js';
 import { requestDash, successfulNormalHit } from '../src/simulation/mobile-combat.js';
+import { withEuropeUltimate } from './reserve-ultimates.js';
 
 function setup(faction = 'melenchon', index = 0) {
   const sim = new GameSimulation((() => { const config = campaignConfig(); config.balance.minor_candidates.enabled = false; return config; })(), 42);
@@ -163,17 +164,17 @@ test('Zone de feu : aucune application pendant les frames, brûlure possible ens
   for(let i=0;i<4;i++){ticks(sim,1);sim.state.powers[0].fire_zone.x=c.x;updateStyleEffects(sim);assert.equal(sim.state.powers[0].burns[c.id],undefined);}
   ticks(sim,1);sim.state.powers[0].fire_zone.x=c.x;updateStyleEffects(sim);assert.ok(sim.state.powers[0].burns[c.id]);assert.ok(c.resistance<sim.config.balance.candidate_combat.resistance_max);assert.equal(enemy.special_charge,0);
 });
-test('Traverser Super Européiste ne déclenche aucune riposte', () => {
+test('Traverser Super Européiste ne déclenche aucune riposte', () => withEuropeUltimate(() => {
   const {sim,c,enemy}=setup('philippe',2);c.special_charge=10;activateUltimate(sim,c);ticks(sim,30,true);
   enemy.x=c.x-1;requestDash(sim,enemy,1);const hp=enemy.resistance;ticks(sim,9,true);assert.equal(enemy.resistance,hp);
-});
-test('Dash Super Européiste : illimité, traverser repousse et inflige 15', () => {
+}));
+test('Dash Super Européiste : illimité, traverser repousse et inflige 15', () => withEuropeUltimate(() => {
   const {sim,c,enemy}=setup('philippe',2);c.special_charge=10;activateUltimate(sim,c);ticks(sim,30,true);
   enemy.x=c.x+1;const hp=enemy.resistance,charges=c.dash_charges;
   requestDash(sim,c,1);ticks(sim,9,true);
   assert.equal(enemy.resistance,hp-15);assert.ok(enemy.combat.knockback_velocity<0||enemy.x<c.x);assert.equal(c.dash_charges,charges);
   c.dash_charges=0;requestDash(sim,c,1);assert.equal(c.dash_active,true);
-});
+}));
 
 test('Bulles des militants : dégâts réels, aucun recul ajouté ni retournement du recul existant', async () => {
   const { updateMilitantCombat } = await import('../src/simulation/combat.js');

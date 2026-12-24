@@ -132,7 +132,7 @@ test('Catalogue : suit les styles et les candidats mineurs du jeu', () => {
   assert.deepEqual(MINOR_UNLOCKS, MINOR_FACTIONS);
   assert.deepEqual(DEFAULT_UNLOCKED, Object.values(DEFAULT_UNLOCKS).flat());
   assert.deepEqual(DEFAULT_UNLOCKED, ['melenchon_universaliste', 'le_pen_souverainiste', 'philippe_gestionnaire']);
-  assert.equal(UNLOCKABLE_IDS.length, 12);
+  assert.equal(UNLOCKABLE_IDS.length, 16);
   assert.equal(NEWSLETTER_CONSENT_VERSION, ACCOUNT_NEWSLETTER_VERSION, 'Le texte de la case et sa version doivent changer ensemble.');
 });
 
@@ -486,6 +486,33 @@ async function campaignMatch(api, [host, b, c], { report = true, order } = {}) {
   return { match_id, join_key, seats, result };
 }
 
+test('Boss Macron : seul le boss battu débloque Macron, sur une campagne valide', async () => {
+  const api = makeApi();
+  const token = await player(api, 'g-boss', 'Boss');
+  const start = () => api.call('POST', 'runs', { token, body: { mode: 'campaign', faction: 'le_pen' } }).then(r => r.body.run_id);
+  // Macron ne peut pas être « choisi » comme un K.-O. de campagne.
+  const forged = await start(); ageRun(api, forged, SOLO_CAMPAIGN_MIN_SECONDS + 5);
+  assert.equal((await api.call('POST', `runs/${forged}/complete`, { token, body: { knockouts: ['macron'] } })).status, 400);
+  // Boss trop tôt après le début de la campagne : refusé.
+  const early = await start();
+  assert.equal((await api.call('POST', `runs/${early}/boss`, { token })).body.error.code, 'implausible_run');
+  // Élection gagnée (fin enregistrée), puis boss battu dans la foulée : Macron débloqué, une seule fois.
+  const run = await start(); ageRun(api, run, SOLO_CAMPAIGN_MIN_SECONDS + 5);
+  await api.call('POST', `runs/${run}/complete`, { token, body: { knockouts: [] } });
+  const won = await api.call('POST', `runs/${run}/boss`, { token });
+  assert.equal(won.status, 200); assert.deepEqual(won.body.unlocked, ['macron']);
+  assert.deepEqual((await api.call('POST', `runs/${run}/boss`, { token })).body.unlocked, []);
+  assert.equal(api.sql("SELECT COUNT(*) AS n FROM player_candidate_unlocks WHERE candidate_id = 'macron'")[0].n, 1);
+  // Trop longtemps après la fin, ou partie d'un autre : refusé.
+  const late = await start(); ageRun(api, late, SOLO_CAMPAIGN_MIN_SECONDS + 5);
+  await api.call('POST', `runs/${late}/complete`, { token, body: { knockouts: [] } });
+  api.sql('UPDATE game_runs SET completed_at = completed_at - ? WHERE id = ?', RUN_FOLLOW_UP_SECONDS + 1, late);
+  assert.equal((await api.call('POST', `runs/${late}/boss`, { token })).body.error.code, 'run_closed');
+  const thief = await player(api, 'g-boss-thief', 'Voleur');
+  assert.equal((await api.call('POST', `runs/${run}/boss`, { token: thief })).status, 404);
+  assert.equal((await api.call('POST', `runs/${run}/boss`)).status, 401);
+});
+
 test('Multijoueur : accès protégé, places, résultat unique, classement', async () => {
   const api = makeApi();
   const [a, b, c, d] = [await player(api, 'g-m1', 'Alpha'), await player(api, 'g-m2', 'Bravo'), await player(api, 'g-m3', 'Charlie'), await player(api, 'g-m4', 'Delta')];
@@ -762,12 +789,15 @@ test('Profil public : avatar débloqué seulement, meilleur titre gardé, classe
   // Un candidat pas encore débloqué ne peut pas servir d'avatar.
   assert.equal((await api.call('PATCH', 'me', { token, body: { avatar: 'roussel' } })).status, 400);
   assert.equal((await api.call('PATCH', 'me', { token, body: { avatar: 'le_pen_souverainiste' } })).body.user.avatar, 'le_pen_souverainiste');
-  const run = (await api.call('POST', 'runs', { token, body: { mode: 'campaign', faction: 'melenchon' } })).body.run_id;
-  ageRun(api, run, SOLO_CAMPAIGN_MIN_SECONDS + 5);
-  await api.call('POST', `runs/${run}/complete`, { token, body: { knockouts: ['roussel', 'attal'] } });
+  // Deux parties gagnées (deux déblocages au plus par partie) : 3 candidats sur 15 donnent « Militant ».
+  for (const knockouts of [['roussel', 'attal'], ['durif']]) {
+    const run = (await api.call('POST', 'runs', { token, body: { mode: 'campaign', faction: 'melenchon' } })).body.run_id;
+    ageRun(api, run, SOLO_CAMPAIGN_MIN_SECONDS + 5);
+    await api.call('POST', `runs/${run}/complete`, { token, body: { knockouts } });
+  }
   const me = (await api.call('PATCH', 'me', { token, body: { avatar: 'roussel' } })).body;
   assert.equal(me.user.avatar, 'roussel');
-  assert.equal(me.user.title_rank, 2, '2 candidats gagnés : Militant');
+  assert.equal(me.user.title_rank, 2, '3 candidats gagnés sur 15 : Militant');
   assert.equal(api.sql("SELECT title_rank FROM users WHERE username = 'Avatar'")[0].title_rank, 2);
 });
 

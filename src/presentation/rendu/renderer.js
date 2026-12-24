@@ -355,6 +355,22 @@ export class WorldRenderer {
   }
 
   drawPerson(entity, x, state) {
+    // Ippon (seoi-nage) : l'adversaire, chargé sur le dos de Riner, bascule par-dessus son épaule,
+    // jambes en l'air, et retombe à plat dos de l'autre côté. Ensuite, la pose au sol du K.-O. prend le relais.
+    const thrown = entity.ippon_throw;
+    if (thrown && state.tick < thrown.end_tick && !entity._thrown) {
+      const p = Math.max(0, (state.tick - thrown.start_tick) / Math.max(1, thrown.end_tick - thrown.start_tick)), { ctx, metrics: m } = this;
+      const side = Math.sign(thrown.from_offset || 1), ease = p * p * (3 - 2 * p);
+      const sx = x + thrown.from_offset * (1 - ease) * m.pixelsPerUnit, lift = Math.sin(Math.PI * p) * .6;
+      const ground = m.groundY + m.characterHeight * (m.groundOffsetRatio ?? .06), centre = ground - m.characterHeight * (lift + .45);
+      // Quart de tour puis un peu plus : il arrive allongé, le dos sur le tapis.
+      ctx.save(); ctx.translate(sx, centre); ctx.rotate(-side * Math.PI * .5 * Math.min(1, p * 1.25)); ctx.translate(-sx, -centre);
+      // L'ombre au sol tournerait avec le corps : on la masque pendant le vol.
+      ctx.beginPath(); ctx.rect(sx - m.characterHeight * 3, ground - m.characterHeight * 4, m.characterHeight * 6, m.characterHeight * 4 - Math.min(4, lift * m.characterHeight)); ctx.clip();
+      // Pendant le vol, il est dessiné saisi (pose touchée), pas déjà couché.
+      try { this.drawPerson({ ...entity, _thrown: true, is_ko: false, debate_hp: Math.max(1, entity.debate_hp || 0), combat: { ...entity.combat, height: lift, stun_ticks: Math.max(1, entity.combat?.stun_ticks || 0), knockback_velocity: 0, knockdown_tick: null } }, sx, state); } finally { ctx.restore(); }
+      return;
+    }
     const opacity = candidateOpacity(entity, state, this.config);
     if (opacity <= 0) return;
     const scale = flattenScale(entity, state.tick), { ctx, metrics: m } = this;
