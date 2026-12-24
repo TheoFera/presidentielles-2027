@@ -146,6 +146,14 @@
   .profile-ladders { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Ordinateur et tablette : toute la collection d'un coup d'œil, sans défiler : les douze cartes sur une ligne,
+   centrées dans la place restante sous les onglets. */
+@media (min-height: 501px) and (min-width: 901px) {
+  .profile-panel.profile-collection { justify-content: center; }
+  .profile-collection .collection-groups { --card-w: min(150px, calc((100cqw - 88px) / 12)); grid-template-columns: repeat(12, var(--card-w)); justify-content: center; }
+  #start-menu .profile-collection .collection-pip { width: min(26px, calc((var(--card-w) - 6px) / 3)); }
+}
+
 /* Écran bas (téléphone en paysage) : tuiles lisibles. */
 @media (max-height: 500px) {
   /* Les tuiles gardent une taille lisible ; au besoin la page défile. */
