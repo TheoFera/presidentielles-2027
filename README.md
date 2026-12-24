@@ -143,4 +143,4 @@ Envoyer sur la branche `main` publie automatiquement le site sur GitHub Pages, a
 | [docs/export-et-performances.md](docs/export-et-performances.md) | export web et Android, poids, fluidité |
 | [docs/verifications.md](docs/verifications.md) | tests, contrôles navigateur, débogage |
 | [android/LISEZMOI.md](android/LISEZMOI.md) | construire et publier l'application Android |
-| [AGENTS.md](AGENTS.md) | consignes pour les assistants de code |
+| [AGENTS.md](AGENTS.md) | consignes pour les assistants de code (`CLAUDE.md` renvoie vers ce fichier) |

@@ -30,3 +30,7 @@ tmp/
 serveur-en-ligne/.wrangler/
 serveur-en-ligne/.dev.vars
 output/
+
+# Caches Python
+__pycache__/
+*.pyc

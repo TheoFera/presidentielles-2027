@@ -5,7 +5,8 @@ from PIL import Image
 import json
 
 root = Path(__file__).resolve().parents[2]
-sources = root/'propositions/journalistes'
+# Les planches d'origine ont été rangées hors du dépôt, dans le dossier voisin des fichiers retirés.
+sources = root.parent/'Presidentielles 2027 - fichiers retirés'/'2026-12-24 ménage'/'journalistes'
 audit = SourceFileLoader('audit_presse', str(sources/'verifier-planches.py')).load_module()
 output = root/'assets/images/secondaires/journalistes'
 output.mkdir(parents=True, exist_ok=True)
