@@ -448,7 +448,7 @@ test('Durif : la flûte change l’adversaire touché en lézard, plus lent et s
   assert.equal(target.combat.lizard, false);
 });
 
-test('Riner : en kimono, la prochaine prise réussie est un ippon qui met K.-O. d’un coup', () => {
+test('Riner : en kimono, la prochaine prise réussie est un ippon : l’adversaire passe par-dessus lui, K.-O.', () => {
   const { sim, owner, target } = setup('riner');
   target.x = 101.2;
   activateUltimate(sim, owner);
@@ -457,6 +457,8 @@ test('Riner : en kimono, la prochaine prise réussie est un ippon qui met K.-O. 
   requestAttack(sim, owner);
   tick(sim, Math.ceil(sim.hz));
   assert.equal(target.is_ko, true);
+  assert.ok(target.x < owner.x, `Projeté par-dessus Riner, il retombe derrière lui : ${target.x} / ${owner.x}`);
+  assert.ok(target.ippon_throw.from_offset > 2, 'L’arc part de devant Riner');
   assert.equal(owner.ultimate_effect, null);
   assert.equal(sim.state.powers.some(p => p.kind === 'IPPON'), false);
 });

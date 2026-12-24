@@ -356,15 +356,15 @@ export const MINOR_ATLASES = {
     ]
   },
   "riner": {
-    "referenceHeight": 1216,
+    "referenceHeight": 1222,
     "frames": [
       [
-        199,
-        57,
-        789,
-        1216,
-        753,
-        1273
+        201,
+        54,
+        797,
+        1222,
+        762,
+        1276
       ]
     ]
   },

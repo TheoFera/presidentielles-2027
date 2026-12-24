@@ -12,13 +12,13 @@ export const MINOR_ANIMATION_FILES = {
   attal: { combat: 'assets/images/candidats/attal/attal-combat-v6.png', movement: 'assets/images/candidats/attal/attal-movement-v6.png', actions: 'assets/images/candidats/attal/attal-actions-v6.png' },
   durif: { combat: 'assets/images/candidats/durif/durif-combat-v2.png', movement: 'assets/images/candidats/durif/durif-movement-v2.png', actions: 'assets/images/candidats/durif/durif-actions-v2.png' },
   macron: { combat: 'assets/images/candidats/macron/macron-combat-v2.png', movement: 'assets/images/candidats/macron/macron-movement-v2.png', actions: 'assets/images/candidats/macron/macron-actions-v2.png' },
-  riner: { combat: 'assets/images/candidats/riner/riner-combat-v2.png', movement: 'assets/images/candidats/riner/riner-movement-v2.png', actions: 'assets/images/candidats/riner/riner-actions-v2.png' },
+  riner: { combat: 'assets/images/candidats/riner/riner-combat-v3.png', movement: 'assets/images/candidats/riner/riner-movement-v3.png', actions: 'assets/images/candidats/riner/riner-actions-v3.png' },
 };
 // Chutes jusqu'au K.-O. : cinq figures sur une rangée, la première debout sert d'étalon.
 export const MINOR_KNOCKOUT_FILES = {
   attal: 'assets/images/candidats/attal/attal-chutes-v7.png',
   durif: 'assets/images/candidats/durif/durif-chutes-v2.png',
-  riner: 'assets/images/candidats/riner/riner-chutes-v2.png',
+  riner: 'assets/images/candidats/riner/riner-chutes-v3.png',
   macron: 'assets/images/candidats/macron/macron-chutes-v2.png',
 };
 
@@ -53,7 +53,7 @@ export const minorCorrectionAssets = {
   'character-minor-dupont_aignan-persuasion': { file: new URL('../../../assets/images/candidats/dupont-aignan/dupont-aignan-persuasion-raccords-v3.png', import.meta.url).href },
   'character-minor-attal-knockout': { file: new URL('../../../assets/images/candidats/attal/attal-chutes-v7.png', import.meta.url).href },
   'character-minor-durif-knockout': { file: new URL('../../../assets/images/candidats/durif/durif-chutes-v2.png', import.meta.url).href },
-  'character-minor-riner-knockout': { file: new URL('../../../assets/images/candidats/riner/riner-chutes-v2.png', import.meta.url).href },
+  'character-minor-riner-knockout': { file: new URL('../../../assets/images/candidats/riner/riner-chutes-v3.png', import.meta.url).href },
   'character-minor-macron-knockout': { file: new URL('../../../assets/images/candidats/macron/macron-chutes-v2.png', import.meta.url).href },
 };
 // Proposition 3 validée : explication avec les deux mains, appuis mesurés dans le PNG.

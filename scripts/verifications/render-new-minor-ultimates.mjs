@@ -22,14 +22,14 @@ function scene(label, faction, age, finish = () => {}) {
   activateUltimate(sim, owner); run(sim, age); finish(sim, owner, target);
   scenes.push({ label, state: structuredClone(s) });
 }
-scene('Durif · porte la flûte', 'durif', .1);
 scene('Durif · joue', 'durif', .45);
 scene('Durif · la mélodie part', 'durif', .8);
-scene('Philippe changé en lézard', 'durif', 1.4);
+scene('Lisnard changé en lézard', 'durif', 1.4);
 scene('Riner · kimono', 'riner', .9, (sim, o, t) => { t.x = 101.2; });
-scene('Riner · saisie', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .12); });
-scene('Riner · projection', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .42); });
-scene('Ippon : K.-O.', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .75); assert.equal(t.is_ko, true, 'ippon = K.-O.'); });
+scene('Riner · saisie', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .2); });
+scene('Ippon · par-dessus (1)', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .55); });
+scene('Ippon · par-dessus (2)', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .7); });
+scene('Ippon : K.-O. derrière lui', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, 1.1); assert.equal(t.is_ko, true, 'ippon = K.-O.'); });
 const output = path.resolve('artifacts/ultimes-mineurs'); await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: 'chrome' }), errors = [];
 try {
@@ -45,7 +45,7 @@ try {
     for (const [i, { label, state }] of scenes.entries()) {
       const tile = document.createElement('canvas'); tile.width = 400; tile.height = 320; const t = tile.getContext('2d');
       t.fillStyle = '#e8dfca'; t.fillRect(0, 0, 400, 320); t.fillStyle = '#ceb58f'; t.fillRect(0, 275, 400, 45);
-      const renderer = { ctx: t, config, p: config.prototype.presentation, width: 400, height: 320, metrics: { groundY: 270, characterHeight: 110, pixelsPerUnit: 40, groundOffsetRatio: .06 }, assets: { get: id => loaded.get(id), load: async () => {} }, screenX: x => 110 + (x - 100) * 40 };
+      const renderer = { ctx: t, config, p: config.prototype.presentation, width: 400, height: 320, metrics: { groundY: 270, characterHeight: 110, pixelsPerUnit: 40, groundOffsetRatio: .06 }, assets: { get: id => loaded.get(id), load: async () => {} }, screenX: x => 170 + (x - 100) * 40 };
       renderer.drawVisiblePerson = WorldRenderer.prototype.drawVisiblePerson; renderer.drawPerson = WorldRenderer.prototype.drawPerson;
       for (const entity of state.candidates) renderer.drawPerson(entity, renderer.screenX(entity.x), state);
       drawCombatEffects(renderer, state, false);

@@ -398,7 +398,7 @@ function updateAttacks(sim, work) {
             attack.hit_ids.push(target.id);
             if (attack.kind === 'MICROPHONE') attack.micro_hold_until_tick = sim.state.tick + target.combat.stun_ticks;
             applyToolHit(sim, actor, target, attack);
-            applyIpponHit(sim, actor, attack);
+            applyIpponHit(sim, actor, attack, target);
             if (['CANDIDATE', 'CHARGED', 'DIVE'].includes(attack.kind) && !attack.charged) { successfulNormalHit(sim, actor, target, attack); attack.charged = true; }
           }
         }

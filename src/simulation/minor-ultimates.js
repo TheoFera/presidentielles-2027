@@ -293,9 +293,16 @@ export function ipponAttack(sim, actor, spec, kind) {
     windup_ticks: seconds(sim, b.windup_seconds), recovery_ticks: seconds(sim, b.recovery_seconds) };
 }
 
-/** Après l'ippon, le kimono a fait son œuvre : l'effet s'arrête. */
-export function applyIpponHit(sim, actor, attack) {
+/** Après l'ippon, le kimono a fait son œuvre : l'effet s'arrête. L'adversaire passe par-dessus Riner et retombe derrière lui. */
+export function applyIpponHit(sim, actor, attack, target = null) {
   if (!attack.ippon || actor.ultimate_effect?.kind !== 'IPPON') return;
+  if (target) {
+    const b = settings(sim).ippon, bounds = sim.state.debate_bounds, behind = actor.x - attack.direction * b.throw_distance;
+    const landing = bounds ? Math.min(bounds.max, Math.max(bounds.min, behind)) : combatPosition(sim.state, behind);
+    // Le jeu dessine l'arc à partir de cet écart ; la simulation pose tout de suite l'adversaire à l'arrivée.
+    target.ippon_throw = { from_offset: delta(sim, landing, target.x), start_tick: sim.state.tick, end_tick: sim.state.tick + seconds(sim, b.throw_seconds) };
+    target.x = landing; target.combat.knockback_velocity = 0;
+  }
   actor.ultimate_effect = null;
   sim.state.powers = sim.state.powers.filter(p => !(p.owner_id === actor.id && p.kind === 'IPPON'));
   sim.emit('Ippon', { candidate_id: actor.id });
