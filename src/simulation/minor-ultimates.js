@@ -287,7 +287,9 @@ export function ipponAttack(sim, actor, spec, kind) {
     windup_ticks: seconds(sim, b.windup_seconds), recovery_ticks: seconds(sim, b.recovery_seconds) };
 }
 
-/** Après l'ippon, le kimono a fait son œuvre : l'effet s'arrête. L'adversaire passe par-dessus Riner et retombe derrière lui. */
+/** Après l'ippon, le kimono a fait son œuvre : l'effet s'arrête.
+ * Comme un seoi-nage : Riner se retourne, charge l'adversaire sur son dos et le fait passer par-dessus son épaule ;
+ * l'adversaire retombe à plat dos de l'autre côté, devant Riner qui garde le contrôle. */
 export function applyIpponHit(sim, actor, attack, target = null) {
   if (!attack.ippon || actor.ultimate_effect?.kind !== 'IPPON') return;
   if (target) {
@@ -296,6 +298,11 @@ export function applyIpponHit(sim, actor, attack, target = null) {
     // Le jeu dessine l'arc à partir de cet écart ; la simulation pose tout de suite l'adversaire à l'arrivée.
     target.ippon_throw = { from_offset: delta(sim, landing, target.x), start_tick: sim.state.tick, end_tick: sim.state.tick + seconds(sim, b.throw_seconds) };
     target.x = landing; target.combat.knockback_velocity = 0;
+    // Chargé sur le dos de Riner, l'adversaire regarde du même côté que lui : il retombe la tête vers l'arrivée.
+    actor.facing = -attack.direction; target.facing = attack.direction;
+    // L'impact se montre à l'arrivée sur le dos, pas au moment de la saisie.
+    const result = sim.state.hit_results.findLast(r => r.target_id === target.id && r.source_id === actor.id);
+    if (result) Object.assign(result, { x: landing, height: 0, landing_tick: target.ippon_throw.end_tick });
   }
   actor.ultimate_effect = null;
   sim.state.powers = sim.state.powers.filter(p => !(p.owner_id === actor.id && p.kind === 'IPPON'));

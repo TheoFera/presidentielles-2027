@@ -86,7 +86,8 @@ export function drawMinorUltimateCandidate(renderer, entity, x, state) {
     const throwing = attack.elapsed_ticks >= attack.windup_ticks;
     const index = throwing ? attack.elapsed_ticks < attack.windup_ticks + attack.active_ticks + 3 ? 2 : 3
       : attack.elapsed_ticks < attack.windup_ticks / 2 ? 0 : 1;
-    return body(renderer, entity, x, minorUltimateAtlases.ippon, index);
+    // Une fois l'adversaire chargé, Riner s'est retourné : il projette vers l'autre côté.
+    return body(renderer, throwing ? { ...entity, facing: -attack.direction } : entity, x, minorUltimateAtlases.ippon, index);
   }
   if (entity.ultimate_effect?.kind === 'IPPON' && entity.ultimate_effect.expires_tick > state.tick && !attack
     && !entity.dash_active && entity.combat.jump_tick == null) return body(renderer, entity, x, minorUltimateAtlases.kimono, 0);

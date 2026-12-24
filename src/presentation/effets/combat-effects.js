@@ -71,7 +71,9 @@ export function drawCombatEffects(renderer, state, debug) {
     }
   }
   for (const hit of state.hit_results) {
-    const age = (state.tick - hit.tick) / hz;
+    // Ippon : l'impact apparaît quand l'adversaire touche le tapis.
+    const age = (state.tick - (hit.landing_tick ?? hit.tick)) / hz;
+    if (age < 0) continue;
     const duration = hit.strong ? 0.3 : 0.16;
     if (age > duration) continue;
     const x = renderer.screenX(hit.x); const y = m.groundY - m.characterHeight * (0.65 + (hit.height || 0));
