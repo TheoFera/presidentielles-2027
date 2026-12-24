@@ -281,7 +281,7 @@ export class BossMatch {
     for (const u of s.temporary_units) {
       const t = u.script_to;
       if (u.role !== 'CRS' || u.expired || u.boss_leaving || !t || t.x >= u.x || s.tick < t.start) continue;
-      if (p.x > u.x - 0.85 && p.x < u.x + 0.6) { p.x = u.x - 0.85; pushed = true; }
+      if (p.x > u.x - 1 && p.x < u.x + 0.6) { p.x = u.x - 1; pushed = true; }
     }
     if (!pushed) return;
     p.script_to = null; p.facing = 1; p.moving = false;
