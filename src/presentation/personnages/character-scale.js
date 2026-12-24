@@ -1,6 +1,6 @@
 import { prepareAtlasFrames } from './minor-sprite-images.js';
 
-// Taille de la garde de Philippe, en unités de hauteur de personnage.
+// Taille de la garde de Lisnard (camp « philippe »), en unités de hauteur de personnage.
 // Le même coefficient est appliqué aux deux axes : aucun étirement du dessin.
 export const CHARACTER_HEIGHT_RATIO = 296 / 340 * 1.1236;
 

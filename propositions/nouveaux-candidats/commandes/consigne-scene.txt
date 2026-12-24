@@ -1,0 +1,4 @@
+Tâche : utilise ton outil intégré de génération d'images (image generation) pour créer UNE seule image en MODIFIANT l'image de décor jointe, selon la description ci-dessous. Les autres images jointes servent de référence pour le visage et le style du personnage.
+Ensuite copie le PNG généré vers nouveau/NOM.png (relatif au dossier courant). Garde le décor complet (pas de fond transparent), au même format paysage que l'image de décor.
+Ne modifie aucun autre fichier. Réponds seulement par le chemin et les dimensions du fichier final.
+DESCRIPTION :

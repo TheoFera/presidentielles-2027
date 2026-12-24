@@ -1,0 +1,5 @@
+Image 1 : écran d'accueil du jeu, à reproduire EXACTEMENT (décor, Élysée, foule, titre « PRÉSIDENTIELLE 2027 », dirigeable, gardes, Mélenchon à gauche, Marine Le Pen à droite, drapeaux, pancartes, cadrage et couleurs identiques).
+Change uniquement deux choses :
+1. L'homme chauve à barbe et lunettes à droite (Édouard Philippe, qui ajuste sa cravate à côté de Marine Le Pen) devient David Lisnard, dans la même pose, à la même place et à la même taille. David Lisnard (images 2 et 3, c'est lui au centre de l'image 3) : visage long et anguleux, peau mate, cheveux bruns courts épais coiffés sur le côté, rasé de près, SANS lunettes, SANS barbe, pas chauve, costume bleu marine, chemise blanche, cravate bleue. Même trait épais, même rendu peint et même grosse tête caricaturale que les autres personnages de l'image 1.
+2. Sur la banderole bleue derrière lui, le mot « PHILIPPE » devient « LISNARD », dans la même typographie blanche, avec le même petit graphique en barres en dessous.
+Tout le reste de l'image doit rester identique.
