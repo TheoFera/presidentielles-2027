@@ -76,7 +76,7 @@ function drawHiddenMacron(renderer, state, macron, time) {
   return { x: x - m.characterHeight * 0.2, y: feetY - m.characterHeight * 0.85 };
 }
 
-const TAG_NAMES = { [BOSS_IDS.macron]: 'BOSS · Macron', [BOSS_IDS.double]: 'BOSS · Macron', [BOSS_IDS.attal]: 'Attal', [BOSS_IDS.retailleau]: 'Retailleau', [BOSS_IDS.brigitte]: 'BOSS · Brigitte' };
+const TAG_NAMES = { [BOSS_IDS.macron]: 'Macron', [BOSS_IDS.double]: 'Macron', [BOSS_IDS.attal]: 'Attal', [BOSS_IDS.retailleau]: 'Retailleau', [BOSS_IDS.brigitte]: 'Brigitte' };
 function drawTags(renderer, state, tags) {
   const { ctx, metrics: m, config } = renderer, placed = [];
   ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -125,21 +125,6 @@ function drawGun(renderer, state, macron, x, feetY, sheet = false) {
   ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = blink ? '#ffffff' : hot; ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-}
-/** Main qui arme la baffe, relative aux pieds (en hauteurs de personnage), selon la pose 2 ou 4 de la planche de combat. */
-const SLAP_HAND = { 1: { x: 0.2, y: 0.78 }, 2: { x: 0.2, y: 0.78 } };
-/** Brigitte arme sa baffe : la main levée brille de plus en plus jusqu’à la frappe. */
-function drawSlapCharge(renderer, state, brigitte, x, feetY) {
-  const slap = state.boss.slap, attack = slap && state.attacks.find(a => a.id === slap.attack_id);
-  if (!attack || attack.elapsed_ticks >= attack.windup_ticks) return;
-  const { ctx, metrics: m } = renderer;
-  const k = Math.min(1, attack.elapsed_ticks / Math.max(1, attack.windup_ticks));
-  const hand = SLAP_HAND[attack.step] ?? SLAP_HAND[2];
-  const hx = x + attack.direction * m.characterHeight * hand.x, hy = feetY - m.characterHeight * hand.y;
-  const r = m.characterHeight * (0.06 + k * 0.12);
-  const glow = ctx.createRadialGradient(hx, hy, 1, hx, hy, r);
-  glow.addColorStop(0, '#fffbe0'); glow.addColorStop(0.4, '#ffcf3acc'); glow.addColorStop(1, '#ff7a1a00');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill();
 }
 function drawHelicopter(renderer, state, alpha) {
   const heli = state.boss.heli;
@@ -237,7 +222,6 @@ export function drawBossMode(renderer, state, previous, alpha) {
     renderer.metrics = m;
     const feetY = m.groundY - h * m.characterHeight;
     if (entity.id === BOSS_IDS.macron) drawGun(renderer, state, entity, renderer.screenX(x), feetY, lanceur != null);
-    if (entity.id === BOSS_IDS.brigitte) drawSlapCharge(renderer, state, entity, renderer.screenX(x), feetY);
     if (entity.role === 'CANDIDAT') heads.set(entity.id, { x: renderer.screenX(x), y: feetY - m.characterHeight * 1.12 });
     if (entity.role === 'CANDIDAT' && !entity.is_ko && fade > 0.5) tags.push([entity, renderer.screenX(x), feetY]);
   }
@@ -266,13 +250,14 @@ export class BossModeDisplay {
     this.config = config; this.actions = actions;
     const game = document.getElementById('game') || document.body;
     this.layer = document.createElement('div'); this.layer.id = 'boss-layer'; this.layer.hidden = true;
-    // Même bandeau que le Débat télé : le joueur à gauche, le boss à droite (une seule barre de vie, coupée en trois sous-barres, une par phase).
+    // Même bandeau que le Débat télé : le joueur à gauche, le boss à droite. Une seule barre de vie en trois sous-barres,
+    // qui se vide d'un bloc de droite à gauche : la phase 1 est la partie droite, la phase 3 la partie gauche.
     this.layer.innerHTML = `<div class="boss-hud">
         <div class="boss-player"></div>
         <div class="debate-fighter boss-card" style="--fighter-color:#e2342e;--camp-color:#1f3b73" aria-label="Vie du boss">
           <span class="boss-portrait"></span>
-          <div class="debate-fighter-name boss-title"><strong></strong><small></small></div><output></output>
-          <div class="debate-fighter-hp boss-hp" role="img"><i data-segment="perron"><b></b></i><i data-segment="palais"><b></b></i><i data-segment="brigitte"><b></b></i></div>
+          <div class="debate-fighter-name boss-title"><strong></strong></div><output></output>
+          <div class="debate-fighter-hp boss-hp" role="img"><i data-segment="brigitte"><b></b></i><i data-segment="palais"><b></b></i><i data-segment="perron"><b></b></i></div>
         </div>
       </div>
       <div class="boss-continues" aria-label="Reprises restantes"></div>
@@ -281,8 +266,8 @@ export class BossModeDisplay {
       <section class="boss-result" hidden aria-label="Fin du boss final"></section>
       <div class="boss-credits" hidden aria-hidden="true"></div>`;
     game.append(this.layer);
-    this.hpBar = this.layer.querySelector('.boss-hp'); this.segments = [...this.layer.querySelectorAll('.boss-hp b')];
-    this.title = this.layer.querySelector('.boss-title strong'); this.subtitle = this.layer.querySelector('.boss-title small');
+    this.hpBar = this.layer.querySelector('.boss-hp'); this.segments = ['perron', 'palais', 'brigitte'].map(key => this.layer.querySelector(`.boss-hp [data-segment='${key}'] b`));
+    this.title = this.layer.querySelector('.boss-title strong');
     this.player = this.layer.querySelector('.boss-player'); this.bossValue = this.layer.querySelector('.boss-card output'); this.bossPortrait = this.layer.querySelector('.boss-portrait'); this.bossCard = this.layer.querySelector('.boss-card'); this.continues = this.layer.querySelector('.boss-continues');
     this.banner = this.layer.querySelector('.boss-banner'); this.result = this.layer.querySelector('.boss-result');
     this.cinema = this.layer.querySelector('.boss-cinema'); this.credits = this.layer.querySelector('.boss-credits');
@@ -294,7 +279,7 @@ export class BossModeDisplay {
   buildPlayer(state) {
     const fighter = state.candidates.find(c => c.id === state.local_candidate_id);
     const faction = this.config.prototype.presentation.factions[fighter.faction_id];
-    this.player.innerHTML = `<div class="debate-fighter local" style="--fighter-color:${faction.color};--camp-color:${faction.color}">${portraitContent(fighter.faction_id)}<div class="debate-fighter-name"><strong></strong><small>Président élu</small></div><output></output><div class="debate-fighter-hp"><i class="lag"></i><i class="life"></i></div><div class="debate-fighter-ultimate" title="Ultime"><i></i></div></div>`;
+    this.player.innerHTML = `<div class="debate-fighter local" style="--fighter-color:${faction.color};--camp-color:${faction.color}">${portraitContent(fighter.faction_id)}<div class="debate-fighter-name"><strong></strong></div><output></output><div class="debate-fighter-hp"><i class="lag"></i><i class="life"></i></div><div class="debate-fighter-ultimate" title="Ultime"><i></i></div></div>`;
     this.player.querySelector('strong').textContent = faction.name;
     hydrateSelectionPortraits(this.player);
     this.playerParts = { life: this.player.querySelector('.life'), lag: this.player.querySelector('.lag'), value: this.player.querySelector('output'), ultimate: this.player.querySelector('.debate-fighter-ultimate i'), lagRatio: 1 };
@@ -307,7 +292,6 @@ export class BossModeDisplay {
     const brigitte = state.stage === 'brigitte' && state.phase !== 'OVER' && !b.heli;
     if (this.title.textContent !== (brigitte ? NAMES.brigitte : NAMES.macron)) {
       this.title.textContent = brigitte ? NAMES.brigitte : NAMES.macron;
-      this.subtitle.textContent = brigitte ? 'Défend l’Élysée' : 'Président sortant';
       const holder = document.createElement('div'); holder.innerHTML = portraitContent(brigitte && BOSS_PORTRAITS.brigitte ? 'brigitte' : 'macron');
       const portrait = holder.firstElementChild; this.bossPortrait.replaceWith(portrait); this.bossPortrait = portrait;
       hydrateSelectionPortraits(this.bossCard);
@@ -329,8 +313,6 @@ export class BossModeDisplay {
     setClass(this.cinema, 'on', state.phase === 'SCENE' && !!b.scene?.cinema);
     // Bandeau central.
     let text = null;
-    // Le générique de la fausse fin s’efface à 5,3 s : « BOSS FINAL » juste après, avant la première réplique.
-    if (b.scene?.id === 'intro' && state.tick - b.scene.started_tick >= hz * 5.4 && state.tick - b.scene.started_tick < hz * 6.25) text = 'BOSS FINAL';
     if (b.scene?.id === 'defaite') text = fighter.ko_reason === 'FALL' ? 'CHUTE !' : 'K.O. !';
     if (b.scene?.id === 'escape' && state.tick - b.scene.started_tick < hz * 1.2) text = 'K.O. !';
     if (state.phase === 'FIGHT' && b.fight_started_tick != null && state.tick - b.fight_started_tick < hz * 1.1) text = { perron: 'PHASE 1', palais: 'PHASE 2', brigitte: 'PHASE 3' }[state.stage];
@@ -345,11 +327,11 @@ export class BossModeDisplay {
   showResult(state) {
     this.resultShown = true; this.banner.hidden = true;
     const won = state.boss.outcome === 'WON';
-    // Titre court et médaillon de Macron : en couleur s'il est débloqué, grisé et cadenassé sinon.
+    // Titre court et médaillon de Macron (en couleur après la victoire, grisé et cadenassé sinon). Le déblocage s'affiche au bilan, comme pour les autres candidats.
     const panel = document.createElement('div'); panel.className = 'boss-result-panel';
     panel.dataset.won = String(won);
-    panel.innerHTML = `<div class="boss-result-portrait">${portraitContent('macron')}<span class="boss-result-lock" aria-hidden="true">${won ? '' : '🔒'}</span></div><h2></h2>${won ? '<p class="boss-result-unlock">Macron débloqué</p>' : ''}<div class="boss-result-actions"><button class="debate-primary" data-boss-action="summary">Voir le bilan <span aria-hidden="true">➜</span></button></div>`;
-    panel.querySelector('h2').textContent = won ? 'Macron a fui !' : 'Battu par Macron';
+    panel.innerHTML = `<div class="boss-result-portrait">${portraitContent('macron')}<span class="boss-result-lock" aria-hidden="true">${won ? '' : '🔒'}</span></div><h2></h2>${won ? '<p class="boss-result-thanks">Merci d’avoir joué !</p>' : ''}<div class="boss-result-actions"><button class="debate-primary" data-boss-action="summary">Voir le bilan <span aria-hidden="true">➜</span></button></div>`;
+    panel.querySelector('h2').textContent = won ? 'Victoire !' : 'Battu par Macron';
     hydrateSelectionPortraits(panel);
     this.result.replaceChildren(panel); this.result.hidden = false;
     panel.querySelector('button').focus({ preventScroll: true });
@@ -359,7 +341,7 @@ export class BossModeDisplay {
     const credits = this.credits;
     this.layer.hidden = false;
     this.layer.classList.add('credits-only');
-    credits.innerHTML = `<div class="boss-credits-roll"><h2>FIN</h2><p>Présidentielle 2027</p><p>Merci d’avoir joué !</p><p class="small">Le nouveau président entre à l’Élysée…</p></div><p class="boss-credits-stop">… pas si vite.</p>`;
+    credits.innerHTML = `<div class="boss-credits-roll"><h2>FIN</h2><p>Présidentielle 2027</p><p>Merci d’avoir joué !</p><p class="small">Le nouveau président entre à l’Élysée…</p></div>`;
     credits.hidden = false;
     const quick = reducedMotion();
     return new Promise(resolve => {
