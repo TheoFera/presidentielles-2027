@@ -106,10 +106,25 @@ function drawGun(renderer, state, macron, x, feetY, sheet = false) {
   const muzzle = sheet ? hand : { x: hand.x + dir * 30, y: hand.y - 1 };
   const target = { x: renderer.screenX(gun.aim_x), y: m.groundY - m.characterHeight * gun.aim_height };
   const locked = gun.lock_tick != null && state.tick >= gun.lock_tick;
-  ctx.strokeStyle = locked ? '#ff2340' : '#ff234099'; ctx.lineWidth = locked ? 2.5 : 1.5;
-  ctx.beginPath(); ctx.moveTo(muzzle.x, muzzle.y); ctx.lineTo(target.x, target.y); ctx.stroke();
-  const blink = locked && Math.floor(state.tick / 2) % 2;
-  ctx.fillStyle = blink ? '#ffffff' : '#ff2340'; ctx.beginPath(); ctx.arc(target.x, target.y, locked ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+  // Visée façon dessin animé : trait encré en pointillés puis réticule cerclé, comme les contours des personnages.
+  const ink = '#14162e', hot = locked ? '#ff5a3c' : '#ffd24a', blink = locked && Math.floor(state.tick / 3) % 2;
+  ctx.save(); ctx.lineCap = 'round'; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -state.tick * 0.8;
+  ctx.globalAlpha = locked ? 1 : 0.75;
+  ctx.strokeStyle = ink; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(muzzle.x, muzzle.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+  ctx.strokeStyle = hot; ctx.lineWidth = 2; ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  const r = locked ? 8 : 8 + Math.min(6, Math.max(0, (gun.lock_tick ?? state.tick) - state.tick) * 0.25);
+  ctx.translate(target.x, target.y);
+  for (const [width, color] of [[5, ink], [2.4, blink ? '#ffffff' : hot]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(dx * (r - 4), dy * (r - 4)); ctx.lineTo(dx * (r + 5), dy * (r + 5)); }
+    ctx.stroke();
+  }
+  ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = blink ? '#ffffff' : hot; ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }
 /** Main qui arme la baffe, relative aux pieds (en hauteurs de personnage), selon la pose 2 ou 4 de la planche de combat. */
 const SLAP_HAND = { 1: { x: 0.2, y: 0.78 }, 2: { x: 0.2, y: 0.78 } };

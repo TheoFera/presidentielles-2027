@@ -58,8 +58,8 @@ const WALK = 4.4;
 const SCENES = {
   // Le générique de la fausse fin défile par-dessus : le candidat arrive, Macron sort du palais.
   intro: { map: 'perron', duration: 11.5, cinema: true, lines: [
-    ['macron', 'Tu crois que je vais laisser l’Élysée comme ça ?', 6.3, 3],
-    ['macron', 'CRS ! Personne ne franchit ce perron.', 9.3, 2.2],
+    ['macron', 'Tu croyais que j’allais laisser l’Élysée comme ça ?', 6.3, 3],
+    ['macron', 'CRS ! Ne le laissez pas franchir ce perron.', 9.3, 2.2],
   ], cues: [
     [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 8.4, { speed: 2.4, delay: 0.6 });
       m.place(m.macron, BOSS_DOOR_X.perron, { alpha: 0, facing: -1 }); }],
@@ -73,19 +73,21 @@ const SCENES = {
     [0, m => { m.walk(m.macron, PERRON_POSTS[m.state.boss.wave].x, { face: -1 }); m.regroupCrs(m.state.boss.wave); }],
     [0.9, m => { const p = m.playerFighter, front = CRS_LINES[m.state.boss.wave] - 1.6; if (p.x > front) m.walk(p, front, { backwards: true }); }],
   ], next: 'resume' },
-  // Macron rentre dans le palais, le joueur le suit.
-  vers_palais: { map: 'perron', duration: 5, cinema: true, lines: [
-    ['macron', 'Très bien… Suis-moi à l’intérieur, si tu l’oses.', 0.8, 2.6],
+  // Macron rentre dans le palais en lançant sa réplique, le joueur le suit.
+  vers_palais: { map: 'perron', duration: 4.4, cinema: true, lines: [
+    ['macron', 'Très bien… Suis-moi à l’intérieur, si tu l’oses.', 0, 2.6],
   ], cues: [
-    [0, m => { m.stagger(m.macron); m.crsStandAside(); }],
-    [0.8, m => m.walk(m.macron, BOSS_DOOR_X.perron, { exit: true })],
-    [2, m => m.walk(m.playerFighter, BOSS_DOOR_X.perron, { exit: true, within: 2.4 })],
-    [4.6, m => m.screenFade(1, 0.4)],
+    [0, m => { m.keepStanding(m.macron); m.crsStandAside(); m.walk(m.macron, BOSS_DOOR_X.perron, { delay: 0.3, exit: true }); }],
+    [1.4, m => m.walk(m.playerFighter, BOSS_DOOR_X.perron, { exit: true, within: 2.4 })],
+    [4, m => m.screenFade(1, 0.4)],
   ], next: 'palais' },
-  palais: { map: 'palais', duration: 2.6, cinema: true, lines: [], cues: [
+  // Dans le salon, Macron attend déjà le joueur, en garde.
+  palais: { map: 'palais', duration: 4.2, cinema: true, lines: [
+    ['macron', 'Tu vas comprendre le vrai sens du « En même temps » !', 1.2, 2.8],
+  ], cues: [
     [0, m => { m.screenFade(0, 0.4, 1);
       m.place(m.playerFighter, PALAIS_DOORS.left, { alpha: 0, facing: 1 }); m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 6, {});
-      m.place(m.macron, PALAIS_DOORS.right, { alpha: 0, facing: -1 }); m.fade(m.macron, 1, 0.3, 0.3); m.walk(m.macron, 21, { delay: 0.3 }); }],
+      m.place(m.macron, 21, { facing: -1 }); }],
   ], next: 'fight' },
   // Macron s’enfuit dehors en appelant Brigitte ; ses renforts repartent par leur porte.
   sortie_palais: { map: 'palais', duration: 3.4, cinema: true, lines: [
@@ -137,7 +139,7 @@ export function screenFadeAt(state, tick) {
   return f.from + (f.to - f.from) * k;
 }
 /** Phrases de combat (bulles courtes, sans arrêter l’action). */
-const SHOUTS = { shockwave: 'Je ne céderai rien !', split: 'En même temps !', reload: 'Recharge…', slap: 'Tiens !' };
+const SHOUTS = { reload: 'Recharge…', slap: 'Tiens !' };
 
 export class BossMatch {
   /** player : { faction, style } du candidat élu. */
@@ -305,10 +307,11 @@ export class BossMatch {
   /** Coup encaissé : pose de coup reçu un court instant. */
   stagger(actor) {
     if (!actor) return;
-    // Vaincu pour cette phase mais toujours debout (à 0, il serait dessiné à terre).
-    actor.debate_hp = Math.max(actor.debate_hp, 1);
-    actor.combat.stun_ticks = this.secondsToTicks(0.8); actor.combat.attack_id = null;
+    this.keepStanding(actor);
+    actor.combat.stun_ticks = this.secondsToTicks(0.8);
   }
+  /** Vaincu pour cette phase mais toujours debout (à 0, il serait dessiné à terre). */
+  keepStanding(actor) { if (actor) { actor.debate_hp = Math.max(actor.debate_hp, 1); actor.combat.attack_id = null; actor.combat.stun_ticks = 0; } }
   /** Sur les marches du perron, les pieds suivent la marche sous eux (pas de chute d’une marche à l’autre). */
   supportActor(actor) {
     const s = this.state;
@@ -535,7 +538,6 @@ export class BossMatch {
     double.boss_double = true; double.facing = 1;
     s.candidates.push(double);
     b.splits++; b.next_split_tick = null; b.split_tick = s.tick;
-    this.shout('macron', SHOUTS.split, 1.6);
     this.emit('BossSplit', { real_x: right, double_x: left });
     // Premier dédoublement : il appelle ses renforts, Attal par la gauche, Retailleau par la droite.
     if (b.splits === 1) {

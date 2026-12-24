@@ -19,7 +19,7 @@ const strike = (match, source, target, damage) => hit(new DebateSimulation(match
 test('Phase 1 : réplique d’ouverture, puis ligne de CRS qui bloque la marche mais se traverse en dash', () => {
   const match = new BossMatch(config, player, { seed: 3 });
   assert.equal(match.state.phase, 'SCENE');
-  assert.match(match.state.boss.scene.lines[0].text, /Tu crois que je vais laisser l’Élysée comme ça/);
+  assert.match(match.state.boss.scene.lines[0].text, /Tu croyais que j’allais laisser l’Élysée comme ça/);
   untilFight(match);
   const crs = () => match.state.temporary_units.filter(u => u.role === 'CRS');
   assert.equal(crs().length, config.balance.boss_macron.crs_waves[0]);
