@@ -11,8 +11,8 @@ export const minorUltimateAssets = {
   'ultimate-minor-barriere': { file: new URL('../../../assets/images/pouvoirs/retailleau-barriere-v1.png', import.meta.url).href },
   'ultimate-minor-lezard': { file: new URL('../../../assets/images/pouvoirs/durif-lezard-v1.png', import.meta.url).href },
   'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v2.png', import.meta.url).href },
-  'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v2.png', import.meta.url).href },
-  'ultimate-minor-riner-kimono': { file: new URL('../../../assets/images/pouvoirs/riner-kimono-v2.png', import.meta.url).href },
+  'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v3.png', import.meta.url).href },
+  'ultimate-minor-riner-kimono': { file: new URL('../../../assets/images/pouvoirs/riner-kimono-v3.png', import.meta.url).href },
 };
 
 // Rectangles mesurés dans les PNG originaux, conservés sans retouche.
@@ -43,9 +43,9 @@ export const minorUltimateAtlases = {
   flute: { sprite: 'ultimate-minor-durif-flute', standingHeight: 725, anatomicalScales: [1, 725/722, 1, 1],
     frames: [[26,16,307,725,138.5,741],[354,19,330,722,505.5,741],[778,46,355,695,860,741],[1188,17,280,725,1301.5,742]] },
   // Ippon de Riner : saisir, tirer en pivotant, projeter, finir accroupi. La garde en kimono sert d'étalon.
-  ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 654,
-    frames: [[12,129,446,654,238,783],[425,148,375,638,483,786],[817,170,523,616,1082.5,786],[1279,323,486,464,1360,787]] },
-  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1353 * 1.04, frames: [[70,29,938,1353,492,1382]] },
+  ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657,
+    frames: [[14,127,404,657,207.5,784],[418,146,392,641,602.5,787],[828,168,436,619,1031,787],[1264,307,510,481,1482,788]] },
+  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1373 * 1.04, frames: [[38,20,1025,1373,509,1393]] },
 };
 
 // Lézard de la flûte de Durif : repos, deux pas, surprise. Découpes mesurées, appui au centre du corps.

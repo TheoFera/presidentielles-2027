@@ -22,10 +22,10 @@ function scene(label, faction, age, finish = () => {}) {
   activateUltimate(sim, owner); run(sim, age); finish(sim, owner, target);
   scenes.push({ label, state: structuredClone(s) });
 }
-scene('Durif · porte la flûte', 'durif', .1);
 scene('Durif · joue', 'durif', .45);
 scene('Durif · la mélodie part', 'durif', .8);
-scene('Philippe changé en lézard', 'durif', 1.4);
+scene('Lisnard changé en lézard', 'durif', 1.4);
+scene('Riner · kimono', 'riner', .9, (sim, o, t) => { t.x = 101.2; });
 scene('Riner · saisie', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .2); });
 scene('Ippon · par-dessus (1)', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .55); });
 scene('Ippon · par-dessus (2)', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .7); });

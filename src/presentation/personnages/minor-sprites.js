@@ -14,7 +14,7 @@ export const MINOR_SPRITES = {
   retailleau: 'assets/images/candidats/retailleau/retailleau-v2.png',
   attal: 'assets/images/candidats/attal/attal-base-v6.png',
   durif: 'assets/images/candidats/durif/durif-base-v2.png',
-  riner: 'assets/images/candidats/riner/riner-base-v2.png',
+  riner: 'assets/images/candidats/riner/riner-base-v3.png',
   macron: 'assets/images/candidats/macron/macron-base-v2.png',
 };
 

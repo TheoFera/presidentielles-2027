@@ -8,7 +8,7 @@ const files = {
   dupont_aignan: 'assets/images/candidats/dupont-aignan/dupont_aignan-garde-v7.png',
   glucksmann: 'assets/images/candidats/glucksmann/glucksmann-garde-v6.png',
   durif: 'assets/images/candidats/durif/durif-garde-v2.png',
-  riner: 'assets/images/candidats/riner/riner-garde-v2.png',
+  riner: 'assets/images/candidats/riner/riner-garde-v3.png',
   macron: 'assets/images/candidats/macron/macron-garde-v2.png',
 };
 
