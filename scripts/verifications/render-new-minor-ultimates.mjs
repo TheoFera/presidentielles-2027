@@ -26,10 +26,10 @@ scene('Durif · joue', 'durif', .45);
 scene('Durif · la mélodie part', 'durif', .8);
 scene('Lisnard changé en lézard', 'durif', 1.4);
 scene('Riner · kimono', 'riner', .9, (sim, o, t) => { t.x = 101.2; });
-scene('Riner · saisie', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .2); });
-scene('Ippon · par-dessus (1)', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .55); });
-scene('Ippon · par-dessus (2)', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .7); });
-scene('Ippon : K.-O. derrière lui', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, 1.1); assert.equal(t.is_ko, true, 'ippon = K.-O.'); });
+scene('Ippon · saisie', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .15); });
+scene('Ippon · Riner se retourne', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .4); });
+scene('Ippon · par-dessus l’épaule', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, .55); });
+scene('Ippon · à plat dos, K.-O.', 'riner', .9, (sim, o, t) => { t.x = 101.2; requestAttack(sim, o); run(sim, 1.1); assert.equal(t.is_ko, true, 'ippon = K.-O.'); });
 const output = path.resolve('artifacts/ultimes-mineurs'); await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: 'chrome' }), errors = [];
 try {
