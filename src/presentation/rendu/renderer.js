@@ -355,6 +355,18 @@ export class WorldRenderer {
   }
 
   drawPerson(entity, x, state) {
+    // Ippon : l'adversaire décrit un arc par-dessus Riner en tournant, puis retombe derrière lui.
+    const thrown = entity.ippon_throw;
+    if (thrown && state.tick < thrown.end_tick && !entity._thrown) {
+      const p = Math.max(0, (state.tick - thrown.start_tick) / Math.max(1, thrown.end_tick - thrown.start_tick)), { ctx, metrics: m } = this;
+      const sx = x + thrown.from_offset * (1 - p) * m.pixelsPerUnit, lift = Math.sin(Math.PI * p) * 1.05;
+      const ground = m.groundY + m.characterHeight * (m.groundOffsetRatio ?? .06), centre = ground - m.characterHeight * (lift + .5);
+      ctx.save(); ctx.translate(sx, centre); ctx.rotate(-Math.sign(thrown.from_offset || 1) * Math.PI * p); ctx.translate(-sx, -centre);
+      // L'ombre au sol tournerait avec le corps : on la masque pendant le vol.
+      ctx.beginPath(); ctx.rect(sx - m.characterHeight * 3, ground - m.characterHeight * 4, m.characterHeight * 6, m.characterHeight * 4 - Math.min(4, lift * m.characterHeight)); ctx.clip();
+      try { this.drawPerson({ ...entity, _thrown: true, combat: { ...entity.combat, height: lift } }, sx, state); } finally { ctx.restore(); }
+      return;
+    }
     const opacity = candidateOpacity(entity, state, this.config);
     if (opacity <= 0) return;
     const scale = flattenScale(entity, state.tick), { ctx, metrics: m } = this;
