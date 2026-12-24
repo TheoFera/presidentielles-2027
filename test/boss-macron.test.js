@@ -10,7 +10,8 @@ const config = validateConfig(campaignConfig());
 const player = { faction: 'le_pen', style: 'le_pen_souverainiste' };
 const hz = config.balance.simulation_architecture.fixed_tick_hz;
 const run = (match, ticks, commands = () => []) => { for (let i = 0; i < ticks; i++) match.step(commands(match.state)); };
-const untilFight = match => { let guard = 0; while (match.state.phase !== 'FIGHT' && guard++ < hz * 20) match.step(); assert.equal(match.state.phase, 'FIGHT'); };
+// Jusqu'au combat ; le combat attend le premier geste du joueur (au moins une seconde) : on le lance comme ce geste.
+const untilFight = match => { let guard = 0; while (match.state.phase !== 'FIGHT' && guard++ < hz * 20) match.step(); assert.equal(match.state.phase, 'FIGHT'); if (match.state.boss.waiting) match.beginFight(match.state.boss.waiting.next); };
 const me = match => match.state.candidates.find(c => c.id === match.state.local_candidate_id);
 const find = (match, id) => match.state.candidates.find(c => c.id === id);
 /** Coup direct d’un personnage sur un autre (exactement comme un coup du jeu). */
@@ -56,7 +57,7 @@ test('Phase 1 : le flashball touche un joueur immobile, pas un joueur qui saute'
     const match = new BossMatch(config, player, { seed: 4 });
     untilFight(match);
     match.state.temporary_units = [];
-    const p = me(match); p.x = 9;
+    const p = me(match); p.x = 5;
     const before = p.debate_hp;
     let guard = 0;
     while (match.state.projectiles.length === 0 && guard++ < hz * 5) run(match, 1);

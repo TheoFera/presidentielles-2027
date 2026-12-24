@@ -31,8 +31,8 @@ export const BOSS_FACTIONS = Object.freeze({
 export const BOSS_MAPS = Object.freeze({
   // Cour d’honneur : gravier, deux marches puis le palier au tapis rouge devant la porte.
   perron: { name: 'Perron de l’Élysée', asset: 'boss-perron', ground_y_ratio: 0.8767, fall_death_height: null, platforms: [
-    { id: 'marche-1', x: 11.965, half_width: 1.245, height: 0.254 },
-    { id: 'marche-2', x: 14.935, half_width: 1.73, height: 0.52 },
+    { id: 'marche-1', x: 9.629, half_width: 2.093, height: 0.254 },
+    { id: 'marche-2', x: 14.19, half_width: 2.475, height: 0.52 },
     { id: 'palier', x: 22.33, half_width: 5.67, height: 0.75 },
   ] },
   // Salon d’apparat du palais : parquet, une porte de chaque côté.
@@ -46,8 +46,8 @@ export const BOSS_DOOR_X = { perron: 22.4, perron_haut: 16.4 };
 /** Phase 3 : Macron accroupi derrière le grand vase (à droite de la porte). */
 export const BOSS_HIDE_X = 19.55;
 /** Phase 1 : à chaque vague, Macron se poste une marche plus haut et la ligne de CRS remonte devant lui. */
-const PERRON_POSTS = [{ platform: 'marche-1', x: 12.3 }, { platform: 'marche-2', x: 15.6 }, { platform: 'palier', x: 20.2 }];
-const CRS_LINES = [8.8, 11.9, 14.9];
+const PERRON_POSTS = [{ platform: 'marche-1', x: 10.9 }, { platform: 'marche-2', x: 15.2 }, { platform: 'palier', x: 20.2 }];
+const CRS_LINES = [6.4, 9.0, 13.0];
 /** Portes du salon d’apparat (gauche, droite). */
 const PALAIS_DOORS = { left: 2.4, right: 25.6 };
 /** Vitesse de marche des candidats (unités par seconde). */
@@ -62,17 +62,16 @@ const SCENES = {
     ['macron', 'Tu croyais que j’allais laisser l’Élysée comme ça ?', 6.3, 3],
     ['macron', 'CRS ! Ne le laissez pas franchir ce perron.', 9.3, 2.2],
   ], cues: [
-    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 8.4, { speed: 2.4, delay: 0.6 });
+    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 7.2, { speed: 2.4, delay: 0.6 });
       m.place(m.macron, BOSS_DOOR_X.perron, { alpha: 0, facing: -1 }); }],
     [4.5, m => { m.fade(m.macron, 1, 0.4); m.walk(m.macron, PERRON_POSTS[0].x, { delay: 0.2, face: -1 }); }],
-    [9.3, m => { m.regroupCrs(0); m.walk(m.playerFighter, 6.2, { speed: 2.6, backwards: true }); }],
+    [9.3, m => m.regroupCrs(0)],
   ], next: 'fight' },
   // Entre deux vagues : Macron remonte d’une marche, les CRS aussi, le joueur est remis devant la ligne.
-  vague: { map: 'perron', duration: 2.4, lines: [
+  vague: { map: 'perron', duration: 2.8, lines: [
     ['macron', 'Je ne céderai rien !', 0, 1.8],
   ], cues: [
     [0, m => { m.walk(m.macron, PERRON_POSTS[m.state.boss.wave].x, { face: -1 }); m.regroupCrs(m.state.boss.wave); }],
-    [0.9, m => { const p = m.playerFighter, front = CRS_LINES[m.state.boss.wave] - 1.6; if (p.x > front) m.walk(p, front, { backwards: true }); }],
   ], next: 'resume' },
   // Macron rentre dans le palais en lançant sa réplique, le joueur le suit.
   vers_palais: { map: 'perron', duration: 4.4, cinema: true, lines: [
@@ -249,26 +248,45 @@ export class BossMatch {
   }
   /** Phase 1 : ligne de CRS de la vague `wave`. Ceux encore debout remontent à leur nouveau poste,
    * les renforts sortent de la porte du palais en courant. */
+  /** Nouvelle ligne de CRS pour la vague : la relève sort du palais (à droite du joueur s'il est plus loin),
+   * descend les marches au pas de course et repousse le joueur devant la ligne, sans le blesser.
+   * Les CRS de la vague précédente rentrent dans le palais. */
   regroupCrs(wave) {
-    const s = this.state, macron = this.macron, r = this.rules;
+    const s = this.state, macron = this.macron, r = this.rules, player = this.playerFighter;
     const mine = u => u.role === 'CRS' && u.owner_id === macron.id;
-    const alive = s.temporary_units.filter(u => mine(u) && !u.expired).sort((a, b) => a.x - b.x);
     s.temporary_units = s.temporary_units.filter(u => !mine(u) || !u.expired);
+    for (const u of s.temporary_units.filter(mine)) {
+      Object.assign(u, { ready_tick: 1e9, boss_leaving: true, hold_x: null }); u.combat.attack_id = null;
+      this.walk(u, BOSS_DOOR_X.perron, { speed: 6, exit: true });
+    }
     const count = r.crs_waves[Math.min(wave, r.crs_waves.length - 1)], line = CRS_LINES[Math.min(wave, CRS_LINES.length - 1)];
+    const from = Math.min(27.4, Math.max(BOSS_DOOR_X.perron, (player?.x ?? 0) + 1.4));
     for (let i = 0; i < count; i++) {
-      const x = line + (i - (count - 1) / 2) * r.crs_spacing_units;
-      let unit = alive[i];
-      if (!unit) {
-        unit = { id: `temporary:${s.next_temporary_id++}`, power_id: null, owner_id: macron.id, role: 'CRS', faction_id: 'macron', team_id: BOSS_TEAM,
-          temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
-          x: BOSS_DOOR_X.perron - 0.4 + (i % 3) * 0.4, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(0.15 * i),
-          expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0 };
-        this.fade(unit, 1, 0.3, 0.15 * i);
-        s.temporary_units.push(unit);
-      }
-      unit.hold_x = x;
+      const x = line + (i - (count - 1) / 2) * r.crs_spacing_units, delay = 0.18 * i;
+      const unit = { id: `temporary:${s.next_temporary_id++}`, power_id: null, owner_id: macron.id, role: 'CRS', faction_id: 'macron', team_id: BOSS_TEAM,
+        temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
+        x: from, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(delay + Math.abs(from - x) / r.crs_run_speed),
+        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x };
+      this.fade(unit, 1, 0.3, delay);
+      this.walk(unit, x, { speed: r.crs_run_speed, delay, face: -1 });
+      s.temporary_units.push(unit);
     }
     this.emit('BossCrsWave', { wave: wave + 1, count });
+  }
+  /** Pendant une scène, la relève qui descend pousse le joueur devant elle (aucun dégât). */
+  pushPlayerByCrs() {
+    const s = this.state, p = this.playerFighter;
+    if (!p || p.is_ko || s.stage !== 'perron') return;
+    let pushed = false;
+    for (const u of s.temporary_units) {
+      const t = u.script_to;
+      if (u.role !== 'CRS' || u.expired || u.boss_leaving || !t || t.x >= u.x || s.tick < t.start) continue;
+      if (p.x > u.x - 0.85 && p.x < u.x + 0.6) { p.x = u.x - 0.85; pushed = true; }
+    }
+    if (!pushed) return;
+    p.script_to = null; p.facing = 1; p.moving = false;
+    p.combat.stun_ticks = Math.max(p.combat.stun_ticks, 2);
+    this.supportActor(p);
   }
   /** Fin de la phase 1 : les CRS restants se rangent à droite de la porte pour laisser passer. */
   crsStandAside() {
@@ -339,7 +357,7 @@ export class BossMatch {
       const f = a.boss_fade;
       if (f && s.tick >= f.start) {
         a.boss_alpha = Math.max(0, Math.min(1, (a.boss_alpha ?? 1) + f.step));
-        if (f.step >= 0 ? a.boss_alpha >= f.to : a.boss_alpha <= f.to) { a.boss_alpha = f.to; a.boss_fade = null; }
+        if (f.step >= 0 ? a.boss_alpha >= f.to : a.boss_alpha <= f.to) { a.boss_alpha = f.to; a.boss_fade = null; if (a.boss_leaving && !a.boss_alpha) a.expired = true; }
       }
       const t = a.script_to;
       if (!t) continue;
@@ -403,15 +421,28 @@ export class BossMatch {
     s.eliminated_faction = null;
     for (const [a, x] of scripted) { a.x = x; a.axis = 0; }
     this.updateScripts();
+    this.pushPlayerByCrs();
     if (s.tick < scene.end_tick) return;
     s.boss.scene = null;
     for (const a of [...s.candidates, ...s.temporary_units]) if (a.script_to) { a.x = a.script_to.x; if (a.script_to.hide) a.boss_hidden = true; a.script_to = null; a.moving = false; }
+    // La relève de la vague précédente est rentrée dans le palais.
+    for (const u of s.temporary_units) if (u.boss_leaving) u.expired = true;
+    s.temporary_units = s.temporary_units.filter(u => !u.boss_leaving);
     if (scene.next === 'won') { this.finish('WON'); return; }
     if (scene.next === 'lost') { this.finish('LOST'); return; }
     if (SCENES[scene.next]) { this.startScene(scene.next); return; }
     s.phase = 'FIGHT';
-    if (scene.next === 'resume') { if (s.stage === 'perron') this.resetGun(this.secondsToTicks(0.6)); return; }
-    s.boss.fight_started_tick = s.tick;
+    // Après le double (en plein combat), on enchaîne ; sinon on attend le joueur : au moins une seconde pour comprendre,
+    // puis le combat part à son premier geste (gauche, droite, frapper, sauter…).
+    if (scene.id === 'dedoublement') { this.beginFight(scene.next); return; }
+    s.boss.waiting = { next: scene.next, min_tick: s.tick + this.secondsToTicks(this.rules.wait_seconds ?? 1) };
+    if (scene.next !== 'resume') s.boss.fight_started_tick = s.tick;
+  }
+  beginFight(next) {
+    const s = this.state;
+    s.boss.waiting = null;
+    if (next === 'resume') { if (s.stage === 'perron') this.resetGun(this.secondsToTicks(0.6)); return; }
+    s.boss.fight_started_tick ??= s.tick;
     this.startFight();
   }
   /** Début du combat de la phase : premiers tirs, première vague, minuteries. */
@@ -455,6 +486,11 @@ export class BossMatch {
         s.phase = 'FIGHT'; s.boss.fight_started_tick = s.tick; this.startFight();
       }
       return;
+    }
+    if (s.boss.waiting) {
+      const go = commands.some(c => c.candidateId === s.local_candidate_id && (c.type === 'Move' ? !!c.axis : ['Attack', 'PressAttack', 'Jump', 'Dash', 'ActivateUltimate'].includes(c.type)));
+      if (!go || s.tick < s.boss.waiting.min_tick) { s.tick++; return; }
+      this.beginFight(s.boss.waiting.next);
     }
     const sim = new DebateSimulation(this.config, s);
     for (const command of commands) this.applyCommand(command, sim);
