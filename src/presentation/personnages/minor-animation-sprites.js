@@ -28,12 +28,16 @@ export const MINOR_KNOCKOUT_FILES = {
 // Accroupissements, sauts et chutes conservent l'échelle du corps : leur boîte est naturellement plus basse.
 const standingFrames = { combat: [0,1,2,3,4,5,6,7,9,10,11], movement: [0,1,2,3,4,5,6,7], actions: [0,1,4,5,6,7] };
 const groundCorrections = { arthaud: { 10: 1.2, 11: 1.25 }, retailleau: { 10: 1.3, 11: 1.18 } };
+// Planche entière dessinée plus petite que la garde (tête mesurée image par image dans la vidéo de contrôle,
+// scripts/verifications/render-candidate-animations.mjs) : attente, persuasion, étourdi et réceptions.
+export const MINOR_SHEET_CORRECTIONS = { durif: { actions: 1.1 }, riner: { actions: 1.14 } };
+const sheetCorrections = MINOR_SHEET_CORRECTIONS;
 const minorAtlas = (faction, sheet, atlas) => faction === 'dupont_aignan' ? DUPONT_AIGNAN_ATLASES[sheet] : ({
   ...atlas, frameScales: undefined, widthScale: 1, uniformCharacter: true,
   // Les attaques de Glucksmann reprennent le gabarit de sa garde fléchie.
   anatomicalScales: atlas.frames.map((frame, index) => (standingFrames[sheet].includes(index)
     ? atlas.frames[0][3] / frame[3] : (sheet === 'actions' ? groundCorrections[faction]?.[index] : null) ?? 1)
-    * (faction === 'glucksmann' && sheet === 'combat' ? .92 : 1)),
+    * (faction === 'glucksmann' && sheet === 'combat' ? .92 : 1) * (sheetCorrections[faction]?.[sheet] ?? 1)),
   sprite: minorAnimationId(faction, sheet), isolated: true,
 });
 
@@ -48,7 +52,8 @@ export const minorStandingAtlases = Object.fromEntries(['attal', 'dupont_aignan'
   const actions = minorExtraAtlases[faction].actions;
   return [faction, { sprite: actions.sprite, frames: [actions.frames[6]], isolated: true, uniformCharacter: true,
     ...(actions.standingHeight ? { standingHeight: actions.standingHeight,
-      anatomicalScales: [actions.anatomicalScales[6]], headHeights: [actions.headHeights[6]] } : {}) }];
+      anatomicalScales: [actions.anatomicalScales[6]], headHeights: [actions.headHeights[6]] }
+      : { anatomicalScales: [sheetCorrections[faction]?.actions ?? 1] }) }];
 }));
 
 export const minorCorrectionAssets = {

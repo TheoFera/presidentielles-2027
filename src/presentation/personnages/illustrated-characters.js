@@ -12,6 +12,7 @@ import { drawMinorCandidate } from './minor-characters.js';
 import { conversionBadgeLanded, conversionHop, conversionProgress } from '../effets/persuasion-feedback.js';
 import { drawMinorUltimateCandidate } from '../effets/minor-ultimates.js';
 import { drawLizard } from '../effets/lizard.js';
+import { drawSkinStanding } from './skin-standing.js';
 import { drawServiceOrderCharacter } from './service-order-sprites.js';
 import { drawPressCharacter } from './press-sprites.js';
 
@@ -109,6 +110,7 @@ function drawCharacter(renderer, entity, x, state) {
   if (drawMountedCandidate(renderer, entity, x, state)) return true;
   if (drawUltimateCharacter(renderer, entity, x, state)) return true;
   if (drawCandidateCombat(renderer, entity, x, state)) return true;
+  if (drawSkinStanding(renderer, entity, x, state)) return true;
   const id = characterAssetId(entity, state);
   const source = renderer.assets.get(id);
   if (!source) { void renderer.assets.load(id); return false; }
