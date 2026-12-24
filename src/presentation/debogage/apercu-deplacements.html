@@ -20,7 +20,7 @@ import {combatAtlases} from '/src/presentation/personnages/melenchon-combat.js';
 import {candidateExtraAtlases} from '/src/presentation/personnages/candidate-extra-poses.js';
 const config=await loadConfig(),sim=new GameSimulation(config,42),state=sim.state;
 const order=['philippe','attal','dupont_aignan','le_pen','glucksmann','melenchon','roussel','arthaud','retailleau'];
-const names={philippe:'Édouard Philippe · référence',attal:'Gabriel Attal',dupont_aignan:'Nicolas Dupont-Aignan',le_pen:'Marine Le Pen',glucksmann:'Raphaël Glucksmann',melenchon:'Jean-Luc Mélenchon',roussel:'Fabien Roussel',arthaud:'Nathalie Arthaud',retailleau:'Bruno Retailleau'};
+const names={philippe:'David Lisnard · référence',attal:'Gabriel Attal',dupont_aignan:'Nicolas Dupont-Aignan',le_pen:'Marine Le Pen',glucksmann:'Raphaël Glucksmann',melenchon:'Jean-Luc Mélenchon',roussel:'Fabien Roussel',arthaud:'Nathalie Arthaud',retailleau:'Bruno Retailleau'};
 const actors=order.map(faction=>({...structuredClone(state.candidates.find(c=>c.faction_id===faction)),current_campaign_style:null,combat:combatState(),purchase_hold:null,persuasion_target_ids:[]}));
 state.candidates=actors;state.npcs=[];state.temporary_units=[];state.powers=[];state.attacks=[];state.buildings=[];
 const ids=new Set(order.map(faction=>'minor-'+faction));
