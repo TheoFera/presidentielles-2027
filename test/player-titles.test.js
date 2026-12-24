@@ -21,7 +21,10 @@ test('Titres : Sympathisant dès le 1er candidat gagné, seuils proportionnels a
 test('Titres : jamais perdus, sauf Président qui exige toute la collection actuelle', () => {
   assert.equal(titleRank(gained(2), 5), 5, 'Député gardé même avec moins de candidats (catalogue agrandi)');
   assert.equal(titleRank(gained(2), 8), 7, 'Président redescend à Premier ministre tant que la collection n’est pas complète');
-  assert.deepEqual(nextTitle(gained(3)), { rank: 4, name: 'Maire', missing: 2 });
+  // Le prochain titre suit le catalogue actuel (il grandit avec chaque nouveau candidat).
+  const thresholds = titleThresholds(UNLOCKABLE_IDS.length);
+  const next = thresholds.findIndex(needed => needed > 3);
+  assert.deepEqual(nextTitle(gained(3)), { rank: next + 1, name: titleName(next + 1), missing: thresholds[next] - 3 });
   assert.equal(nextTitle(gained(UNLOCKABLE_IDS.length)), null);
 });
 
@@ -74,8 +77,9 @@ test('Collection : une carte par candidat, styles à l’intérieur, compteurs c
   const { playerCard } = await import('../src/presentation/menus/player-card.js');
   const profile = { unlocked_minor_candidates: ['roussel'], unlocked_campaign_styles: { le_pen: ['le_pen_souverainiste', 'le_pen_zemmouriste'] } };
   const html = profileContent(profile);
-  assert.equal(html.match(/class="collection-card/g).length, 9, 'une carte par candidat');
-  assert.deepEqual(collectionCounts(playerCard(profile)), { candidates: 4, candidateTotal: 9, styles: 4, styleTotal: 9 });
+  // 3 candidats principaux, 7 petits candidats et 3 remplaçants (Durif, Riner, Édouard Philippe).
+  assert.equal(html.match(/class="collection-card/g).length, 13, 'une carte par candidat');
+  assert.deepEqual(collectionCounts(playerCard(profile)), { candidates: 4, candidateTotal: 13, styles: 4, styleTotal: 9 });
   const locked = collectionCardContent(playerCard(profile), 'le_pen', 'le_pen_gouvernement');
   assert.match(locked, /data-locked/);
   assert.match(locked, /aria-label="2 styles débloqués sur 3"/);
