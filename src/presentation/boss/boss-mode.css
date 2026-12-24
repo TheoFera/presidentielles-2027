@@ -5,18 +5,18 @@ body.boss-mode #debate-mode-layer { display: none; }
 #boss-layer.credits-only { z-index: 40; }
 #boss-layer.credits-only > :not(.boss-credits) { display: none; }
 
-.boss-bars { position: absolute; top: 1.4cqw; left: 50%; transform: translateX(-50%); width: min(46cqw, 620px); display: grid; gap: .35cqw; z-index: 2;
-  padding: .7cqw 1.2cqw .8cqw; border-radius: 1cqw; background: #12090dd9; border: 2px solid #f4b21c88; box-shadow: 0 .4cqw 1.2cqw #0008; color: #fff; }
-.boss-title { display: flex; align-items: baseline; gap: 1cqw; }
-.boss-title strong { font: 900 clamp(13px, 2cqw, 26px)/1 Impact, 'Arial Black', sans-serif; text-transform: uppercase; letter-spacing: .03em; color: #ffe8a8; }
-.boss-title small { font-size: clamp(9px, 1.1cqw, 14px); color: #e9c9b8; }
-.boss-hp { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35cqw; height: 1.5cqw; min-height: 9px; }
-.boss-hp i { position: relative; display: block; border-radius: 99px; background: #3a1018; border: 1px solid #ffffff40; overflow: hidden; }
-.boss-hp b { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 99px; background: linear-gradient(#ffd25c, #e2342e); transition: width .12s linear; }
+/* Bandeau du haut : mêmes cartes que le Débat télé (joueur à gauche, boss à droite). */
+.boss-hud { position: absolute; top: 1.4cqw; left: 2cqw; right: 2cqw; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12cqw; pointer-events: none; }
+.boss-card { grid-template-rows: auto auto auto; }
+.boss-portrait { grid-row: 1 / 4; width: 4.2cqw; height: 4.2cqw; }
+.boss-card .select-empty { grid-row: 1 / 4; width: 4.2cqw; height: 4.2cqw; border-radius: 50%; background: var(--camp-color); }
+.boss-hp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: #2a1020; }
+.boss-hp i { position: relative; display: block; background: #3a1018; overflow: hidden; border-radius: 0; }
+.boss-hp i:first-child { border-radius: 99px 0 0 99px; }
+.boss-hp i:last-child { border-radius: 0 99px 99px 0; }
+.boss-hp b { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(#b8ff7a, #34c83a); transition: width .12s linear; }
 .boss-hp.brigitte i[data-segment='brigitte'] b { background: linear-gradient(#ffb3c4, #d23663); }
-.boss-hp-labels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35cqw; font-size: clamp(8px, .95cqw, 12px); color: #d9bfae; text-align: center; text-transform: uppercase; letter-spacing: .06em; }
-
-.boss-player { position: absolute; top: 1.4cqw; left: 2cqw; width: min(22cqw, 300px); z-index: 2; }
+.boss-hp-labels { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; font-size: clamp(8px, .9cqw, 12px); line-height: 1; color: #c9d6f2; text-align: center; text-transform: uppercase; letter-spacing: .05em; }
 .boss-continues { position: absolute; top: 1.6cqw; right: 2.4cqw; z-index: 2; font: 900 clamp(14px, 2.2cqw, 28px)/1 sans-serif; color: #ff5470; text-shadow: 0 2px 0 #3a0710; letter-spacing: .15em; }
 
 /* Bandes noires pendant les répliques. */
@@ -24,11 +24,13 @@ body.boss-mode #debate-mode-layer { display: none; }
 .boss-cinema i:first-child { top: 0; }
 .boss-cinema i:last-child { bottom: 0; }
 .boss-cinema.on i { height: 7cqh; }
-#boss-layer:has(.boss-cinema.on) .boss-bars, #boss-layer:has(.boss-cinema.on) .boss-player, #boss-layer:has(.boss-cinema.on) .boss-continues { opacity: 0; transition: opacity .3s; }
+#boss-layer:has(.boss-cinema.on) .boss-hud, #boss-layer:has(.boss-cinema.on) .boss-continues { opacity: 0; transition: opacity .3s; }
 
-.boss-banner { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); z-index: 3; white-space: nowrap;
+.boss-banner { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); z-index: 3; white-space: nowrap;
   font: 900 clamp(36px, 10cqw, 140px)/1 Impact, 'Arial Black', sans-serif; letter-spacing: .02em; color: #ffe36e;
-  text-shadow: 0 .5cqw 0 #c4162c, 0 1cqw 0 #3a0710, 0 0 3cqw #ffb13b99; paint-order: stroke fill; -webkit-text-stroke: .5cqw #160a0e; }
+  text-shadow: 0 .5cqw 0 #c43b5c, 0 1cqw 0 #3b1450, 0 0 3cqw #ffb13b99; paint-order: stroke fill; -webkit-text-stroke: .5cqw #10163a; }
+.boss-banner[data-kind='fight'] { color: #ffffff; font-size: clamp(34px, 8.5cqw, 120px); }
+.boss-banner[data-kind='ko'] { color: #ff4d6d; }
 .boss-banner[hidden] { display: none; }
 
 .boss-result { position: absolute; inset: 0; display: grid; place-items: center; background: #0a0507b3; pointer-events: auto; z-index: 4; }
@@ -59,7 +61,3 @@ body.boss-mode #debate-mode-layer { display: none; }
 @keyframes boss-credits { to { transform: translateY(-140%); } }
 @media (prefers-reduced-motion: reduce) { .boss-credits-roll { animation: none; top: 30%; } }
 
-@media (max-height: 520px) {
-  .boss-bars { width: 52cqw; padding: .5cqw 1cqw; }
-  .boss-player { width: 24cqw; }
-}

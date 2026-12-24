@@ -9,7 +9,9 @@ import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_IDS, BOSS_MAPS } from '../../simulatio
 
 const IMPACT = "Impact, 'Arial Black', sans-serif";
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const NAMES = { macron: 'Emmanuel Macron', brigitte: 'Brigitte Macron' };
+// Brigitte n’a pas encore de portrait de sélection : celui de Macron en attendant.
+const BOSS_PORTRAITS = { brigitte: false };
+const NAMES = { macron: 'Macron', brigitte: 'Brigitte Macron' };
 
 /** Macron et Brigitte n’existent pas en campagne : leurs couleurs rejoignent celles des candidats. */
 export function ensureBossFactions(config) {
@@ -206,6 +208,25 @@ function drawHiddenMacron(renderer, state, macron, time) {
   ctx.fillStyle = '#e8dfca'; ctx.fillRect(x - potW * 0.56, potTop - 4, potW * 1.12, 9); ctx.strokeRect(x - potW * 0.56, potTop - 4, potW * 1.12, 9);
 }
 
+const TAG_NAMES = { [BOSS_IDS.macron]: 'BOSS · Macron', [BOSS_IDS.double]: 'BOSS · Macron', [BOSS_IDS.attal]: 'Attal', [BOSS_IDS.retailleau]: 'Retailleau', [BOSS_IDS.brigitte]: 'BOSS · Brigitte' };
+function drawTags(renderer, state, tags) {
+  const { ctx, metrics: m, config } = renderer, placed = [];
+  ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [fighter, feetX, feetY] of tags.sort((a, b) => a[1] - b[1])) {
+    const local = fighter.id === state.local_candidate_id;
+    const faction = config.prototype.presentation.factions[fighter.faction_id];
+    const text = local ? `VOUS · ${faction?.name ?? ''}` : TAG_NAMES[fighter.id] ?? faction?.name ?? '';
+    const width = ctx.measureText(text).width + 14;
+    const x = Math.max(width / 2 + 4, Math.min(renderer.width - width / 2 - 4, feetX));
+    let y = feetY - m.characterHeight * 1.08;
+    while (placed.some(p => Math.abs(p.x - x) < (p.width + width) / 2 + 2 && Math.abs(p.y - y) < 20)) y -= 21;
+    placed.push({ x, y, width });
+    ctx.fillStyle = local ? '#ffe275' : '#0b1030dd'; ctx.fillRect(x - width / 2, y - 9, width, 18);
+    ctx.fillStyle = local ? faction?.color ?? '#fff' : fighter.faction_id === 'brigitte' ? '#d23663' : '#e2342e'; ctx.fillRect(x - width / 2, y + 7, width, 3);
+    ctx.fillStyle = local ? '#14162e' : '#ffffff'; ctx.fillText(text, x, y);
+  }
+}
+
 // ——— Effets du boss ———
 
 function drawGun(renderer, state, macron, x, feetY) {
@@ -303,7 +324,7 @@ export function drawBossMode(renderer, state, previous, alpha) {
   const heli = drawHelicopter(renderer, state, alpha);
   const olds = new Map([...(previous?.candidates || []), ...(previous?.temporary_units || [])].map(e => [e.id, e]));
   const entities = [...state.temporary_units, ...state.candidates].sort((a, b) => Number(!a.is_ko) - Number(!b.is_ko));
-  const heads = new Map();
+  const heads = new Map(), tags = [];
   for (const entity of entities) {
     if (entity.boss_hidden && entity.id === BOSS_IDS.macron && state.stage === 'brigitte') { drawHiddenMacron(renderer, state, entity, time); heads.set(entity.id, { x: renderer.screenX(BOSS_DOOR_X.perron_haut + 1.7), y: m.groundY - m.characterHeight * 0.95 }); continue; }
     if (entity.disappeared || entity.expired || entity.boss_hidden || entity.boss_aboard) continue;
@@ -321,7 +342,10 @@ export function drawBossMode(renderer, state, previous, alpha) {
     if (entity.id === BOSS_IDS.macron) drawGun(renderer, state, entity, renderer.screenX(x), feetY);
     if (entity.id === BOSS_IDS.brigitte) drawSlapCharge(renderer, state, entity, renderer.screenX(x), feetY);
     if (entity.role === 'CANDIDAT') heads.set(entity.id, { x: renderer.screenX(x), y: feetY - m.characterHeight * 1.12 });
+    if (entity.role === 'CANDIDAT' && !entity.is_ko) tags.push([entity, renderer.screenX(x), feetY]);
   }
+  // Étiquettes au-dessus des têtes, comme au Débat télé (pendant le combat seulement).
+  if (state.phase === 'FIGHT') drawTags(renderer, state, tags);
   drawCombatEffects(renderer, state, false);
   // Cris de combat et répliques des scènes, au-dessus de la tête de celui qui parle.
   const speakerHead = speaker => speaker === 'macron' && heli && state.boss.scene?.id === 'escape' && !heads.has(BOSS_IDS.macron) ? { x: heli.x - 20, y: heli.y - m.characterHeight * 0.9 }
@@ -343,12 +367,16 @@ export class BossModeDisplay {
     this.config = config; this.actions = actions;
     const game = document.getElementById('game') || document.body;
     this.layer = document.createElement('div'); this.layer.id = 'boss-layer'; this.layer.hidden = true;
-    this.layer.innerHTML = `<div class="boss-bars" aria-label="Vie du boss">
-        <div class="boss-title"><strong>Emmanuel Macron</strong><small>Président sortant</small></div>
-        <div class="boss-hp" role="img"><i data-segment="perron"><b></b></i><i data-segment="palais"><b></b></i><i data-segment="brigitte"><b></b></i></div>
-        <div class="boss-hp-labels" aria-hidden="true"><span>Le perron</span><span>Le palais</span><span>Brigitte</span></div>
+    // Même bandeau que le Débat télé : le joueur à gauche, le boss à droite (sa barre de vie est coupée en trois phases).
+    this.layer.innerHTML = `<div class="boss-hud">
+        <div class="boss-player"></div>
+        <div class="debate-fighter boss-card" style="--fighter-color:#e2342e;--camp-color:#1f3b73" aria-label="Vie du boss">
+          <span class="boss-portrait"></span>
+          <div class="debate-fighter-name boss-title"><strong></strong><small></small></div><output></output>
+          <div class="debate-fighter-hp boss-hp" role="img"><i data-segment="perron"><b></b></i><i data-segment="palais"><b></b></i><i data-segment="brigitte"><b></b></i></div>
+          <div class="boss-hp-labels" aria-hidden="true"><span>Le perron</span><span>Le palais</span><span>Brigitte</span></div>
+        </div>
       </div>
-      <div class="boss-player"></div>
       <div class="boss-continues" aria-label="Reprises restantes"></div>
       <div class="boss-cinema" aria-hidden="true"><i></i><i></i></div>
       <div class="boss-banner" role="status" hidden></div>
@@ -357,7 +385,7 @@ export class BossModeDisplay {
     game.append(this.layer);
     this.hpBar = this.layer.querySelector('.boss-hp'); this.segments = [...this.layer.querySelectorAll('.boss-hp b')];
     this.title = this.layer.querySelector('.boss-title strong'); this.subtitle = this.layer.querySelector('.boss-title small');
-    this.player = this.layer.querySelector('.boss-player'); this.continues = this.layer.querySelector('.boss-continues');
+    this.player = this.layer.querySelector('.boss-player'); this.bossValue = this.layer.querySelector('.boss-card output'); this.bossPortrait = this.layer.querySelector('.boss-portrait'); this.bossCard = this.layer.querySelector('.boss-card'); this.continues = this.layer.querySelector('.boss-continues');
     this.banner = this.layer.querySelector('.boss-banner'); this.result = this.layer.querySelector('.boss-result');
     this.cinema = this.layer.querySelector('.boss-cinema'); this.credits = this.layer.querySelector('.boss-credits');
     this.result.addEventListener('click', event => { if (event.target.closest('[data-boss-action="summary"]')) this.actions.summary?.(); });
@@ -375,14 +403,21 @@ export class BossModeDisplay {
   }
   update(state, elapsed = 0) {
     const hz = this.config.balance.simulation_architecture.fixed_tick_hz, b = state.boss;
-    if (this.signature !== state.seed) { this.reset(); this.signature = state.seed; this.buildPlayer(state); }
+    if (this.signature !== state.seed) { this.reset(); this.signature = state.seed; this.buildPlayer(state); this.title.textContent = ""; }
     setHidden(this.layer, false);
     for (const [i, key] of ['perron', 'palais', 'brigitte'].entries()) setStyle(this.segments[i], 'width', `${Math.max(0, b.segments[key]) * 100}%`);
     const brigitte = state.stage === 'brigitte' && state.phase !== 'OVER' && !b.heli;
     if (this.title.textContent !== (brigitte ? NAMES.brigitte : NAMES.macron)) {
       this.title.textContent = brigitte ? NAMES.brigitte : NAMES.macron;
-      this.subtitle.textContent = brigitte ? 'Défend l’Élysée (Macron se cache)' : 'Président sortant';
+      this.subtitle.textContent = brigitte ? 'Défend l’Élysée' : 'Président sortant';
+      const holder = document.createElement('div'); holder.innerHTML = portraitContent(brigitte && BOSS_PORTRAITS.brigitte ? 'brigitte' : 'macron');
+      const portrait = holder.firstElementChild; this.bossPortrait.replaceWith(portrait); this.bossPortrait = portrait;
+      hydrateSelectionPortraits(this.bossCard);
+      this.bossCard.style.setProperty('--fighter-color', brigitte ? '#d23663' : '#e2342e');
     }
+    const boss = state.candidates.find(c => c.id === (brigitte ? BOSS_IDS.brigitte : BOSS_IDS.macron));
+    const bossValue = boss && state.stage !== 'brigitte' || brigitte ? String(Math.max(0, Math.ceil(boss?.debate_hp ?? 0))) : '';
+    if (this.bossValue.textContent !== bossValue) this.bossValue.textContent = bossValue;
     setClass(this.hpBar, 'brigitte', brigitte);
     const fighter = state.candidates.find(c => c.id === state.local_candidate_id);
     const ratio = Math.max(0, fighter.debate_hp / fighter.debate_initial_hp), parts = this.playerParts;
@@ -402,7 +437,7 @@ export class BossModeDisplay {
     if (state.phase === 'CONTINUE' && b.continue_tick - state.tick < hz * 1.3) text = `REPRISE · encore ${b.continues_left}`;
     if (text !== this.bannerKey) {
       this.bannerKey = text; this.banner.hidden = !text;
-      if (text) { this.banner.textContent = text; if (!reducedMotion()) this.banner.animate([{ transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
+      if (text) { this.banner.textContent = text; this.banner.dataset.kind = /^PHASE/.test(text) ? 'fight' : /K\.O\.|CHUTE/.test(text) ? 'ko' : ''; if (!reducedMotion()) this.banner.animate([{ transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
     }
     if (state.phase === 'OVER' && !this.resultShown && state.tick - b.finished_tick >= hz * 1.2) this.showResult(state);
   }
