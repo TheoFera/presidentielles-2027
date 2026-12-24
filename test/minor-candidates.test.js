@@ -110,3 +110,24 @@ test('Élection : scores des mineurs affichés, seuls les principaux se qualifie
   const copy = make(); copy.importSnapshot(sim.exportSnapshot());
   assert.deepEqual(copy.state.candidates.map(c => c.eliminated), sim.state.candidates.map(c => c.eliminated));
 });
+
+test('Tirage des remplaçants à part : il varie sans changer le reste de la partie, et une reprise garde son équipe', () => {
+  const config = campaignConfig();
+  const lineup = sim => sim.state.candidates.filter(c => c.minor).map(c => c.faction_id).join();
+  const fixed = new GameSimulation(config, 2027), seen = new Set();
+  let other = null;
+  for (let s = 1; s <= 40; s++) {
+    const sim = new GameSimulation(config, 2027, 'candidate:melenchon', {}, { lineupSeed: s });
+    seen.add(lineup(sim));
+    if (!other && lineup(sim) !== lineup(fixed)) other = sim;
+  }
+  assert.ok(seen.size >= 4, 'plusieurs équipes possibles');
+  assert.equal(lineup(new GameSimulation(config, 2027, 'candidate:melenchon', {}, { lineupSeed: 2027 })), lineup(fixed), 'même graine, même équipe');
+  // Le reste (PNJ, billets) ne dépend pas du tirage.
+  assert.deepEqual(other.state.npcs.map(n => [n.id, n.x]), fixed.state.npcs.map(n => [n.id, n.x]));
+  assert.deepEqual(other.state.money_pickups.map(p => p.x), fixed.state.money_pickups.map(p => p.x));
+  // Reprise : une simulation neuve (autre tirage) reprend l'équipe de la sauvegarde.
+  const resumed = new GameSimulation(config, 2027);
+  resumed.importSnapshot(other.exportSnapshot());
+  assert.equal(lineup(resumed), lineup(other));
+});

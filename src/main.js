@@ -559,7 +559,14 @@ async function start() {
     paused = true; input.clear(); debug.toggle(false);
     stylesDisplay.profile = profile;
     const saved = resume ? loadSavedCampaign(config) : null;
-    simulation = new GameSimulation(config, config.prototype.seed, candidateId, profile, { campaignIntro: !saved });
+    // `?tutoriel` dans l'adresse : revoir les consignes et tous les objectifs, comme à la première partie.
+    const replay = new URLSearchParams(location.search).has('tutoriel');
+    const tutorial = (profile.campaign_intro_seen || 0) < introSettings.tutorial_games || replay;
+    // Nouvelle partie solo hors tutoriel : nouveau tirage des remplaçants (Attal, Riner ou Philippe ; Dupont-Aignan ou Durif).
+    // Le reste de la partie garde la graine fixe ; une reprise garde son équipe (elle est dans la sauvegarde) ;
+    // le multijoueur et le tutoriel gardent le tirage de la graine, identique pour tous.
+    const lineupSeed = !saved && !session && !tutorial ? (crypto.getRandomValues(new Uint32Array(1))[0] || 1) : undefined;
+    simulation = new GameSimulation(config, config.prototype.seed, candidateId, profile, { campaignIntro: !saved, lineupSeed });
     if (saved) {
       try { simulation.importSnapshot(saved.json); } catch (error) {
         // Partie enregistrée par une autre version du jeu : elle ne pourra jamais reprendre.
@@ -580,11 +587,8 @@ async function start() {
     if (saved) soloRun = saved.summary.run && accounts.ready ? { ...saved.summary.run } : null;
     else startSoloRun(candidateId);
     resetPresentation(); simulationSpeed = 1; noticeRemaining = 0;
-    // `?tutoriel` dans l'adresse : revoir les consignes et tous les objectifs, comme à la première partie.
     // Consignes « ← → » et « Frapper » : deux premières parties. Objectifs (et dossier du départ) : tant
     // que tous ne sont pas atteints avec ce candidat ; ceux des parties précédentes restent cochés.
-    const replay = new URLSearchParams(location.search).has('tutoriel');
-    const tutorial = (profile.campaign_intro_seen || 0) < introSettings.tutorial_games || replay;
     const faction = candidateId.split(':')[1], done = replay ? [] : profile.tutorial_objectives || [];
     const briefing = !tutorialProgress(faction, done).complete;
     // Reprise : pas de scène d'ouverture, le post-it des objectifs revient tel quel.
