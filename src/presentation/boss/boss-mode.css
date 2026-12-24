@@ -2,6 +2,7 @@
 body.boss-mode #debate-mode-layer { display: none; }
 #boss-layer { position: absolute; inset: 0; z-index: 3; container-type: size; pointer-events: none; }
 #boss-layer[hidden] { display: none; }
+#boss-layer.credits-only { z-index: 40; }
 #boss-layer.credits-only > :not(.boss-credits) { display: none; }
 
 .boss-bars { position: absolute; top: 1.4cqw; left: 50%; transform: translateX(-50%); width: min(46cqw, 620px); display: grid; gap: .35cqw; z-index: 2;
@@ -49,10 +50,10 @@ body.boss-mode #debate-mode-layer { display: none; }
 .boss-credits[hidden] { display: none; }
 .boss-credits-roll { position: absolute; left: 0; right: 0; top: 100%; text-align: center; color: #f2ead8; animation: boss-credits 6s linear forwards; }
 .boss-credits-roll h2 { margin: 0 0 3cqh; font: 900 clamp(40px, 12cqw, 160px)/1 Impact, 'Arial Black', sans-serif; letter-spacing: .1em; }
-.boss-credits-roll p { margin: 1.4cqh 0; font: 600 clamp(14px, 2.4cqw, 30px)/1.3 Georgia, serif; }
+.boss-credits-roll p { margin: 1.4cqh 0; font-weight: 700; font-size: clamp(14px, 2.4cqw, 30px); line-height: 1.3; }
 .boss-credits-roll .small { font-size: clamp(11px, 1.5cqw, 18px); color: #b9ad97; }
-.boss-credits.stopped .boss-credits-roll { animation-play-state: paused; filter: blur(1px) contrast(1.4); }
-.boss-credits-stop { position: absolute; left: 0; right: 0; bottom: 12cqh; margin: 0; text-align: center; opacity: 0; color: #ffe36e;
+.boss-credits.stopped .boss-credits-roll { animation-play-state: paused; filter: blur(2px); opacity: .25; transition: opacity .3s, filter .3s; }
+.boss-credits-stop { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; text-align: center; opacity: 0; color: #ffe36e;
   font: 900 clamp(22px, 5cqw, 64px)/1 Impact, 'Arial Black', sans-serif; transition: opacity .4s ease .3s; }
 .boss-credits.stopped .boss-credits-stop { opacity: 1; }
 @keyframes boss-credits { to { transform: translateY(-140%); } }
