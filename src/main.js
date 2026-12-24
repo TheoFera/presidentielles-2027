@@ -25,7 +25,7 @@ import { warmUpDebate, warmUpSimulation } from './simulation/warm-up.js';
 import { FixedClock, catchUpTicks } from './simulation/fixed-clock.js';
 import { AIController, LocalHumanController, collectCommands, prepareAICommands } from './simulation/controllers.js';
 import { withAIObservation } from './simulation/ai-observation.js';
-import { ALL_FACTIONS, zoneAt, ringDelta, wrap } from './simulation/world.js';
+import { ALL_FACTIONS, ALTERNATE_MINOR_FACTIONS, FACTIONS, MINOR_SLOT_FACTIONS, zoneAt, ringDelta, wrap } from './simulation/world.js';
 import { WorldRenderer } from './presentation/rendu/renderer.js';
 import { setHidden, setClass, setStyle, setAttribute } from './presentation/interface/dom-updates.js';
 import { ultimateGlow } from './presentation/interface/ultimate-pulse.js';
@@ -146,7 +146,10 @@ async function start() {
   // `?perf` : mesures de fluidité à l'écran (téléphones), chargées seulement sur demande.
   if (perfWanted()) import('./presentation/debogage/perf-overlay.js').then(module => module.installPerfOverlay(renderer)).catch(() => {});
   // Pendant l'avertissement, les images de la campagne se chargent déjà en arrière-plan.
-  warmUpBehindNotice(renderer.assets, worldAssetIds(renderer.assets.manifest, { buildings: [] }));
+  // Tous les candidats qui peuvent être tirés pour la campagne (le tirage des remplaçants change à chaque partie),
+  // mais pas Macron (Débat télé) ni Brigitte (boss) ; au lancement, keep() libère les remplaçants non tirés.
+  const campaignFactions = [...FACTIONS, ...MINOR_SLOT_FACTIONS, ...ALTERNATE_MINOR_FACTIONS];
+  warmUpBehindNotice(renderer.assets, worldAssetIds(renderer.assets.manifest, { buildings: [] }, campaignFactions));
   const damageFeedback = new DamageFeedbackDisplay(config);
   const campaignDisplay = new CampaignDisplay(config);
   const electoralDisplay = new ElectoralDisplay(config);
