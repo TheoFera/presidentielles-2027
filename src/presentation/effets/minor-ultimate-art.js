@@ -10,7 +10,7 @@ export const minorUltimateAssets = {
   'ultimate-minor-missile': { file: new URL('../../../assets/images/pouvoirs/glucksmann-missile-democratie-v1.png', import.meta.url).href },
   'ultimate-minor-barriere': { file: new URL('../../../assets/images/pouvoirs/retailleau-barriere-v1.png', import.meta.url).href },
   'ultimate-minor-lezard': { file: new URL('../../../assets/images/pouvoirs/durif-lezard-v1.png', import.meta.url).href },
-  'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v2.png', import.meta.url).href },
+  'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v3.png', import.meta.url).href },
   'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v3.png', import.meta.url).href },
   'ultimate-minor-riner-kimono': { file: new URL('../../../assets/images/pouvoirs/riner-kimono-v3.png', import.meta.url).href },
 };
@@ -40,12 +40,13 @@ export const minorUltimateAtlases = {
     frames: [[76,37,304,409,227.5,446],[476,38,339,408,653.5,446],[937,39,323,406,1098,445],[1375,39,364,407,1536.5,446],[54,456,338,410,222.5,866],[491,457,347,409,659,866],[938,456,333,411,1104,867],[1373,457,329,410,1537,867]],
     hands: [null,[500,174],[1215,240],[1692,220],null,[790,670],[1224,673],[1537,649]] },
   // Flûte de Durif : porter à la bouche, jouer en arrière, jouer penché, abaisser. Hauteur debout de sa planche.
-  flute: { sprite: 'ultimate-minor-durif-flute', standingHeight: 725, anatomicalScales: [1, 725/722, 1, 1],
-    frames: [[26,16,307,725,138.5,741],[354,19,330,722,505.5,741],[778,46,355,695,860,741],[1188,17,280,725,1301.5,742]] },
+  // Planche v3 : mêmes proportions que la base de Durif (la v2 avait la tête trop petite).
+  flute: { sprite: 'ultimate-minor-durif-flute', standingHeight: 738, anatomicalScales: [1, 738/730, 1, 1],
+    frames: [[12,15,350,738,145,753],[339,23,392,730,498.5,753],[751,46,399,707,836.5,753],[1156,15,324,738,1281,753]] },
   // Ippon de Riner : saisir, tirer en pivotant, projeter, finir accroupi. La garde en kimono sert d'étalon.
-  ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657,
-    frames: [[14,127,404,657,207.5,784],[418,146,392,641,602.5,787],[828,168,436,619,1031,787],[1264,307,510,481,1482,788]] },
-  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1373 * 1.04, frames: [[38,20,1025,1373,509,1393]] },
+  ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657 * .8, // même tête qu'en costume
+    frames: [[14,127,450,657,207.5,784],[432,146,378,641,602.5,787],[828,168,533,619,1031,787],[1295,307,479,481,1482,788]] },
+  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1373 * .94, frames: [[38,20,1025,1373,509,1393]] },
 };
 
 // Lézard de la flûte de Durif : repos, deux pas, surprise. Découpes mesurées, appui au centre du corps.
