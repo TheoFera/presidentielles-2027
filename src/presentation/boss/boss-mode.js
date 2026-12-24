@@ -345,14 +345,12 @@ export class BossModeDisplay {
   showResult(state) {
     this.resultShown = true; this.banner.hidden = true;
     const won = state.boss.outcome === 'WON';
-    // Deux maquettes à départager (?fin=b pour la seconde) : titre seul, ou titre + portrait de Macron.
-    const variant = new URLSearchParams(globalThis.location?.search || '').get('fin') === 'b' ? 'b' : 'a';
+    // Titre court et médaillon de Macron : en couleur s'il est débloqué, grisé et cadenassé sinon.
     const panel = document.createElement('div'); panel.className = 'boss-result-panel';
-    panel.dataset.won = String(won); panel.dataset.variant = variant;
-    const portrait = variant === 'b' ? `<div class="boss-result-portrait">${portraitContent('macron')}<span class="boss-result-lock" aria-hidden="true">${won ? '' : '🔒'}</span></div>` : '';
-    panel.innerHTML = `${portrait}<h2></h2>${won ? '<p class="boss-result-unlock">Macron débloqué</p>' : ''}<div class="boss-result-actions"><button class="debate-primary" data-boss-action="summary">Voir le bilan <span aria-hidden="true">➜</span></button></div>`;
-    panel.querySelector('h2').textContent = won ? 'Macron a fui !' : variant === 'b' ? 'Battu par Macron' : 'Macron vous a battu';
-    if (variant === 'b') hydrateSelectionPortraits(panel);
+    panel.dataset.won = String(won);
+    panel.innerHTML = `<div class="boss-result-portrait">${portraitContent('macron')}<span class="boss-result-lock" aria-hidden="true">${won ? '' : '🔒'}</span></div><h2></h2>${won ? '<p class="boss-result-unlock">Macron débloqué</p>' : ''}<div class="boss-result-actions"><button class="debate-primary" data-boss-action="summary">Voir le bilan <span aria-hidden="true">➜</span></button></div>`;
+    panel.querySelector('h2').textContent = won ? 'Macron a fui !' : 'Battu par Macron';
+    hydrateSelectionPortraits(panel);
     this.result.replaceChildren(panel); this.result.hidden = false;
     panel.querySelector('button').focus({ preventScroll: true });
   }
