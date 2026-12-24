@@ -1,5 +1,5 @@
 // Vidéo de contrôle d'un candidat : toutes ses animations à la suite (marche, garde, coups, saut, esquive, chutes, ultime).
-// Usage : node scripts/verifications/render-candidate-animations.mjs <durif|riner|philippe|macron>
+// Usage : node scripts/verifications/render-candidate-animations.mjs <durif|riner|edouard_philippe|philippe|macron>
 // Sortie : artifacts/animations-candidats/<faction>.mp4 (+ .gif). Chrome : CAMPAIGN_TEST_NODE_MODULES ; ffmpeg : CAMPAIGN_FFMPEG.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -11,13 +11,14 @@ import { campaignConfig } from '../validate-campaign.mjs';
 import { GameSimulation } from '../../src/simulation/game-simulation.js';
 import { combatState } from '../../src/simulation/combat-state.js';
 import { activateUltimate, beginCombatTick, updateCombat, requestAttack } from '../../src/simulation/combat.js';
+import { requestDash } from '../../src/simulation/mobile-combat.js';
 
 const faction = process.argv[2] || 'durif';
-const NAMES = { durif: 'Sylvain Durif', riner: 'Teddy Riner', philippe: 'David Lisnard', macron: 'Emmanuel Macron' };
+const NAMES = { durif: 'Sylvain Durif', riner: 'Teddy Riner', edouard_philippe: 'Édouard Philippe', philippe: 'David Lisnard', macron: 'Emmanuel Macron' };
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.CAMPAIGN_TEST_NODE_MODULES ? path.join(process.env.CAMPAIGN_TEST_NODE_MODULES, 'playwright') : 'playwright');
 const config = campaignConfig(), hz = config.balance.simulation_architecture.fixed_tick_hz;
-config.balance.minor_candidates.appearance_chance = { durif: 1, riner: 1 };
+config.balance.minor_candidates.appearance_chance = { durif: 1, riner: faction === 'edouard_philippe' ? 0 : 1, edouard_philippe: faction === 'edouard_philippe' ? 1 : 0 };
 const balance = config.balance.candidate_combat, fps = 15;
 const output = path.resolve('artifacts/animations-candidats'), images = path.join(output, `images-${faction}`);
 await rm(images, { recursive: true, force: true }); await mkdir(images, { recursive: true });
@@ -104,6 +105,11 @@ function ultimate(label, seconds, setup = () => {}, during = () => {}) {
   }
 }
 if (faction === 'riner') ultimate('Ultime : Ippon', 3.2, (sim, o, t) => { t.x = 101.2; }, (sim, o, t, age) => { if (Math.abs(age - 1.3) < .5 / hz) requestAttack(sim, o); });
+// Super Européiste : esquive à travers l'adversaire (elle frappe), retour, puis un coup.
+else if (faction === 'edouard_philippe') ultimate('Ultime : Super Européiste', 4.6, () => {}, (sim, o, t, age) => {
+  const at = moment => Math.abs(age - moment) < .5 / hz;
+  if (at(1.2)) requestDash(sim, o, 1); if (at(2.3)) requestDash(sim, o, -1); if (at(3.3)) requestAttack(sim, o);
+});
 else if (faction === 'durif') ultimate('Ultime : Flûte cosmique (lézard 4 s)', 6, () => {}, (sim, o, t, age) => {
   // Le lézard rampe vers la droite puis revient : on voit sa marche.
   const lizard = t.combat?.lizard;

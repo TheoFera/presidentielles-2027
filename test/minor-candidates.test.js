@@ -14,7 +14,12 @@ import { minorTerritory, minorSympathisantCount, minorLineup } from '../src/simu
 import { MINOR_FACTIONS, zoneAt } from '../src/simulation/world.js';
 import { electionModel } from '../src/presentation/menus/election-results.js';
 
-const make = (seed = 42) => { const config = campaignConfig(); config.balance.campaign_events.event_enabled = false; return new GameSimulation(config, seed); };
+// Attal reste à sa place (ses remplaçants Riner et Édouard Philippe ne sont pas tirés) : les tests suivent Attal.
+const make = (seed = 42) => {
+  const config = campaignConfig(); config.balance.campaign_events.event_enabled = false;
+  Object.assign(config.balance.minor_candidates.appearance_chance, { riner: 0, edouard_philippe: 0 });
+  return new GameSimulation(config, seed);
+};
 const minor = (sim, faction) => sim.state.candidates.find(c => c.faction_id === faction);
 const knockOut = (sim, target) => {
   const attacker = sim.state.candidates.find(c => c.faction_id === 'le_pen'); attacker.x = target.x;

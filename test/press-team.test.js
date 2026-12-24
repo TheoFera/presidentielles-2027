@@ -38,7 +38,7 @@ test('Filmage : marche et saut à 50 %, coups à 50 %, sans masquer par invisibi
   assert.equal(filmed(f.sim.state,f.sim.config,f.c),true);
   f.c.ultimate_effect={kind:'EUROPE',expires_tick:10000};
   assert.equal(filmed(f.sim.state,f.sim.config,f.c),true,'aucune immunité Europe pour un autre candidat');
-  f.c.faction_id='philippe';
+  f.c.faction_id='edouard_philippe'; // Super Européiste : les caméras ne le suivent pas.
   assert.equal(filmed(f.sim.state,f.sim.config,f.c),false);
 });
 

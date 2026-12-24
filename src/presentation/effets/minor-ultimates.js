@@ -134,7 +134,8 @@ export function drawMinorUltimateEffects(renderer, state) {
       }
     }
     if (p.kind === 'FLUTE') { drawFluteNotes(renderer, p, state, x, ground, age); continue; }
-    if (p.kind === 'IPPON') { drawKimonoPuff(renderer, state, p, age, ground); continue; }
+    // Riner enfile son kimono, Édouard Philippe son costume de super-héros, dans le même nuage.
+    if (p.kind === 'IPPON' || p.kind === 'EUROPE' && state.candidates.find(c => c.id === p.owner_id)?.minor) { drawKimonoPuff(renderer, state, p, age, ground); continue; }
     if (p.kind === 'SAUSAGE') {
       if (!p.launched || p.caught_tick != null) continue;
       const owner = state.candidates.find(c => c.id === p.owner_id);

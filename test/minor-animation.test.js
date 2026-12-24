@@ -139,7 +139,7 @@ test('Pas de garde, esquive, réception, persuasion et relevé partagent les pri
     actor.dash_active = true; actor.dash_direction = -1; actor.dash_until_tick = state.tick+Math.ceil(config.balance.dash.duration_seconds*config.balance.simulation_architecture.fixed_tick_hz);
     assert.equal(pose().sheet,'movement'); assert.equal(pose().frame,8); assert.equal(pose().direction,-1);
     actor.dash_active = false; actor.is_ko = true; actor.ko_started_tick = state.tick;
-    const chutes = ['attal', 'durif', 'riner', 'macron', 'brigitte'].includes(faction);
+    const chutes = ['attal', 'durif', 'riner', 'edouard_philippe', 'macron', 'brigitte'].includes(faction);
     assert.equal(pose().frame,chutes?1:8); actor.ko_started_tick -= 60; assert.equal(pose().frame,chutes?4:11);
     actor.is_ko = false; actor.combat.knockdown_tick = state.tick;
     assert.equal(pose().frame,chutes?1:8);

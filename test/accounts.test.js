@@ -132,7 +132,7 @@ test('Catalogue : suit les styles et les candidats mineurs du jeu', () => {
   assert.deepEqual(MINOR_UNLOCKS, MINOR_FACTIONS);
   assert.deepEqual(DEFAULT_UNLOCKED, Object.values(DEFAULT_UNLOCKS).flat());
   assert.deepEqual(DEFAULT_UNLOCKED, ['melenchon_universaliste', 'le_pen_souverainiste', 'philippe_gestionnaire']);
-  assert.equal(UNLOCKABLE_IDS.length, 15);
+  assert.equal(UNLOCKABLE_IDS.length, 16);
   assert.equal(NEWSLETTER_CONSENT_VERSION, ACCOUNT_NEWSLETTER_VERSION, 'Le texte de la case et sa version doivent changer ensemble.');
 });
 

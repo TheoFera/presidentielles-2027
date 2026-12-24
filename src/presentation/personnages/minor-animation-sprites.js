@@ -14,12 +14,14 @@ export const MINOR_ANIMATION_FILES = {
   macron: { combat: 'assets/images/candidats/macron/macron-combat-v2.png', movement: 'assets/images/candidats/macron/macron-movement-v2.png', actions: 'assets/images/candidats/macron/macron-actions-v2.png' },
   brigitte: { combat: 'assets/images/candidats/brigitte/brigitte-combat-v1.png', movement: 'assets/images/candidats/brigitte/brigitte-movement-v1.png', actions: 'assets/images/candidats/brigitte/brigitte-actions-v1.png' },
   riner: { combat: 'assets/images/candidats/riner/riner-combat-v3.png', movement: 'assets/images/candidats/riner/riner-movement-v3.png', actions: 'assets/images/candidats/riner/riner-actions-v3.png' },
+  edouard_philippe: { combat: 'assets/images/candidats/edouard-philippe/edouard-philippe-combat-v1.png', movement: 'assets/images/candidats/edouard-philippe/edouard-philippe-movement-v1.png', actions: 'assets/images/candidats/edouard-philippe/edouard-philippe-actions-v1.png' },
 };
 // Chutes jusqu'au K.-O. : cinq figures sur une rangée, la première debout sert d'étalon.
 export const MINOR_KNOCKOUT_FILES = {
   attal: 'assets/images/candidats/attal/attal-chutes-v7.png',
   durif: 'assets/images/candidats/durif/durif-chutes-v2.png',
   riner: 'assets/images/candidats/riner/riner-chutes-v3.png',
+  edouard_philippe: 'assets/images/candidats/edouard-philippe/edouard-philippe-chutes-v1.png',
   macron: 'assets/images/candidats/macron/macron-chutes-v2.png',
   brigitte: 'assets/images/candidats/brigitte/brigitte-chutes-v1.png',
 };
@@ -30,7 +32,7 @@ const standingFrames = { combat: [0,1,2,3,4,5,6,7,9,10,11], movement: [0,1,2,3,4
 const groundCorrections = { arthaud: { 10: 1.2, 11: 1.25 }, retailleau: { 10: 1.3, 11: 1.18 } };
 // Planche entière dessinée plus petite que la garde (tête mesurée image par image dans la vidéo de contrôle,
 // scripts/verifications/render-candidate-animations.mjs) : attente, persuasion, étourdi et réceptions.
-export const MINOR_SHEET_CORRECTIONS = { durif: { actions: 1.1 }, riner: { actions: 1.14 } };
+export const MINOR_SHEET_CORRECTIONS = { durif: { actions: 1.1 }, riner: { actions: 1.14 }, edouard_philippe: { combat: .92, movement: .92 } };
 const sheetCorrections = MINOR_SHEET_CORRECTIONS;
 const minorAtlas = (faction, sheet, atlas) => faction === 'dupont_aignan' ? DUPONT_AIGNAN_ATLASES[sheet] : ({
   ...atlas, frameScales: undefined, widthScale: 1, uniformCharacter: true,
@@ -48,7 +50,7 @@ for (const [faction, atlases] of Object.entries(minorLocomotionAtlases)) Object.
 
 // Une référence dessinée en plein pas ne doit pas rester figée à l'arrêt.
 // Ces poses neutres ont les deux pieds posés ; le déplacement ordinaire conserve le même dessin.
-export const minorStandingAtlases = Object.fromEntries(['attal', 'dupont_aignan', 'glucksmann', 'durif', 'riner', 'macron', 'brigitte'].filter(faction => minorExtraAtlases[faction]).map(faction => {
+export const minorStandingAtlases = Object.fromEntries(['attal', 'dupont_aignan', 'glucksmann', 'durif', 'riner', 'edouard_philippe', 'macron', 'brigitte'].filter(faction => minorExtraAtlases[faction]).map(faction => {
   const actions = minorExtraAtlases[faction].actions;
   return [faction, { sprite: actions.sprite, frames: [actions.frames[6]], isolated: true, uniformCharacter: true,
     ...(actions.standingHeight ? { standingHeight: actions.standingHeight,
@@ -61,6 +63,7 @@ export const minorCorrectionAssets = {
   'character-minor-attal-knockout': { file: new URL('../../../assets/images/candidats/attal/attal-chutes-v7.png', import.meta.url).href },
   'character-minor-durif-knockout': { file: new URL('../../../assets/images/candidats/durif/durif-chutes-v2.png', import.meta.url).href },
   'character-minor-riner-knockout': { file: new URL('../../../assets/images/candidats/riner/riner-chutes-v3.png', import.meta.url).href },
+  'character-minor-edouard_philippe-knockout': { file: new URL('../../../assets/images/candidats/edouard-philippe/edouard-philippe-chutes-v1.png', import.meta.url).href },
   'character-minor-macron-knockout': { file: new URL('../../../assets/images/candidats/macron/macron-chutes-v2.png', import.meta.url).href },
   'character-minor-brigitte-knockout': { file: new URL('../../../assets/images/candidats/brigitte/brigitte-chutes-v1.png', import.meta.url).href },
 };
@@ -69,6 +72,6 @@ minorExtraAtlases.dupont_aignan.persuasion = DUPONT_AIGNAN_ATLASES.persuasion;
 // La première figure debout fournit l'étalon anatomique de ces quatre chutes.
 minorExtraAtlases.attal.knockout = { sprite: 'character-minor-attal-knockout', isolated: true, uniformCharacter: true,
   frames: [[64,126,187,508,133,634],[330,188,407,428,533,616],[769,274,419,340,978,614],[1207,324,474,270,1443.5,594],[1709,342,444,249,1930.5,591]] };
-// Durif, Riner et Macron reprennent les mêmes chutes, mesurées par measure-new-minor.mjs.
-for (const faction of ['durif', 'riner', 'macron', 'brigitte']) if (MINOR_ANIMATION_DATA[faction]?.knockout && minorExtraAtlases[faction])
+// Durif, Riner, Édouard Philippe et Macron reprennent les mêmes chutes, mesurées par measure-new-minor.mjs.
+for (const faction of ['durif', 'riner', 'edouard_philippe', 'macron', 'brigitte']) if (MINOR_ANIMATION_DATA[faction]?.knockout && minorExtraAtlases[faction])
   minorExtraAtlases[faction].knockout = { sprite: `character-minor-${faction}-knockout`, isolated: true, uniformCharacter: true, frames: MINOR_ANIMATION_DATA[faction].knockout.frames };

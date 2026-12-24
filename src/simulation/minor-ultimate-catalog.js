@@ -8,10 +8,12 @@ export const MINOR_ULTIMATES = {
   attal: { kind: 'SATCHEL', name: 'Changement de programme', summary: 'Lance un cartable. Appuie à nouveau sur Ultime pour le faire éclater.' },
   durif: { kind: 'FLUTE', name: 'Flûte cosmique', summary: 'Une mélodie qui change les adversaires en lézards : ils ne peuvent plus frapper.' },
   riner: { kind: 'IPPON', name: 'Ippon', summary: 'Revêt son kimono : sa prochaine prise réussie met K.-O. d’un coup.' },
+  edouard_philippe: { kind: 'EUROPE', name: 'Super Européiste', summary: 'Devient un super-héros européen : ses esquives frappent les adversaires qu’il traverse.' },
   macron: { kind: 'EN_MEME_TEMPS', name: 'En même temps', summary: 'Un second Macron surgit de l’autre côté de l’adversaire et frappe en même temps que lui.' },
 };
 
-export const MINOR_ULTIMATE_KINDS = Object.values(MINOR_ULTIMATES).map(p => p.kind);
+// Le Super Européiste d'Édouard Philippe reprend le pouvoir EUROPE des styles (style-ultimates.js) : ce n'est pas un pouvoir propre.
+export const MINOR_ULTIMATE_KINDS = Object.values(MINOR_ULTIMATES).map(p => p.kind).filter(kind => kind !== 'EUROPE');
 export const ULTIMATE_KINDS = ['HOLOGRAMS', 'WAVE', 'WALL', 'SURGE', 'FIRE', 'ZEMMOUR', 'BARDELLA', 'SCARF', 'EUROPE', 'KARCHER', ...MINOR_ULTIMATE_KINDS];
 export const TEMPORARY_ULTIMATES = ['FIRE', 'SCARF', 'EUROPE', 'KARCHER', 'INVISIBLE', 'TOOLS', 'IPPON'];
 

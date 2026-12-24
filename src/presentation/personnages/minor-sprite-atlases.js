@@ -393,5 +393,18 @@ export const MINOR_ATLASES = {
         1284
       ]
     ]
+  },
+  "edouard_philippe": {
+    "referenceHeight": 1343,
+    "frames": [
+      [
+        163,
+        36,
+        780,
+        1343,
+        710.5,
+        1379
+      ]
+    ]
   }
 };
