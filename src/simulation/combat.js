@@ -13,7 +13,7 @@ import { truceFilter } from './ai-balance.js';
 import { FACTIONS } from './world.js';
 import { isHumanCandidate } from './human-candidates.js';
 import { pendingSatchel, invisibleToEnemies } from './minor-ultimate-catalog.js';
-import { startMinorUltimate, updateMinorUltimates, detonateSatchel, barrierBlockedPosition, revealCandidate, toolsAttack, applyToolHit } from './minor-ultimates.js';
+import { startMinorUltimate, updateMinorUltimates, detonateSatchel, barrierBlockedPosition, revealCandidate, toolsAttack, applyToolHit, ipponAttack, applyIpponHit } from './minor-ultimates.js';
 
 export function requestAttack(sim, actor, direction = null) {
   if (!actor || actor.eliminated || actor.role !== 'CANDIDAT' || !actor.campaign_active || actor.is_ko) return;
@@ -130,7 +130,7 @@ export function separateCandidates(sim) {
 function makeAttack(sim, actor, kind, spec) {
   if (['CANDIDATE', 'CHARGED', 'DIVE'].includes(kind)) {
     revealCandidate(sim, actor);
-    spec = toolsAttack(sim, actor, spec);
+    spec = ipponAttack(sim, actor, toolsAttack(sim, actor, spec), kind);
   }
   const b = sim.config.balance.candidate_combat;
   const attack = { id: `attack:${sim.state.next_attack_id++}`, owner_id: actor.id, faction_id: actor.faction_id,
@@ -178,7 +178,7 @@ function comboCancel(sim, actor) {
 function startCandidateAttack(sim, actor) {
   const c = actor.combat; const b = sim.config.balance;
   const cancel = comboCancel(sim, actor);
-  if (actor.campaign_debate_id || actor.crisis_meeting_id || actor.eliminated || c.buffer_until_tick < sim.state.tick || interrupted(actor) && !cancel || !actor.campaign_active || actor.is_ko) return;
+  if (actor.campaign_debate_id || actor.crisis_meeting_id || actor.eliminated || c.lizard || c.buffer_until_tick < sim.state.tick || interrupted(actor) && !cancel || !actor.campaign_active || actor.is_ko) return;
   // Pas de plongeon au ras du sol : l’appui reste en mémoire jusqu’à la hauteur minimale.
   if (diving(actor) || airborne(actor) && c.height < b.candidate_combat.dive_min_height) return;
   c.buffer_until_tick = -1;
@@ -211,6 +211,7 @@ export function ultimateBlockedReason(sim, actor) {
   if (!activeCampaignStyle(sim.config, actor)) return 'Choisis d’abord un style à ton QG.';
   const satchel = pendingSatchel(sim.state, actor);
   if (satchel) return actor.combat.stun_ticks > 0 ? 'Personnage étourdi : attends de reprendre le contrôle.' : satchel.launched ? null : 'Lancer du cartable en cours.';
+  if (actor.combat.lizard) return 'Transformé en lézard : attends de retrouver forme humaine.';
   if (actor.bardella_guardian_armed) return 'Bardellisation déjà armée : elle se déclenchera au prochain KO.';
   if (activeCampaignStyle(sim.config, actor).ultimate.kind === 'BARDELLA' && actor.bardellisation_used) return 'Bardellisation déjà utilisée pour cette vie.';
   if (actor.ultimate_effect) return 'Un effet d’ultime est encore actif.';
@@ -386,6 +387,7 @@ function updateAttacks(sim, work) {
             attack.hit_ids.push(target.id);
             if (attack.kind === 'MICROPHONE') attack.micro_hold_until_tick = sim.state.tick + target.combat.stun_ticks;
             applyToolHit(sim, actor, target, attack);
+            applyIpponHit(sim, actor, attack);
             if (['CANDIDATE', 'CHARGED', 'DIVE'].includes(attack.kind) && !attack.charged) { successfulNormalHit(sim, actor, target, attack); attack.charged = true; }
           }
         }

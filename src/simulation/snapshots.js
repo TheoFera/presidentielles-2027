@@ -13,6 +13,7 @@ import { validateMatchSnapshot } from './match-snapshots.js';
 import { populationByOrigin } from './territory.js';
 import { spawnIntervalBoundsTicks } from './spawns.js';
 import { CLOSURE_HOLD_SECONDS } from './closure-squads.js';
+import { minorSlotEntry } from './minor-candidates.js';
 
 /** Validate the entire snapshot before committing anything to the running simulation. */
 export function validateSnapshot(next, simulation, nested = false) {
@@ -25,7 +26,7 @@ export function validateSnapshot(next, simulation, nested = false) {
   if (!integer(next.tick) || !integer(next.seed, 1) || !integer(next.rng_state, 1) || next.rng_state > 0xffffffff) fail('horloge ou graine invalide');
   for (const field of ['next_npc_id', 'next_event_id', 'next_order_id', 'next_transaction_id', 'next_money_pickup_id', 'next_attack_id', 'next_projectile_id', 'next_power_id', 'next_temporary_id', 'next_hit_id', 'next_raid_id']) if (!integer(next[field], 1)) fail('compteur invalide');
   for (const field of ['candidates', 'npcs', 'events', 'buildings', 'building_slots', 'transactions', 'money_pickups', 'electorate', 'spawn_timers', 'attacks', 'projectiles', 'powers', 'temporary_units', 'hit_results']) if (!Array.isArray(next[field])) fail(`collection absente : ${field}`);
-  if (next.candidates.length !== (config.balance.minor_candidates.enabled === false ? FACTIONS : ALL_FACTIONS).length || !Object.values(GamePhase).includes(next.phase) || typeof next.ai_enabled !== 'boolean') fail('phase ou contrôleurs invalides');
+  if (next.candidates.length !== FACTIONS.length + (config.balance.minor_candidates.enabled === false ? 0 : config.layout.minor_candidates.length) || !Object.values(GamePhase).includes(next.phase) || typeof next.ai_enabled !== 'boolean') fail('phase ou contrôleurs invalides');
   // Les anciennes sauvegardes sans ces champs reprennent au niveau normal.
   if (next.ai_difficulty !== undefined && !validAIDifficulty(next.ai_difficulty)) fail('difficulté de l’IA invalide');
   if (!integer(next.days_remaining, config.prototype.time.minimum_days_remaining_for_milestone) || next.days_remaining > config.balance.time.starting_days_before_first_round) fail('jour invalide');
@@ -53,7 +54,7 @@ export function validateSnapshot(next, simulation, nested = false) {
     if (mind != null && (!MIND_STANCES.includes(mind.stance) || mind.opponent_id !== null && !candidateIds.has(mind.opponent_id)
       || !integer(mind.since_tick) || !integer(mind.review_tick) || !integer(mind.hits))) fail('réflexion de l’IA invalide');
     if (!candidateIds.has(candidate.id) || candidate.id !== `candidate:${candidate.faction_id}` || candidate.role !== 'CANDIDAT') fail('candidat inconnu');
-    if (!!candidate.minor !== isMinorFaction(candidate.faction_id) || candidate.minor && candidate.minor_subzone_id !== config.layout.minor_candidates.find(m => m.faction_id === candidate.faction_id).subzone_id) fail('candidat sans style invalide');
+    if (!!candidate.minor !== isMinorFaction(candidate.faction_id) || candidate.minor && candidate.minor_subzone_id !== minorSlotEntry(config, candidate.faction_id)?.subzone_id) fail('candidat sans style invalide');
     if (!validPosition(candidate.x) || ![-1, 0, 1].includes(candidate.axis) || ![-1, 1].includes(candidate.facing) || typeof candidate.moving !== 'boolean'
       || typeof candidate.campaign_active !== 'boolean' || typeof candidate.interaction_active !== 'boolean') fail('candidat invalide');
     if (candidate.podium_site_id !== null && !next.buildings.some(b => b.id === candidate.podium_site_id && b.type === 'meeting')) fail('promontoire inconnu');

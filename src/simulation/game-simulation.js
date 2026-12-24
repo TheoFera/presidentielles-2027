@@ -1,4 +1,4 @@
-import { claimMinorHeadquarters, minorCanRecruit } from './minor-candidates.js';
+import { claimMinorHeadquarters, minorCanRecruit, minorLineup } from './minor-candidates.js';
 import { updatePressTeam } from './press-team.js';
 import { pressMoveFactor } from './press-rules.js';
 import { campaignIntroCommand, createCampaignIntro, stepCampaignIntro } from './campaign-intro.js';
@@ -100,7 +100,7 @@ export class GameSimulation {
       this.state.candidates.push(candidateRecord(faction, start.start + start.width * config.prototype.world.candidate_start_ratio));
     }
     // Les candidats mineurs démarrent devant leur QG, qui leur appartient d'emblée.
-    for (const entry of config.balance.minor_candidates.enabled === false ? [] : config.layout.minor_candidates) {
+    for (const entry of config.balance.minor_candidates.enabled === false ? [] : minorLineup(config, initialSeed)) {
       const site = this.state.buildings.find(b => b.id === entry.site_id);
       const minor = { ...candidateRecord(entry.faction_id, site.x), minor: true, minor_subzone_id: entry.subzone_id };
       this.state.candidates.push(minor);

@@ -10,6 +10,14 @@ export const MINOR_ANIMATION_FILES = {
   dupont_aignan: { combat: 'assets/images/candidats/dupont-aignan/dupont-aignan-combat-raccords-v2.png', movement: 'assets/images/candidats/dupont-aignan/dupont-aignan-movement-raccords-v2.png', actions: 'assets/images/candidats/dupont-aignan/dupont-aignan-actions-raccords-v2.png' },
   retailleau: { combat: 'assets/images/candidats/retailleau/retailleau-combat-v3.png', movement: 'assets/images/candidats/retailleau/retailleau-movement-v3.png', actions: 'assets/images/candidats/retailleau/retailleau-actions-v3.png' },
   attal: { combat: 'assets/images/candidats/attal/attal-combat-v6.png', movement: 'assets/images/candidats/attal/attal-movement-v6.png', actions: 'assets/images/candidats/attal/attal-actions-v6.png' },
+  durif: { combat: 'assets/images/candidats/durif/durif-combat-v2.png', movement: 'assets/images/candidats/durif/durif-movement-v2.png', actions: 'assets/images/candidats/durif/durif-actions-v2.png' },
+  riner: { combat: 'assets/images/candidats/riner/riner-combat-v2.png', movement: 'assets/images/candidats/riner/riner-movement-v2.png', actions: 'assets/images/candidats/riner/riner-actions-v2.png' },
+};
+// Chutes jusqu'au K.-O. : cinq figures sur une rangée, la première debout sert d'étalon.
+export const MINOR_KNOCKOUT_FILES = {
+  attal: 'assets/images/candidats/attal/attal-chutes-v7.png',
+  durif: 'assets/images/candidats/durif/durif-chutes-v2.png',
+  riner: 'assets/images/candidats/riner/riner-chutes-v2.png',
 };
 
 // Seules les poses debout se calent par la hauteur tête–chaussure au sol.
@@ -32,7 +40,7 @@ for (const [faction, atlases] of Object.entries(minorLocomotionAtlases)) Object.
 
 // Une référence dessinée en plein pas ne doit pas rester figée à l'arrêt.
 // Ces poses neutres ont les deux pieds posés ; le déplacement ordinaire conserve le même dessin.
-export const minorStandingAtlases = Object.fromEntries(['attal', 'dupont_aignan', 'glucksmann'].map(faction => {
+export const minorStandingAtlases = Object.fromEntries(['attal', 'dupont_aignan', 'glucksmann', 'durif', 'riner'].filter(faction => minorExtraAtlases[faction]).map(faction => {
   const actions = minorExtraAtlases[faction].actions;
   return [faction, { sprite: actions.sprite, frames: [actions.frames[6]], isolated: true, uniformCharacter: true,
     ...(actions.standingHeight ? { standingHeight: actions.standingHeight,
@@ -42,9 +50,14 @@ export const minorStandingAtlases = Object.fromEntries(['attal', 'dupont_aignan'
 export const minorCorrectionAssets = {
   'character-minor-dupont_aignan-persuasion': { file: new URL('../../../assets/images/candidats/dupont-aignan/dupont-aignan-persuasion-raccords-v3.png', import.meta.url).href },
   'character-minor-attal-knockout': { file: new URL('../../../assets/images/candidats/attal/attal-chutes-v7.png', import.meta.url).href },
+  'character-minor-durif-knockout': { file: new URL('../../../assets/images/candidats/durif/durif-chutes-v2.png', import.meta.url).href },
+  'character-minor-riner-knockout': { file: new URL('../../../assets/images/candidats/riner/riner-chutes-v2.png', import.meta.url).href },
 };
 // Proposition 3 validée : explication avec les deux mains, appuis mesurés dans le PNG.
 minorExtraAtlases.dupont_aignan.persuasion = DUPONT_AIGNAN_ATLASES.persuasion;
 // La première figure debout fournit l'étalon anatomique de ces quatre chutes.
 minorExtraAtlases.attal.knockout = { sprite: 'character-minor-attal-knockout', isolated: true, uniformCharacter: true,
   frames: [[64,126,187,508,133,634],[330,188,407,428,533,616],[769,274,419,340,978,614],[1207,324,474,270,1443.5,594],[1709,342,444,249,1930.5,591]] };
+// Durif et Riner reprennent les mêmes chutes, mesurées par measure-new-minor.mjs.
+for (const faction of ['durif', 'riner']) if (MINOR_ANIMATION_DATA[faction]?.knockout && minorExtraAtlases[faction])
+  minorExtraAtlases[faction].knockout = { sprite: `character-minor-${faction}-knockout`, isolated: true, uniformCharacter: true, frames: MINOR_ANIMATION_DATA[faction].knockout.frames };

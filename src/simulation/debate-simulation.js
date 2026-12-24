@@ -5,6 +5,7 @@ import { random } from './world.js';
 import { movementBlocked, canTurnDuringLightStun, combatState, interrupted } from './combat-state.js';
 import { beginCombatTick, activateUltimate, requestAttack, separateCandidates, updateCombat, wallBlockedPosition } from './combat.js';
 import { combatPosition } from './combat-geometry.js';
+import { candidateTravelSpeed } from './vehicles.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -54,7 +55,7 @@ export class DebateSimulation {
     for (const c of this.state.candidates) {
       if (!c.is_ko && !c.eliminated && canTurnDuringLightStun(c, this.state.tick) && c.axis) c.facing = c.axis;
       if (movementBlocked(c)) continue;
-      c.x = wallBlockedPosition(this, c, combatPosition(this.state, c.x + c.axis * this.config.prototype.movement.candidate_speed_units_per_second / this.hz));
+      c.x = wallBlockedPosition(this, c, combatPosition(this.state, c.x + c.axis * candidateTravelSpeed(this.config, c) / this.hz));
       c.moving = c.axis !== 0; if (c.axis) c.facing = c.axis;
     }
     separateCandidates(this);

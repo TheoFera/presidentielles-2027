@@ -20,6 +20,8 @@ export const MINOR_LOOKS = {
   dupont_aignan: { name: 'Dupont-Aignan', fullName: 'Nicolas Dupont-Aignan', suit: '#2c2c33', shirt: '#eef0f2', accent: '#6a4c93', hair: '#79736b', hairStyle: 'side', build: 1, tall: 1.06, tie: true, glasses: false },
   retailleau: { name: 'Retailleau', fullName: 'Bruno Retailleau', suit: '#1f2a3a', shirt: '#f0f2f4', accent: '#2d8fcf', hair: '#696763', hairStyle: 'receding', build: 0.95, tall: 1, tie: true, glasses: true },
   attal: { name: 'Attal', fullName: 'Gabriel Attal', suit: '#1d2f5a', shirt: '#f5f5f2', accent: '#ee9322', hair: '#2a211d', hairStyle: 'short', build: 0.9, tall: 0.98, tie: false, young: true },
+  durif: { name: 'Durif', fullName: 'Sylvain Durif', suit: '#f3efe4', shirt: '#f7f4ea', accent: '#c9b26b', hair: '#f2f0ea', hairStyle: 'mop', build: 0.9, tall: 1, tie: false, trousers: '#ece6d6' },
+  riner: { name: 'Riner', fullName: 'Teddy Riner', suit: '#2b2e35', shirt: '#f4f4f2', accent: '#2f6fd1', hair: '#1b1512', hairStyle: 'short', build: 1.35, tall: 1.15, tie: true, skin: '#7a4a30' },
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -60,7 +62,7 @@ export function minorPose(animation, time, progress = 0) {
 }
 
 function drawHead(ctx, look, cx, cy, r, pose) {
-  outlined(ctx, () => ctx.ellipse(cx, cy, r * (look.woman ? 0.86 : 0.9), r, 0, 0, Math.PI * 2), SKIN, 2.2);
+  outlined(ctx, () => ctx.ellipse(cx, cy, r * (look.woman ? 0.86 : 0.9), r, 0, 0, Math.PI * 2), look.skin || SKIN, 2.2);
   // Cheveux selon le personnage.
   ctx.fillStyle = look.hair; ctx.strokeStyle = INK; ctx.lineWidth = 2;
   ctx.beginPath();
@@ -98,7 +100,7 @@ export function drawMinorFigure(ctx, faction, h, animation, time, progress = 0, 
   // Torse penché : veste, chemise, cravate ou foulard.
   ctx.save(); ctx.translate(hip.x, hip.y); ctx.rotate(pose.lean);
   const shoulderY = -30, shoulderW = 15 * w;
-  limb(ctx, -shoulderW * 0.55, shoulderY + 2, pose.armB[0], pose.armB[1], 14, 13, 8 * w, look.suit, { dx: 0, rx: 4.2, ry: 4.2, color: SKIN });
+  limb(ctx, -shoulderW * 0.55, shoulderY + 2, pose.armB[0], pose.armB[1], 14, 13, 8 * w, look.suit, { dx: 0, rx: 4.2, ry: 4.2, color: look.skin || SKIN });
   outlined(ctx, () => { ctx.moveTo(-shoulderW, shoulderY); ctx.lineTo(shoulderW, shoulderY); ctx.lineTo(shoulderW * 0.82, 2); ctx.lineTo(-shoulderW * 0.82, 2); ctx.closePath(); }, look.suit, 2.2);
   outlined(ctx, () => { ctx.moveTo(-4, shoulderY); ctx.lineTo(4, shoulderY); ctx.lineTo(0, shoulderY + 13); ctx.closePath(); }, look.shirt, 1.4);
   if (look.tie) outlined(ctx, () => { ctx.moveTo(-1.8, shoulderY + 2); ctx.lineTo(1.8, shoulderY + 2); ctx.lineTo(2.6, shoulderY + 16); ctx.lineTo(0, shoulderY + 19); ctx.lineTo(-2.6, shoulderY + 16); ctx.closePath(); }, look.accent, 1.2);
@@ -109,7 +111,7 @@ export function drawMinorFigure(ctx, faction, h, animation, time, progress = 0, 
   // Jambe et bras de devant.
   limb(ctx, hip.x + 5, hip.y, pose.legF, -Math.max(0, pose.legF) * 0.6, 21, 20, 11 * w, trousers, { dx: 4, rx: 7, ry: 3.5, color: '#1b1817' });
   const sx = hip.x + Math.sin(pose.lean) * 30 + shoulderW * 0.55 * Math.cos(pose.lean), sy = hip.y - Math.cos(pose.lean) * 28;
-  limb(ctx, sx, sy, pose.armF[0], pose.armF[1], 14, 13, 8 * w, look.suit, { dx: 0, rx: 4.6, ry: 4.6, color: SKIN });
+  limb(ctx, sx, sy, pose.armF[0], pose.armF[1], 14, 13, 8 * w, look.suit, { dx: 0, rx: 4.6, ry: 4.6, color: look.skin || SKIN });
   ctx.restore();
 }
 

@@ -51,7 +51,7 @@ export function electionModel(state) {
   const local = state.local_candidate_id.split(':')[1];
   const earlier = !first && !direct && state.first_round_result;
   // Premier tour : les pourcentages portent sur toutes les voix exprimées, autres candidats compris.
-  const minors = first || direct ? MINOR_FACTIONS.filter(f => Number.isFinite(result.scores[f])) : [];
+  const minors = first || direct ? MINOR_FACTIONS.filter(f => Number.isFinite(result.scores[f]) && (state.candidates || []).some(c => c.faction_id === f)) : [];
   const scores = expressedScores(result.scores, [...ranking, ...minors]);
   return { first, direct, ranking, scores, neutral: result.scores.neutral,
     minors: minors.map(f => ({ f, name: MINOR_LOOKS[f].fullName, value: scores?.[f] ?? null })).sort((a, b) => (b.value ?? 0) - (a.value ?? 0) || a.f.localeCompare(b.f)),

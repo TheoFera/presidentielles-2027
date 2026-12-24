@@ -343,7 +343,9 @@
     "delivery": { "call_seconds": 0.5, "entry_seconds": 0.25, "warning_seconds": 0.15, "interval_seconds": 0.06, "exit_seconds": 0.6, "spacing": 2.4, "radius": 1.5, "damage": 18, "knockback": 4 },
     "tools": { "duration_seconds": 6, "range": 2.3, "sickle_damage": 10, "hammer_damage": 14, "pull": 4, "flatten_seconds": 0.8 },
     "barrier": { "duration_seconds": 3.5, "fall_seconds": 0.65, "height": 1.15, "half_width": 0.3, "max_distance": 3, "fall_range": 3.2, "damage": 30, "knockback": 9 },
-    "satchel": { "launch_seconds": 0.3, "speed": 9, "range": 6, "radius": 2.6, "damage": 25, "knockback": 7, "lifetime_seconds": 30, "release_offset": 1.4, "height": 0.45 }
+    "satchel": { "launch_seconds": 0.3, "speed": 9, "range": 6, "radius": 2.6, "damage": 25, "knockback": 7, "lifetime_seconds": 30, "release_offset": 1.4, "height": 0.45 },
+    "flute": { "play_seconds": 0.6, "speed": 7, "range": 7, "damage": 6, "height": 0.7, "lizard_seconds": 4, "lizard_speed_multiplier": 0.55 },
+    "ippon": { "duration_seconds": 6, "range": 1.6, "windup_seconds": 0.38, "recovery_seconds": 0.5, "knockback": 10, "stun_seconds": 1.2 }
   },
   "buildings": {
     "permanence": {
@@ -1191,7 +1193,13 @@
       "arthaud": 1.5,
       "dupont_aignan": 2,
       "retailleau": 4,
-      "attal": 5
+      "attal": 5,
+      "durif": 1.5,
+      "riner": 4
+    },
+    "appearance_chance": {
+      "durif": 0.5,
+      "riner": 0.5
     }
   }
 }

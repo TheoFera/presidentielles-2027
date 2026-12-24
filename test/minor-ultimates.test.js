@@ -21,8 +21,19 @@ import { sausageFlightPose, SAUSAGE_HELD_ANGLE } from '../src/presentation/effet
 import { candidateExtraPose } from '../src/presentation/personnages/candidate-extra-poses.js';
 import { characterFrameScale, CHARACTER_HEIGHT_RATIO } from '../src/presentation/personnages/character-scale.js';
 
-const config = campaignConfig();
+// Durif et Riner remplacent Dupont-Aignan et Attal selon une chance : chaque test fixe qui est en campagne.
+const configs = new Map();
+const configFor = faction => {
+  if (!configs.has(faction)) {
+    const c = campaignConfig();
+    c.balance.minor_candidates.appearance_chance = { durif: faction === 'durif' ? 1 : 0, riner: faction === 'riner' ? 1 : 0 };
+    configs.set(faction, c);
+  }
+  return configs.get(faction);
+};
+const config = configFor('titulaires');
 function setup(faction) {
+  const config = configFor(faction);
   const sim = new GameSimulation(config, 42), owner = sim.state.candidates.find(c => c.faction_id === faction);
   const target = sim.state.candidates.find(c => c.faction_id === 'philippe');
   sim.state.tick = 120; sim.state.npcs = [];
@@ -38,6 +49,7 @@ function tick(sim, count = 1) {
 
 for (const [faction, ultimate] of Object.entries(MINOR_ULTIMATES)) {
   test(`${faction} : ultime personnel, consommation unique et sauvegarde reproductible`, () => {
+    const config = configFor(faction);
     const sim = new GameSimulation(config, 42), owner = sim.state.candidates.find(c => c.faction_id === faction);
     owner.special_charge = config.balance.special_charge.required_points;
     assert.equal(ultimateBlockedReason(sim, owner), null);
@@ -416,4 +428,32 @@ test('Sauvegarde de cartable malformée : rejet atomique', () => {
   invalid.powers.find(p => p.kind === 'SATCHEL').height = -1;
   assert.throws(() => sim.importSnapshot(invalid));
   assert.equal(sim.exportSnapshot(), before);
+});
+
+test('Durif : la flûte change l’adversaire touché en lézard, plus lent et sans coups, puis il redevient humain', () => {
+  const { sim, owner, target } = setup('durif');
+  const before = target.resistance;
+  activateUltimate(sim, owner);
+  let ticks = 0;
+  while (!target.combat.lizard && ticks++ < sim.hz * 3) tick(sim);
+  assert.equal(target.combat.lizard, true);
+  assert.ok(target.resistance < before);
+  const special = sim.config.balance.minor_ultimates.flute;
+  target.current_campaign_style = 'philippe_gestionnaire'; target.special_charge = sim.config.balance.special_charge.required_points;
+  assert.match(ultimateBlockedReason(sim, target) || '', /lézard/);
+  tick(sim, Math.ceil(sim.hz * special.lizard_seconds) + 1);
+  assert.equal(target.combat.lizard, false);
+});
+
+test('Riner : en kimono, la prochaine prise réussie est un ippon qui met K.-O. d’un coup', () => {
+  const { sim, owner, target } = setup('riner');
+  target.x = 101.2;
+  activateUltimate(sim, owner);
+  tick(sim, Math.ceil(sim.hz));
+  assert.equal(owner.ultimate_effect?.kind, 'IPPON');
+  requestAttack(sim, owner);
+  tick(sim, Math.ceil(sim.hz));
+  assert.equal(target.is_ko, true);
+  assert.equal(owner.ultimate_effect, null);
+  assert.equal(sim.state.powers.some(p => p.kind === 'IPPON'), false);
 });

@@ -11,10 +11,13 @@ import { zoneAt } from '../../simulation/world.js';
 import { drawMinorCandidate } from './minor-characters.js';
 import { conversionBadgeLanded, conversionHop, conversionProgress } from '../effets/persuasion-feedback.js';
 import { drawMinorUltimateCandidate } from '../effets/minor-ultimates.js';
+import { drawLizard } from '../effets/lizard.js';
 import { drawServiceOrderCharacter } from './service-order-sprites.js';
 import { drawPressCharacter } from './press-sprites.js';
 
 import { biomeArtId, npcAppearanceAssetId } from '../../simulation/npc-appearance.js';
+
+import { CANDIDATE_SIZE } from './candidate-size.js';
 export { biomeArtId, npcAppearanceAssetId, npcBiomeOrder, npcVariantCounts, npcVisualBiome } from '../../simulation/npc-appearance.js';
 const hashes = new Map();
 const hash = value => {
@@ -83,8 +86,18 @@ export function meetingCrowdRow(entity, state) {
 }
 
 export function drawIllustratedCharacter(renderer, entity, x, state) {
+  const size = entity.role === 'CANDIDAT' ? CANDIDATE_SIZE[entity.faction_id] : null;
+  if (!size) return drawCharacter(renderer, entity, x, state);
+  // Candidat plus grand (Riner) : tout son dessin est agrandi autour de ses pieds, quels que soient la pose et l'ultime.
+  const { ctx, metrics: m } = renderer, ground = m.groundY + m.characterHeight * (m.groundOffsetRatio ?? 0.06);
+  ctx.save(); ctx.translate(x, ground); ctx.scale(size, size); ctx.translate(-x, -ground);
+  try { return drawCharacter(renderer, entity, x, state); } finally { ctx.restore(); }
+}
+
+function drawCharacter(renderer, entity, x, state) {
   if (drawPressCharacter(renderer, entity, x, state)) return true;
   if (drawServiceOrderCharacter(renderer, entity, x, state)) return true;
+  if (drawLizard(renderer, entity, x, state)) return true;
   if (drawMinorUltimateCandidate(renderer, entity, x, state)) return true;
   if (drawMinorCandidate(renderer, entity, x, state)) return true;
   if (drawMountedCandidate(renderer, entity, x, state)) return true;

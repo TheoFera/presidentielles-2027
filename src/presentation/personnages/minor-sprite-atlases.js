@@ -341,5 +341,31 @@ export const MINOR_ATLASES = {
         1267
       ]
     ]
+  },
+  "durif": {
+    "referenceHeight": 1264,
+    "frames": [
+      [
+        218,
+        8,
+        758,
+        1264,
+        758.5,
+        1272
+      ]
+    ]
+  },
+  "riner": {
+    "referenceHeight": 1216,
+    "frames": [
+      [
+        199,
+        57,
+        789,
+        1216,
+        753,
+        1273
+      ]
+    ]
   }
 };

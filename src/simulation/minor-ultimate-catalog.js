@@ -6,11 +6,16 @@ export const MINOR_ULTIMATES = {
   arthaud: { kind: 'TOOLS', name: 'Les outils de la lutte', summary: 'La faucille rapproche, le marteau aplatit.' },
   retailleau: { kind: 'BARRIER', name: 'Le mur républicain', summary: 'Un mur à franchir en sautant, qui finit par tomber sur les adversaires.' },
   attal: { kind: 'SATCHEL', name: 'Changement de programme', summary: 'Lance un cartable. Appuie à nouveau sur Ultime pour le faire éclater.' },
+  durif: { kind: 'FLUTE', name: 'Flûte cosmique', summary: 'Une mélodie qui change les adversaires en lézards : ils ne peuvent plus frapper.' },
+  riner: { kind: 'IPPON', name: 'Ippon', summary: 'Revêt son kimono : sa prochaine prise réussie met K.-O. d’un coup.' },
 };
 
 export const MINOR_ULTIMATE_KINDS = Object.values(MINOR_ULTIMATES).map(p => p.kind);
 export const ULTIMATE_KINDS = ['HOLOGRAMS', 'WAVE', 'WALL', 'SURGE', 'FIRE', 'ZEMMOUR', 'BARDELLA', 'SCARF', 'EUROPE', ...MINOR_ULTIMATE_KINDS];
-export const TEMPORARY_ULTIMATES = ['FIRE', 'SCARF', 'EUROPE', 'INVISIBLE', 'TOOLS'];
+export const TEMPORARY_ULTIMATES = ['FIRE', 'SCARF', 'EUROPE', 'INVISIBLE', 'TOOLS', 'IPPON'];
 
 export const invisibleToEnemies = (actor, tick) => actor?.ultimate_effect?.kind === 'INVISIBLE' && actor.ultimate_effect.expires_tick > tick;
 export const pendingSatchel = (state, actor) => state.powers.find(p => p.owner_id === actor?.id && p.kind === 'SATCHEL' && !p.detonated_tick && p.expires_tick > state.tick);
+
+/** Transformé en lézard par la flûte de Durif : ne peut ni frapper ni lancer d'ultime, avance lentement. */
+export const isLizard = (actor, tick) => (actor?.combat?.lizard_until_tick ?? -1) > tick;

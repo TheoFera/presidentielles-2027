@@ -9,6 +9,7 @@ import { prepareMinorFrames, preparedMinorFrames, prepareAtlasFrames } from '../
 const MINOR_NAMES = [
   ['Raphaël Glucksmann', 'Glucksmann'], ['Fabien Roussel', 'Roussel'], ['Nathalie Arthaud', 'Arthaud'],
   ['Nicolas Dupont-Aignan', 'Dupont-Aignan'], ['Bruno Retailleau', 'Retailleau'], ['Gabriel Attal', 'Attal'],
+  ['Sylvain Durif', 'Durif'], ['Teddy Riner', 'Riner'],
 ];
 export const DEBATE_CANDIDATES = [...CANDIDATES, ...MINOR_FACTIONS.map((id, i) => ({ id, name: MINOR_NAMES[i][0], short: MINOR_NAMES[i][1], minor: true }))];
 export const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -63,9 +64,10 @@ export function hydrateSelectionPortraits(root) {
   });
 }
 
-/** La même grille de neuf portraits en solo et sur chaque appareil multijoueur. */
+/** La même grille de portraits en solo et sur chaque appareil multijoueur. */
 export function rosterContent(config, fighters, active, { disabled = false, unavailable = () => false } = {}) {
-  return `<div class="select-roster" role="group" aria-label="Choix du candidat">${DEBATE_CANDIDATES.map(c => {
+  // Une rangée sur grand écran, deux rangées équilibrées sur écran étroit (debate-mode.css).
+  return `<div class="select-roster" role="group" aria-label="Choix du candidat" style="--roster-count:${DEBATE_CANDIDATES.length};--roster-half:${Math.ceil(DEBATE_CANDIDATES.length / 2)}">${DEBATE_CANDIDATES.map(c => {
     const selected = fighters[active]?.faction === c.id;
     const markers = fighters.map((f, i) => f.faction === c.id ? `<span class="select-marker" style="--player-color:${PLAYER_COLORS[i]}">${f.badge || (i ? `IA ${i}` : 'J1')}</span>` : '').join('');
     // Candidat mineur verrouillé : il se débloque en le mettant K.-O. en campagne, puis en gagnant l’élection.

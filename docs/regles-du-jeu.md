@@ -135,8 +135,10 @@ Le catalogue est dans `src/simulation/campaign-styles.js` ; les réglages fins d
 
 Six autres candidats tiennent chacun une sous-zone dès le début, avec leur QG dans la permanence de cette sous-zone : Glucksmann (Paris A), Roussel (Paris C), Arthaud (Périurbain A), Dupont-Aignan (Périurbain C), Retailleau (Retraités A) et Attal (Retraités C).
 
+Deux remplaçants peuvent prendre une place au début de chaque partie, tirée au sort avec la graine : **Sylvain Durif** à la place de Dupont-Aignan et **Teddy Riner** à la place d'Attal. Chacun a 50 % de chances d'apparaître (`appearance_chance` dans `minor_candidates` de `game_balance.json`, de 0 à 1) ; le remplaçant reprend la sous-zone et le QG du titulaire (`alternates` dans `world_layout.json`). Riner est dessiné un peu plus grand et plus costaud que les autres. Les deux remplaçants se débloquent comme les autres candidats et sont tous deux jouables en Débat télé.
+
 - Leur QG est imprenable tant qu'ils sont debout. Ils restent dans leur sous-zone, convainquent jusqu'à 10 Sympathisants et se battent avec le même système de combat : ils frappent aussi les Sympathisants adverses qui entrent sur leur territoire, puis peuvent convaincre ces habitants une fois redevenus Neutres.
-- K.-O., ils lâchent des billets (`ko_money_drop_k`) : 1,5 k€ pour Arthaud, 2 k€ pour Dupont-Aignan, 2,5 k€ pour Roussel, 4 k€ pour Glucksmann et Retailleau, 5 k€ pour Attal.
+- K.-O., ils lâchent des billets (`ko_money_drop_k`) : 1,5 k€ pour Arthaud, 2 k€ pour Dupont-Aignan, 2,5 k€ pour Roussel, 4 k€ pour Glucksmann et Retailleau, 5 k€ pour Attal, 1,5 k€ pour Durif et 4 k€ pour Riner.
 - K.-O., leur QG **ferme aussitôt** et s'achète comme une permanence libre. Ils reviennent au bout de 80 jours de campagne (`respawn_days`) et le rouvrent, s'il est encore libre. Si un candidat l'a acheté entre-temps, ils quittent définitivement la campagne.
 - Leurs voix comptent au premier tour, mais seuls les deux meilleurs des trois candidats principaux se qualifient. Au second tour, ils se retirent et leurs électeurs redeviennent Neutres.
 - Réglages : `minor_candidates` dans `game_balance.json` et `world_layout.json`.
@@ -151,6 +153,8 @@ Chacun possède aussi un ultime personnel, en campagne et en mode Débat, sans c
 | Arthaud | Les outils de la lutte | Pendant 6 s, la faucille du premier coup rapproche ; le marteau du deuxième coup (14 dégâts) aplatit brièvement les sprites touchés, celui du troisième fait tomber, ce qui empêche d'enchaîner les combos sans fin. Portée accrue et plusieurs cibles possibles. |
 | Retailleau | Le mur républicain | Un mur apparaît entre lui et le candidat adverse le plus proche, puis une unité ennemie à défaut. Il bloque les deux camps ; seuls les pieds d’un saut assez haut peuvent passer. Après 3,5 s, il bascule vers l’adversaire, inflige des dégâts et repousse. |
 | Attal | Changement de programme | Lance un cartable vers le candidat adverse le plus proche à portée, puis une unité à défaut. Il ne fait aucun dégât à l’atterrissage (25 dégâts à l’explosion). Un second appui sur **Ultime / Faire éclater** déclenche l’explosion caricaturale, même en vol. L’IA sait aussi le déclencher. |
+| Durif | Flûte cosmique | Joue 0,6 s de flûte de Pan, puis une mélodie part devant lui (7 unités). Chaque adversaire touché perd 6 points et devient un lézard pendant 4 s : il avance à 55 % de sa vitesse, ne peut ni frapper ni lancer son ultime, puis redevient humain. |
+| Riner | Ippon | Revêt son kimono pendant 6 s. Sa prochaine prise (coup normal ou chargé, portée 1,6, un peu plus lente) met l'adversaire K.-O. d'un coup, puis il reprend son costume. Une prise ratée ne consomme pas le kimono. |
 
 Les valeurs sont dans `minor_ultimates` de `game_balance.json` ; le catalogue et la simulation dans `minor-ultimate-catalog.js` et `minor-ultimates.js`. La mort, le retrait d’un candidat et le changement de round nettoient ses pouvoirs. La vague de Le Pen vérifie le passage de son corps derrière le front (`body_length_units`), conserve les cibles momentanément protégées pour les retester et ne touche chaque adversaire qu’une fois.
 
