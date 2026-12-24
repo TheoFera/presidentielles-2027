@@ -100,6 +100,8 @@ export function wallBlockedPosition(sim, actor, desired) {
   for (const guard of guards.sort((a, b) => distance(sim.state, actor.x, a.x) - distance(sim.state, actor.x, b.x))) {
     // Boss final : la ligne de CRS de Macron se traverse en dash.
     if (guard.dash_through && actor.dash_active) continue;
+    // … et se saute : assez haut au-dessus des boucliers, on passe par-dessus.
+    if (guard.dash_through && actor.combat?.jump_tick != null && (actor.combat.height || 0) - (guard.combat?.height || 0) >= 0.7) continue;
     const ahead = combatDelta(sim.state, actor.x, guard.x) * Math.sign(d);
     if (ahead >= 0 && ahead <= Math.abs(d) + radius) return combatPosition(sim.state, actor.x + Math.sign(d) * Math.max(0, ahead - radius));
   }
@@ -488,6 +490,8 @@ function updateTemporaryUnits(sim) {
     let target = nearestEnemy(state, unit, s.attack_range + config.balance.candidate_combat.target_radius);
     // Boss final : la ligne de CRS ne frappe que devant elle ; une fois franchie, on est passé.
     if (target && unit.front_only && combatDelta(state, unit.x, target.x) * unit.hold_facing <= 0) target = null;
+    // Un adversaire en plein saut passe au-dessus des boucliers : la ligne ne lance pas de coup sur lui.
+    if (target && unit.dash_through && target.combat?.jump_tick != null) target = null;
     unit.combat.target_id = target?.id || null;
     // Sans adversaire, un CRS regarde où il marche (comme Philippe) et garde ce sens à l’arrêt :
     // sinon celui de gauche avançait à reculons quand le candidat partait à droite.

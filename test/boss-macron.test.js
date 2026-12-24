@@ -38,6 +38,19 @@ test('Phase 1 : réplique d’ouverture, puis ligne de CRS qui bloque la marche 
   assert.ok(me(match).x > Math.max(...crs().map(u => u.x)), `le dash reste coincé (${me(match).x})`);
 });
 
+test('Phase 1 : on saute aussi par-dessus le mur de boucliers des CRS', () => {
+  const match = new BossMatch(config, player, { seed: 3 });
+  untilFight(match);
+  const crs = () => match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired);
+  run(match, hz * 2);
+  const line = Math.min(...crs().map(u => u.x)), last = Math.max(...crs().map(u => u.x));
+  Object.assign(me(match), { x: line - 1.6 }); Object.assign(me(match).combat, { stun_ticks: 0, knockback_velocity: 0, attack_id: null });
+  for (const u of crs()) u.attack_cooldown_until_tick = match.state.tick + hz * 5;
+  run(match, 1, s => [{ type: 'Jump', candidateId: s.local_candidate_id }, { type: 'Move', candidateId: s.local_candidate_id, axis: 1 }]);
+  run(match, hz * 1.4, s => [{ type: 'Move', candidateId: s.local_candidate_id, axis: 1 }]);
+  assert.ok(me(match).x > last, `le saut ne passe pas la ligne (${me(match).x.toFixed(2)} pour un dernier CRS à ${last.toFixed(2)})`);
+});
+
 test('Phase 1 : le flashball touche un joueur immobile, pas un joueur qui saute', () => {
   for (const jump of [false, true]) {
     const match = new BossMatch(config, player, { seed: 4 });
@@ -101,12 +114,18 @@ test('Phase 2 : « En même temps », le vrai Macron est à droite ; Attal entre
   const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' });
   untilFight(match);
   run(match, Math.ceil(config.balance.boss_macron.split_after_seconds * hz) + 1);
+  // Transition : le double sort de Macron, les renforts entrent par les portes encore dans l'ombre.
+  assert.equal(match.state.boss.scene?.id, 'dedoublement');
+  assert.equal(find(match, BOSS_IDS.double).x, find(match, BOSS_IDS.macron).x);
+  assert.equal(find(match, BOSS_IDS.attal).boss_alpha, 0);
+  untilFight(match);
   const real = find(match, BOSS_IDS.macron), double = find(match, BOSS_IDS.double);
   assert.ok(double, 'pas de dédoublement');
   assert.ok(real.x > double.x, 'le vrai Macron doit être celui de droite');
-  const bounds = match.state.debate_bounds;
-  assert.equal(find(match, BOSS_IDS.attal).x, bounds.min);
-  assert.equal(find(match, BOSS_IDS.retailleau).x, bounds.max);
+  assert.equal(double.boss_alpha, 1);
+  const attal = find(match, BOSS_IDS.attal), retailleau = find(match, BOSS_IDS.retailleau);
+  assert.ok(attal.x > 2.4 && attal.x < 6 && attal.boss_alpha === 1, 'Attal entre par la porte de gauche');
+  assert.ok(retailleau.x < 25.6 && retailleau.x > 22 && retailleau.boss_alpha === 1, 'Retailleau entre par la porte de droite');
   // Le double disparaît au premier coup ; le vrai encaisse normalement.
   strike(match, me(match), double, 5);
   run(match, 1);

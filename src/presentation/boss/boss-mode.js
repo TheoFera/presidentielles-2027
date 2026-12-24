@@ -212,12 +212,14 @@ export function drawBossMode(renderer, state, previous, alpha) {
   const shake = reducedMotion() ? 0 : Math.max(0, 1 - shock / 0.35) * 7;
   if (shake) ctx.translate(Math.sin(time * 90) * shake, Math.cos(time * 77) * shake * 0.6);
   drawBackground(renderer, state);
+  // Macron caché derrière le grand vase (redessiné sur lui) passe juste après le décor : le vase ne couvre ni l'hélicoptère ni personne.
+  const heads = new Map(), tags = [];
+  const hiddenMacron = state.stage === 'brigitte' && state.candidates.find(c => c.id === BOSS_IDS.macron && c.boss_hidden);
+  if (hiddenMacron) heads.set(hiddenMacron.id, drawHiddenMacron(renderer, state, hiddenMacron, time));
   const heli = drawHelicopter(renderer, state, alpha);
   const olds = new Map([...(previous?.candidates || []), ...(previous?.temporary_units || [])].map(e => [e.id, e]));
   const entities = [...state.temporary_units, ...state.candidates].sort((a, b) => Number(!a.is_ko) - Number(!b.is_ko));
-  const heads = new Map(), tags = [];
   for (const entity of entities) {
-    if (entity.boss_hidden && entity.id === BOSS_IDS.macron && state.stage === 'brigitte') { heads.set(entity.id, drawHiddenMacron(renderer, state, entity, time)); continue; }
     if (entity.disappeared || entity.expired || entity.boss_hidden || entity.boss_aboard) continue;
     // Personnage qui sort de l’ombre d’une porte (ou y rentre) : fondu.
     const fade = entity.boss_alpha ?? 1;
@@ -343,13 +345,14 @@ export class BossModeDisplay {
   showResult(state) {
     this.resultShown = true; this.banner.hidden = true;
     const won = state.boss.outcome === 'WON';
+    // Deux maquettes à départager (?fin=b pour la seconde) : titre seul, ou titre + portrait de Macron.
+    const variant = new URLSearchParams(globalThis.location?.search || '').get('fin') === 'b' ? 'b' : 'a';
     const panel = document.createElement('div'); panel.className = 'boss-result-panel';
-    panel.dataset.won = String(won);
-    panel.innerHTML = `<p class="boss-result-eyebrow">Boss final · Élysée</p><h2></h2><p class="boss-result-text"></p><p class="boss-result-unlock"></p><div class="boss-result-actions"><button class="debate-primary" data-boss-action="summary">Voir le bilan <span aria-hidden="true">➜</span></button></div>`;
-    panel.querySelector('h2').textContent = won ? 'Macron a fui !' : 'Macron vous a battu';
-    panel.querySelector('.boss-result-text').textContent = won ? 'L’Élysée est enfin à vous… pour l’instant. « On se reverra ! »'
-      : 'Vous restez président élu, mais Macron court toujours : la campagne n’est pas vraiment achevée.';
-    panel.querySelector('.boss-result-unlock').textContent = won ? 'Macron débloqué !' : 'Macron n’est pas débloqué. Gagnez une autre élection pour l’affronter de nouveau.';
+    panel.dataset.won = String(won); panel.dataset.variant = variant;
+    const portrait = variant === 'b' ? `<div class="boss-result-portrait">${portraitContent('macron')}<span class="boss-result-lock" aria-hidden="true">${won ? '' : '🔒'}</span></div>` : '';
+    panel.innerHTML = `${portrait}<h2></h2>${won ? '<p class="boss-result-unlock">Macron débloqué</p>' : ''}<div class="boss-result-actions"><button class="debate-primary" data-boss-action="summary">Voir le bilan <span aria-hidden="true">➜</span></button></div>`;
+    panel.querySelector('h2').textContent = won ? 'Macron a fui !' : variant === 'b' ? 'Battu par Macron' : 'Macron vous a battu';
+    if (variant === 'b') hydrateSelectionPortraits(panel);
     this.result.replaceChildren(panel); this.result.hidden = false;
     panel.querySelector('button').focus({ preventScroll: true });
   }

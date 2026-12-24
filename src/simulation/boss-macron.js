@@ -81,6 +81,16 @@ const SCENES = {
     [1.4, m => m.walk(m.playerFighter, BOSS_DOOR_X.perron, { exit: true, within: 2.4 })],
     [4, m => m.screenFade(1, 0.4)],
   ], next: 'palais' },
+  // « En même temps » : le double sort de Macron, chacun file à sa place ; au premier, Attal et Retailleau entrent par les portes.
+  dedoublement: { duration: 1.3, lines: [], cues: [
+    [0, m => { const p = m.state.boss.split_plan, double = m.find(BOSS_IDS.double);
+      m.fade(double, 1, 0.25); m.walk(m.macron, p.right, { speed: 10, face: -1 }); m.walk(double, p.left, { speed: 10, face: 1 });
+      if (p.helpers) {
+        const attal = m.find(BOSS_IDS.attal), retailleau = m.find(BOSS_IDS.retailleau);
+        m.fade(attal, 1, 0.3); m.walk(attal, PALAIS_DOORS.left + 2.4, { face: 1 });
+        m.fade(retailleau, 1, 0.3); m.walk(retailleau, PALAIS_DOORS.right - 2.4, { face: -1 });
+      } }],
+  ], next: 'resume' },
   // Dans le salon, Macron attend déjà le joueur, en garde.
   palais: { map: 'palais', duration: 4.2, cinema: true, lines: [
     ['macron', 'Tu vas comprendre le vrai sens du « En même temps » !', 1.2, 2.8],
@@ -394,7 +404,7 @@ export class BossMatch {
     if (scene.next === 'lost') { this.finish('LOST'); return; }
     if (SCENES[scene.next]) { this.startScene(scene.next); return; }
     s.phase = 'FIGHT';
-    if (scene.next === 'resume') { this.resetGun(this.secondsToTicks(0.6)); return; }
+    if (scene.next === 'resume') { if (s.stage === 'perron') this.resetGun(this.secondsToTicks(0.6)); return; }
     s.boss.fight_started_tick = s.tick;
     this.startFight();
   }
@@ -533,21 +543,24 @@ export class BossMatch {
     if (!macron || macron.is_ko || b.next_split_tick == null || s.tick < b.next_split_tick || this.find(BOSS_IDS.double)) return;
     const d = this.rules.double_distance_units, bounds = s.debate_bounds;
     const left = Math.max(bounds.min, Math.min(bounds.max - 2 * d, player.x - d)), right = Math.min(bounds.max, left + 2 * d);
-    Object.assign(macron, { x: right, facing: -1, axis: 0 });
     Object.assign(macron.combat, { knockback_velocity: 0, attack_id: null });
-    const double = this.bossFighter(BOSS_IDS.double, 'macron', left, 1);
-    double.boss_double = true; double.facing = 1;
+    // Le double sort du vrai Macron (fondu), puis chacun file à sa place : le vrai toujours à droite.
+    const double = this.bossFighter(BOSS_IDS.double, 'macron', macron.x, 1);
+    Object.assign(double, { boss_double: true, facing: 1, boss_alpha: 0 });
     s.candidates.push(double);
     b.splits++; b.next_split_tick = null; b.split_tick = s.tick;
-    this.emit('BossSplit', { real_x: right, double_x: left });
-    // Premier dédoublement : il appelle ses renforts, Attal par la gauche, Retailleau par la droite.
-    if (b.splits === 1) {
+    // Premier dédoublement : il appelle ses renforts, Attal par la porte de gauche, Retailleau par celle de droite.
+    const helpers = b.splits === 1;
+    if (helpers) {
       const hp = this.rules.sbire_hp;
-      const attal = this.bossFighter(BOSS_IDS.attal, 'attal', bounds.min, hp), retailleau = this.bossFighter(BOSS_IDS.retailleau, 'retailleau', bounds.max, hp);
-      attal.facing = 1; retailleau.facing = -1;
+      const attal = this.bossFighter(BOSS_IDS.attal, 'attal', PALAIS_DOORS.left, hp), retailleau = this.bossFighter(BOSS_IDS.retailleau, 'retailleau', PALAIS_DOORS.right, hp);
+      Object.assign(attal, { facing: 1, boss_alpha: 0 }); Object.assign(retailleau, { facing: -1, boss_alpha: 0 });
       s.candidates.push(attal, retailleau);
-      this.emit('BossReinforcements', {});
     }
+    b.split_plan = { left, right, helpers };
+    this.emit('BossSplit', { real_x: right, double_x: left });
+    if (helpers) this.emit('BossReinforcements', {});
+    this.startScene('dedoublement');
   }
   /** Brigitte : marche vers le joueur, arme sa baffe (main qui brille), puis frappe en avançant d’un pas.
    * La baffe est un vrai coup du moteur : mêmes poses que les coups des autres candidats (armer, frapper, revenir). */
@@ -624,6 +637,12 @@ export class BossMatch {
     if (player.dash_active && s.temporary_units.some(u => u.dash_through && !u.expired && Math.abs(u.x - player.x) < 0.75)) {
       player.dash_until_tick = Math.max(player.dash_until_tick, s.tick + 1);
       player.dash_invulnerable_until_tick = Math.max(player.dash_invulnerable_until_tick, s.tick + 1);
+    }
+    // Saut qui retombe au milieu des boucliers : on finit de l'autre côté (jamais coincé dans la ligne).
+    const line = s.temporary_units.filter(u => u.dash_through && !u.expired);
+    if (line.length && !player.dash_active && player.combat.jump_tick == null) {
+      const xs = line.map(u => u.x), min = Math.min(...xs), max = Math.max(...xs), r = this.config.balance.specials.philippe_crs_wall.interception_radius;
+      if (player.x > min - r + 0.05 && player.x < max + r - 0.05 && player.x > min) player.x = max + r;
     }
     // Brigitte marche moins vite que les candidats : on corrige son pas.
     const brigitte = this.find(BOSS_IDS.brigitte);
