@@ -127,7 +127,11 @@ export class VisualAssets {
   }
 
   keep(ids) {
-    this.protectedIds = new Set(ids);
+    const next = new Set(ids);
+    // Images gardées jusqu'ici qui ne serviront plus dans cette partie (costumes des styles écartés, candidats
+    // absents) : libérées tout de suite, au lieu de rester dans la réserve des images demandées au dessin.
+    for (const id of this.protectedIds) if (!next.has(id) && this.cache.get(id)?.ready) this.cache.delete(id);
+    this.protectedIds = next;
     this.trim();
     return this.preload(ids.filter(id => !this.deferred.has(id)));
   }

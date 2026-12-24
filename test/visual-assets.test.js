@@ -4,7 +4,7 @@ import { VisualAssets, neighboringSubzones } from '../src/presentation/rendu/vis
 import { characterAssetId, characterAnimation, drawIllustratedCharacter, npcAppearanceAssetId, npcBiomeOrder, npcVariantCounts, npcVisualBiome } from '../src/presentation/personnages/illustrated-characters.js';
 import { recolorTractPixels } from '../src/presentation/personnages/militant-sprites.js';
 import { opaqueSpriteFrame } from '../src/presentation/personnages/npc-sprite-geometry.js';
-import { minorAssetOwner, worldAssetIds, preloadWorld } from '../src/presentation/carte/illustrated-world.js';
+import { minorAssetOwner, unusedSkinIds, worldAssetIds, preloadWorld } from '../src/presentation/carte/illustrated-world.js';
 import { buildingGeometry, buildingAssetId } from '../src/presentation/carte/illustrated-buildings.js';
 import { GameSimulation } from '../src/simulation/game-simulation.js';
 import { campaignConfig } from '../scripts/validate-campaign.mjs';
@@ -401,4 +401,24 @@ test('Les animations respectent la priorité KO, impact et action sans modifier 
   assert.equal(characterAnimation(entity,state),'knockback');
   assert.equal(characterAnimation({...entity,is_ko:true},state),'ko');
   assert.equal(characterAnimation({...entity,combat:{}},state),'attack_heavy');
+});
+
+test('Les costumes des styles écartés quittent la mémoire une fois le style de chaque candidat choisi', async () => {
+  const state = new GameSimulation(campaignConfig()).getState();
+  const skins = id => id.startsWith('character-skin-');
+  const all = worldAssetIds(visualManifest, state).filter(skins);
+  assert.ok(all.length >= 18, 'Avant tout choix, tous les costumes restent prêts');
+  const melenchon = state.candidates.find(c => c.faction_id === 'melenchon');
+  melenchon.current_campaign_style = 'melenchon_populiste';
+  const ids = worldAssetIds(visualManifest, state);
+  assert.ok(ids.includes('character-skin-melenchon-populiste-combat-v1'));
+  assert.ok(!ids.some(id => id.startsWith('character-skin-melenchon-communautariste-')));
+  assert.ok(ids.includes('character-skin-le-pen-zemmouriste-combat-v1'), 'Le Pen n’a pas encore choisi');
+  assert.deepEqual([...unusedSkinIds(state)].sort(), all.filter(id => id.includes('melenchon-communautariste')).sort());
+  // VisualAssets : une image gardée puis écartée est libérée aussitôt ; les autres restent.
+  const cache = new VisualAssets({ a: 'a.png', b: 'b.png' }, { createImage: () => { const image = { set src(v) { queueMicrotask(() => image.onload()); } }; return image; } });
+  await cache.keep(['a', 'b']);
+  await cache.keep(['a']);
+  assert.ok(cache.get('a'));
+  assert.equal(cache.get('b'), null);
 });
