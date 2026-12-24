@@ -562,10 +562,11 @@ async function start() {
     // `?tutoriel` dans l'adresse : revoir les consignes et tous les objectifs, comme à la première partie.
     const replay = new URLSearchParams(location.search).has('tutoriel');
     const tutorial = (profile.campaign_intro_seen || 0) < introSettings.tutorial_games || replay;
-    // Nouvelle partie solo hors tutoriel : nouveau tirage des remplaçants (Attal, Riner ou Philippe ; Dupont-Aignan ou Durif).
-    // Le reste de la partie garde la graine fixe ; une reprise garde son équipe (elle est dans la sauvegarde) ;
-    // le multijoueur et le tutoriel gardent le tirage de la graine, identique pour tous.
-    const lineupSeed = !saved && !session && !tutorial ? (crypto.getRandomValues(new Uint32Array(1))[0] || 1) : undefined;
+    // Nouvelle partie : nouveau tirage des remplaçants (Attal, Riner ou Philippe ; Dupont-Aignan ou Durif).
+    // Le reste de la partie garde la graine fixe ; une reprise garde son équipe (elle est dans la sauvegarde).
+    // Solo : pas pendant le tutoriel. Salon : l'hôte tire une fois, ses états envoyés aux invités portent l'équipe.
+    const draws = !saved && (session ? session.host : !tutorial);
+    const lineupSeed = draws ? (crypto.getRandomValues(new Uint32Array(1))[0] || 1) : undefined;
     simulation = new GameSimulation(config, config.prototype.seed, candidateId, profile, { campaignIntro: !saved, lineupSeed });
     if (saved) {
       try { simulation.importSnapshot(saved.json); } catch (error) {
