@@ -25,24 +25,27 @@ export const BOSS_FACTIONS = Object.freeze({
 });
 
 /** Les trois décors. Largeur commune : celle du débat (28 unités), bords à 1,2. */
+// Géométrie calée sur les décors peints (1672 × 941 px, 28 unités de large ; 1 unité de hauteur = 169,4 px).
 export const BOSS_MAPS = Object.freeze({
-  // Cour d’honneur : sol de gravier, trois marches puis le palier devant la porte (x ≈ 25,5).
-  perron: { name: 'Perron de l’Élysée', ground_y_ratio: 0.8, fall_death_height: null, platforms: [
-    { id: 'marche-1', x: 15.6, half_width: 0.8, height: 0.5 },
-    { id: 'marche-2', x: 17.2, half_width: 0.8, height: 1.0 },
-    { id: 'palier', x: 22.6, half_width: 4.6, height: 1.5 },
+  // Cour d’honneur : gravier, deux marches puis le palier au tapis rouge devant la porte.
+  perron: { name: 'Perron de l’Élysée', asset: 'boss-perron', ground_y_ratio: 0.8767, fall_death_height: null, platforms: [
+    { id: 'marche-1', x: 11.965, half_width: 1.245, height: 0.254 },
+    { id: 'marche-2', x: 14.935, half_width: 1.73, height: 0.52 },
+    { id: 'palier', x: 22.33, half_width: 5.67, height: 0.75 },
   ] },
-  // Salon doré du palais : un seul plancher.
-  palais: { name: 'Salon doré', ground_y_ratio: 0.82, fall_death_height: null, platforms: [] },
+  // Salon d’apparat du palais : parquet, une porte de chaque côté.
+  palais: { name: 'Salon d’apparat', asset: 'boss-palais', ground_y_ratio: 0.799, fall_death_height: null, platforms: [] },
   // Haut du perron, vu de près : le vide de chaque côté (on tombe dans la cour).
-  perron_haut: { name: 'Haut du perron', ground_y_ratio: 0.62, fall_death_height: -2.2, platforms: [
-    { id: 'perron', x: 14, half_width: 8.5, height: 0 },
+  perron_haut: { name: 'Haut du perron', asset: 'boss-perron-haut', ground_y_ratio: 0.8395, fall_death_height: -2.2, platforms: [
+    { id: 'perron', x: 13.995, half_width: 10.05, height: 0 },
   ] },
 });
-export const BOSS_DOOR_X = { perron: 25.5, perron_haut: 19 };
+export const BOSS_DOOR_X = { perron: 22.4, perron_haut: 16.4 };
+/** Phase 3 : Macron accroupi derrière le grand vase (à droite de la porte). */
+export const BOSS_HIDE_X = 19.55;
 /** Palier du perron (phase 1) : Macron ne le quitte pas. */
 const LANDING = BOSS_MAPS.perron.platforms[2];
-const CRS_LINE_X = 12.6;
+const CRS_LINE_X = 8.8;
 
 /** Répliques : une scène = une suite de bulles, puis une action. */
 const SCENES = {
@@ -66,7 +69,7 @@ const SHOUTS = { shockwave: 'Je ne céderai rien !', split: 'En même temps !', 
 
 export class BossMatch {
   /** player : { faction, style } du candidat élu. */
-  /** startAt : 'palais' ou 'brigitte' pour commencer directement à la phase 2 ou 3 (essais). */
+  /** startAt : 'palais', 'brigitte' (ou 'fuite') pour commencer directement à la phase 2 ou 3 (essais). */
   constructor(config, player, { seed = 1, difficulty, startAt = null } = {}) {
     if (!player?.faction) throw new Error('Le boss final a besoin du candidat élu.');
     this.baseConfig = config; this.config = debateConfig(config);
@@ -96,7 +99,9 @@ export class BossMatch {
       },
     };
     this.setupStage('perron');
-    this.startScene(['palais', 'brigitte'].includes(startAt) ? startAt : 'intro');
+    // Essai de la fuite : Brigitte déjà battue.
+    if (startAt === 'fuite') { this.startScene('brigitte'); this.find(BOSS_IDS.brigitte).is_ko = true; this.startScene('escape'); }
+    else this.startScene(['palais', 'brigitte'].includes(startAt) ? startAt : 'intro');
   }
   secondsToTicks(s) { return Math.ceil(s * this.hz - 1e-9); }
   emit(type, data) {
@@ -128,7 +133,7 @@ export class BossMatch {
     const boss = s.boss;
     Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, next_split_tick: null, splits: 0, shout: null, heli: null });
     if (stage === 'perron') {
-      const macron = this.bossFighter(BOSS_IDS.macron, 'macron', 24.2, this.rules.macron_hp.perron);
+      const macron = this.bossFighter(BOSS_IDS.macron, 'macron', 23.2, this.rules.macron_hp.perron);
       s.candidates = [player, macron];
       boss.wave = 0; boss.segments.perron = 1;
     } else if (stage === 'palais') {
@@ -137,13 +142,15 @@ export class BossMatch {
       boss.segments.palais = 1;
     } else {
       // Macron se cache derrière la porte : invisible et intouchable. Brigitte sort.
-      const macron = this.bossFighter(BOSS_IDS.macron, 'macron', BOSS_DOOR_X.perron_haut, 1);
+      const macron = this.bossFighter(BOSS_IDS.macron, 'macron', BOSS_HIDE_X, 1);
       macron.boss_hidden = true;
       const brigitte = this.bossFighter(BOSS_IDS.brigitte, 'brigitte', BOSS_DOOR_X.perron_haut, this.rules.brigitte_hp);
       s.candidates = [player, macron, brigitte];
       boss.segments.brigitte = 1; boss.slap_ready_tick = s.tick;
     }
     this.placeOnPlatforms();
+    // Les adversaires regardent le joueur dès la première image.
+    for (const c of s.candidates) if (c.boss) c.facing = Math.sign(s.candidates[0].x - c.x) || -1;
   }
   placeOnPlatforms() {
     const s = this.state;
@@ -281,7 +288,7 @@ export class BossMatch {
   }
   resetGun(delay = 0) {
     const s = this.state;
-    s.boss.gun = { shots: 0, aim_tick: s.tick + delay, lock_tick: null, fire_tick: null, aim_height: null, aim_x: null, firing: false, reload_until: null };
+    s.boss.gun = { shots: 0, aim_tick: s.tick + delay, lock_tick: null, fire_tick: null, aim_height: null, aim_x: null, firing: false, reload_until: null, last_shot_tick: null };
   }
   /** Flashball : visée (laser), verrouillage, tir ; recharge après chaque chargeur. */
   updateGun(macron, player) {
@@ -307,7 +314,7 @@ export class BossMatch {
       launch_height: (macron.combat.height || 0) + 0.62, area_height: gun.aim_height, area_radius: f.radius, aim_x: gun.aim_x,
       hit_ids: [], damage: f.damage, knockback: f.knockback, stun_seconds: f.stun_seconds, strong: true, ranged: true });
     this.emit('BossFlashball', {});
-    gun.shots++; gun.lock_tick = null; gun.fire_tick = null; gun.firing = false;
+    gun.shots++; gun.lock_tick = null; gun.fire_tick = null; gun.firing = false; gun.last_shot_tick = s.tick;
     if (gun.shots >= f.shots_per_clip) { gun.reload_until = s.tick + this.secondsToTicks(f.reload_seconds); this.shout('macron', SHOUTS.reload, 1.2); }
     else gun.aim_tick = s.tick + this.secondsToTicks(f.between_shots_seconds);
   }
@@ -391,6 +398,14 @@ export class BossMatch {
   afterStep(sim) {
     const s = this.state, b = s.boss, player = this.playerFighter;
     s.eliminated_faction = null;
+    // Escalier du perron : les marches sont pleines et basses, elles se montent en marchant, sans sauter.
+    if (s.stage === 'perron') for (const c of s.candidates) {
+      if (c.is_ko || airborne(c) && (c.combat.height || 0) > 0.02) continue;
+      const here = c.combat.height || 0;
+      const step = s.platforms.filter(p => Math.abs(c.x - p.x) <= p.half_width && p.height > here + 1e-6)
+        .sort((a, b) => b.height - a.height)[0];
+      if (step) { c.platform_id = step.id; c.combat.height = step.height; }
+    }
     // Dash dans la ligne de CRS : on glisse entre les boucliers jusqu’à en être sorti (jamais coincé au milieu).
     if (player.dash_active && s.temporary_units.some(u => u.dash_through && !u.expired && Math.abs(u.x - player.x) < 0.75)) {
       player.dash_until_tick = Math.max(player.dash_until_tick, s.tick + 1);
@@ -444,7 +459,6 @@ export class BossMatch {
     player.combat.knockback_velocity = away * this.rules.shockwave_knockback;
     player.combat.stun_ticks = Math.max(player.combat.stun_ticks, this.secondsToTicks(0.6));
     player.combat.attack_id = null; player.dash_active = false;
-    if (!airborne(player) && player.platform_id) startPlatformFall(sim, player, player.platform_id);
     macron.combat.invulnerable_until_tick = s.tick + this.secondsToTicks(this.rules.shockwave_invulnerable_seconds);
     b.shockwave_tick = s.tick;
     this.shout('macron', SHOUTS.shockwave, 1.8);
@@ -466,9 +480,9 @@ export class BossMatch {
   /** Fin : l’hélicoptère se pose sur la droite, Macron court y monter, puis s’envole. */
   startEscape() {
     const s = this.state, macron = this.find(BOSS_IDS.macron);
-    s.boss.heli = { start: s.tick, x: 24.6 };
+    s.boss.heli = { start: s.tick, x: 26.6 };
     s.projectiles = []; s.attacks = [];
-    if (macron) Object.assign(macron, { boss_hidden: false, boss_fleeing: true, x: BOSS_DOOR_X.perron_haut, facing: 1, is_ko: false });
+    if (macron) Object.assign(macron, { boss_hidden: false, boss_fleeing: true, x: BOSS_HIDE_X, facing: 1, is_ko: false });
   }
   updateEscape() {
     const s = this.state, h = s.boss.heli, macron = this.find(BOSS_IDS.macron);
@@ -476,8 +490,8 @@ export class BossMatch {
     const t = (s.tick - h.start) / this.hz;
     // 0-2 s : descente ; 2-3,8 s : Macron court ; puis il est à bord.
     if (t >= 2 && !macron.boss_aboard) {
-      macron.x = Math.min(h.x - 1.1, macron.x + 4.4 / this.hz); macron.moving = true; macron.facing = 1;
-      if (macron.x >= h.x - 1.1) { macron.boss_aboard = true; macron.moving = false; this.emit('BossBoarded', {}); }
+      macron.x = Math.min(h.x - 2.6, macron.x + 4.4 / this.hz); macron.moving = true; macron.facing = 1;
+      if (macron.x >= h.x - 2.6) { macron.boss_aboard = true; macron.moving = false; this.emit('BossBoarded', {}); }
     }
   }
   finish(outcome) {

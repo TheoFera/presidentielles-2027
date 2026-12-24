@@ -16,6 +16,7 @@ export const MINOR_SPRITES = {
   durif: 'assets/images/candidats/durif/durif-base-v2.png',
   riner: 'assets/images/candidats/riner/riner-base-v3.png',
   macron: 'assets/images/candidats/macron/macron-base-v2.png',
+  brigitte: 'assets/images/candidats/brigitte/brigitte-base-v1.png',
 };
 
 /** Ordre des cases, de gauche à droite puis de haut en bas. */

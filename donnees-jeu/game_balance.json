@@ -1227,7 +1227,7 @@
   "boss_macron": {
     "continues": 0,
     "continue_seconds": 2.6,
-    "macron_hp": { "perron": 105, "palais": 120 },
+    "macron_hp": { "perron": 105, "palais": 110 },
     "brigitte_hp": 100,
     "sbire_hp": 40,
     "sbire_ai": "facile",

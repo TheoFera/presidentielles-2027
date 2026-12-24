@@ -380,5 +380,18 @@ export const MINOR_ATLASES = {
         1278
       ]
     ]
+  },
+  "brigitte": {
+    "referenceHeight": 1262,
+    "frames": [
+      [
+        260,
+        22,
+        688,
+        1262,
+        769.5,
+        1284
+      ]
+    ]
   }
 };
