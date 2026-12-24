@@ -60,8 +60,8 @@ export function scarfTransitionPose(renderer, entity, state) {
 
 export const scarfTransitionAtlas = {
   sprite: 'ultimate-scarf-transition-v1', standingHeight: 680,
-  // La planche générée est plus massive que la garde : réduire uniformément tête et épaules.
-  anatomicalScales: [.9, .9],
+  // Tête calée sur la garde de Lisnard (mesurée dans la vidéo de contrôle de ses animations).
+  anatomicalScales: [1.04, .98],
   // Appuis et corps constants ; les mains et le tissu dépassent au-dessus de la tête.
   frames: [[119,17,543,692,390,702], [799,17,578,692,1088,702]],
 };
