@@ -5,7 +5,7 @@ import { drawCombatEffects } from '../effets/combat-effects.js';
 import { arenaSupportHeight } from '../debat/debate-arenas.js';
 import { portraitContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
-import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_HIDE_X, BOSS_IDS, BOSS_MAPS } from '../../simulation/boss-macron.js';
+import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_HIDE_X, BOSS_IDS, BOSS_MAPS, screenFadeAt } from '../../simulation/boss-macron.js';
 
 const IMPACT = "Impact, 'Arial Black', sans-serif";
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -111,16 +111,20 @@ function drawGun(renderer, state, macron, x, feetY, sheet = false) {
   const blink = locked && Math.floor(state.tick / 2) % 2;
   ctx.fillStyle = blink ? '#ffffff' : '#ff2340'; ctx.beginPath(); ctx.arc(target.x, target.y, locked ? 7 : 5, 0, Math.PI * 2); ctx.fill();
 }
-/** Brigitte charge sa baffe : sa main brille de plus en plus. */
+/** Main qui arme la baffe, relative aux pieds (en hauteurs de personnage), selon la pose 2 ou 4 de la planche de combat. */
+const SLAP_HAND = { 1: { x: 0.2, y: 0.78 }, 2: { x: 0.2, y: 0.78 } };
+/** Brigitte arme sa baffe : la main levée brille de plus en plus jusqu’à la frappe. */
 function drawSlapCharge(renderer, state, brigitte, x, feetY) {
-  const slap = state.boss.slap;
-  if (!slap || slap.phase !== 'windup') return;
-  const { ctx, metrics: m } = renderer, hz = renderer.config.balance.simulation_architecture.fixed_tick_hz;
-  const k = Math.min(1, (state.tick - slap.start) / (renderer.config.balance.boss_macron.slap.windup_seconds * hz));
-  const hx = x - slap.direction * m.characterHeight * 0.22, hy = feetY - m.characterHeight * 0.95;
-  const glow = ctx.createRadialGradient(hx, hy, 2, hx, hy, 14 + k * 26);
+  const slap = state.boss.slap, attack = slap && state.attacks.find(a => a.id === slap.attack_id);
+  if (!attack || attack.elapsed_ticks >= attack.windup_ticks) return;
+  const { ctx, metrics: m } = renderer;
+  const k = Math.min(1, attack.elapsed_ticks / Math.max(1, attack.windup_ticks));
+  const hand = SLAP_HAND[attack.step] ?? SLAP_HAND[2];
+  const hx = x + attack.direction * m.characterHeight * hand.x, hy = feetY - m.characterHeight * hand.y;
+  const r = m.characterHeight * (0.06 + k * 0.12);
+  const glow = ctx.createRadialGradient(hx, hy, 1, hx, hy, r);
   glow.addColorStop(0, '#fffbe0'); glow.addColorStop(0.4, '#ffcf3acc'); glow.addColorStop(1, '#ff7a1a00');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(hx, hy, 14 + k * 26, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill();
 }
 function drawHelicopter(renderer, state, alpha) {
   const heli = state.boss.heli;
@@ -130,12 +134,14 @@ function drawHelicopter(renderer, state, alpha) {
   const hover = m.groundY + m.characterHeight * 0.04;
   let x = renderer.screenX(heli.x), y = hover;
   if (t < 2) y = hover - (1 - t / 2) ** 2 * m.groundY * 1.2;
-  if (t > 5.2) { const u = t - 5.2; y = hover - u * u * 60; x += u * u * 90; }
+  const takeoff = ((heli.takeoff ?? heli.start + 5.2 * hz) - heli.start) / hz;
+  if (t < 0) return null;
+  if (t > takeoff) { const u = t - takeoff; y = hover - u * u * 60; x += u * u * 90; }
   const body = renderer.assets.get('boss-helico'), rotor = renderer.assets.get('boss-rotor');
   if (!body || !rotor) { void renderer.assets.load('boss-helico'); void renderer.assets.load('boss-rotor'); return { x, y }; }
   // Super Puma de profil, nez vers la gauche (vers le perron) ; roues posées à `hover`.
   const [bx, by, bw, bh] = HELI.body, k = m.characterHeight * 1.7 / bh;
-  const bob = t < 2 || t > 5.2 ? Math.sin(t * 9) * 2 : 0;
+  const bob = t < 2 || t > takeoff ? Math.sin(t * 9) * 2 : 0;
   ctx.save(); ctx.translate(x, y + bob); ctx.scale(k, k);
   ctx.drawImage(body, bx, by, bw, bh, -bw / 2, -bh, bw, bh);
   // Pales : trois images floues qui alternent, étirées au diamètre du rotor.
@@ -184,13 +190,15 @@ export function drawBossMode(renderer, state, previous, alpha) {
   for (const entity of entities) {
     if (entity.boss_hidden && entity.id === BOSS_IDS.macron && state.stage === 'brigitte') { heads.set(entity.id, drawHiddenMacron(renderer, state, entity, time)); continue; }
     if (entity.disappeared || entity.expired || entity.boss_hidden || entity.boss_aboard) continue;
+    // Personnage qui sort de l’ombre d’une porte (ou y rentre) : fondu.
+    const fade = entity.boss_alpha ?? 1;
     const old = olds.get(entity.id) || entity;
     const x = Math.abs(old.x - entity.x) > 3 ? entity.x : old.x + (entity.x - old.x) * alpha;
     const h = (old.combat?.height ?? 0) + ((entity.combat?.height ?? 0) - (old.combat?.height ?? 0)) * alpha;
     const support = state.platforms.length ? arenaSupportHeight(state, x, h) ?? Math.min(0, h) : 0;
     renderer.metrics = { ...m, groundY: m.groundY - support * m.characterHeight };
     // Le double de « En même temps » est un peu translucide… mais à peine.
-    if (entity.boss_double) ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = fade * (entity.boss_double ? 0.9 : 1);
     const lanceur = entity.id === BOSS_IDS.macron && !entity.combat?.attack_id && !entity.combat?.stun_ticks && !entity.moving ? lanceurFrame(state) : null;
     if (lanceur == null || !drawSheetFrame(renderer, 'boss-macron-lanceur', MACRON_LANCEUR[lanceur], renderer.screenX(x), m.groundY - h * m.characterHeight, entity.facing || -1))
       renderer.drawPerson({ ...entity, x, combat: entity.combat && { ...entity.combat, height: Math.max(0, h - support) } }, renderer.screenX(x), state);
@@ -200,7 +208,7 @@ export function drawBossMode(renderer, state, previous, alpha) {
     if (entity.id === BOSS_IDS.macron) drawGun(renderer, state, entity, renderer.screenX(x), feetY, lanceur != null);
     if (entity.id === BOSS_IDS.brigitte) drawSlapCharge(renderer, state, entity, renderer.screenX(x), feetY);
     if (entity.role === 'CANDIDAT') heads.set(entity.id, { x: renderer.screenX(x), y: feetY - m.characterHeight * 1.12 });
-    if (entity.role === 'CANDIDAT' && !entity.is_ko) tags.push([entity, renderer.screenX(x), feetY]);
+    if (entity.role === 'CANDIDAT' && !entity.is_ko && fade > 0.5) tags.push([entity, renderer.screenX(x), feetY]);
   }
   // Étiquettes au-dessus des têtes, comme au Débat télé (pendant le combat seulement).
   if (state.phase === 'FIGHT') drawTags(renderer, state, tags);
@@ -210,10 +218,12 @@ export function drawBossMode(renderer, state, previous, alpha) {
     : heads.get(speaker === 'macron' ? BOSS_IDS.macron : BOSS_IDS.brigitte) ?? (speaker === 'macron' ? { x: renderer.screenX(BOSS_DOOR_X[state.map_id] ?? 20), y: m.groundY - m.characterHeight * 1.6 } : null);
   const shout = state.boss.shout && state.tick < state.boss.shout.until ? state.boss.shout : null;
   if (shout && state.phase === 'FIGHT') { const at = speakerHead(shout.speaker); if (at) drawShout(renderer, shout.text, at.x, at.y); }
-  // Fuite : « On se reverra ! » reste affiché jusqu’au départ de l’hélicoptère.
-  const scene = state.boss.scene, escaping = scene?.id === 'escape';
-  const line = escaping ? (state.boss.heli && (state.tick - state.boss.heli.start) / hz > 3.6 ? scene.lines[0] : null) : scene?.lines.find(l => state.tick >= l.from && state.tick < l.to);
+  const scene = state.boss.scene;
+  const line = scene?.lines.find(l => state.tick >= l.from && state.tick < l.to);
   if (line) { const at = speakerHead(line.speaker); if (at) drawShout(renderer, line.text, at.x, at.y); }
+  // Changement de décor : fondu au noir.
+  const black = screenFadeAt(state, state.tick + alpha);
+  if (black > 0.001) { ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0); ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, black)})`; ctx.fillRect(0, 0, width, height); }
   renderer.metrics = original; renderer.screenX = originalScreenX;
 }
 
@@ -225,14 +235,13 @@ export class BossModeDisplay {
     this.config = config; this.actions = actions;
     const game = document.getElementById('game') || document.body;
     this.layer = document.createElement('div'); this.layer.id = 'boss-layer'; this.layer.hidden = true;
-    // Même bandeau que le Débat télé : le joueur à gauche, le boss à droite (sa barre de vie est coupée en trois phases).
+    // Même bandeau que le Débat télé : le joueur à gauche, le boss à droite (une seule barre de vie, coupée en trois sous-barres, une par phase).
     this.layer.innerHTML = `<div class="boss-hud">
         <div class="boss-player"></div>
         <div class="debate-fighter boss-card" style="--fighter-color:#e2342e;--camp-color:#1f3b73" aria-label="Vie du boss">
           <span class="boss-portrait"></span>
           <div class="debate-fighter-name boss-title"><strong></strong><small></small></div><output></output>
           <div class="debate-fighter-hp boss-hp" role="img"><i data-segment="perron"><b></b></i><i data-segment="palais"><b></b></i><i data-segment="brigitte"><b></b></i></div>
-          <div class="boss-hp-labels" aria-hidden="true"><span>Le perron</span><span>Le palais</span><span>Brigitte</span></div>
         </div>
       </div>
       <div class="boss-continues" aria-label="Reprises restantes"></div>
@@ -249,8 +258,8 @@ export class BossModeDisplay {
     this.result.addEventListener('click', event => { if (event.target.closest('[data-boss-action="summary"]')) this.actions.summary?.(); });
     this.reset();
   }
-  reset() { this.signature = null; this.bannerKey = null; this.resultShown = false; this.lastStage = null; this.layer.hidden = true; this.result.hidden = true; this.result.replaceChildren(); this.banner.hidden = true; this.credits.hidden = true; }
-  hide() { this.reset(); }
+  reset() { this.signature = null; this.bannerKey = null; this.resultShown = false; this.lastStage = null; this.layer.hidden = true; this.result.hidden = true; this.result.replaceChildren(); this.banner.hidden = true; }
+  hide() { this.reset(); this.credits.hidden = true; this.layer.classList.remove('credits-only'); }
   buildPlayer(state) {
     const fighter = state.candidates.find(c => c.id === state.local_candidate_id);
     const faction = this.config.prototype.presentation.factions[fighter.faction_id];
@@ -286,10 +295,13 @@ export class BossModeDisplay {
     // Un seul essai (continues = 0) : pas de cœurs à l’écran.
     const lives = this.config.balance.boss_macron.continues > 0 ? '♥'.repeat(b.continues_left + (state.phase === 'CONTINUE' ? 0 : 1)) : '';
     if (this.continues.textContent !== lives) { this.continues.textContent = lives; this.continues.setAttribute('aria-label', `${b.continues_left} reprise${b.continues_left > 1 ? 's' : ''} restante${b.continues_left > 1 ? 's' : ''}`); }
-    setClass(this.cinema, 'on', state.phase === 'SCENE');
+    setClass(this.cinema, 'on', state.phase === 'SCENE' && !!b.scene?.cinema);
     // Bandeau central.
     let text = null;
-    if (b.scene?.id === 'intro' && state.tick - b.scene.started_tick < hz * 1.6) text = 'BOSS FINAL';
+    // Le générique de la fausse fin s’efface à 5,3 s : « BOSS FINAL » juste après, avant la première réplique.
+    if (b.scene?.id === 'intro' && state.tick - b.scene.started_tick >= hz * 5.4 && state.tick - b.scene.started_tick < hz * 6.25) text = 'BOSS FINAL';
+    if (b.scene?.id === 'defaite') text = fighter.ko_reason === 'FALL' ? 'CHUTE !' : 'K.O. !';
+    if (b.scene?.id === 'escape' && state.tick - b.scene.started_tick < hz * 1.2) text = 'K.O. !';
     if (state.phase === 'FIGHT' && b.fight_started_tick != null && state.tick - b.fight_started_tick < hz * 1.1) text = { perron: 'PHASE 1', palais: 'PHASE 2', brigitte: 'PHASE 3' }[state.stage];
     if (state.phase === 'CONTINUE') text = fighter.ko_reason === 'FALL' ? 'CHUTE !' : 'K.O. !';
     if (state.phase === 'CONTINUE' && b.continue_tick - state.tick < hz * 1.3) text = `REPRISE · encore ${b.continues_left}`;
@@ -312,17 +324,17 @@ export class BossModeDisplay {
     this.result.replaceChildren(panel); this.result.hidden = false;
     panel.querySelector('button').focus({ preventScroll: true });
   }
-  /** Fausse fin : un générique démarre… puis se fige. Résolu quand le boss peut commencer. */
+  /** Fausse fin : le générique défile par-dessus la cour de l’Élysée… puis se fige quand Macron sort (4,3 s). */
   fakeEnding() {
     const credits = this.credits;
-    this.layer.hidden = false; this.player.replaceChildren(); this.signature = null;
+    this.layer.hidden = false;
     this.layer.classList.add('credits-only');
     credits.innerHTML = `<div class="boss-credits-roll"><h2>FIN</h2><p>Présidentielle 2027</p><p>Merci d’avoir joué !</p><p class="small">Le nouveau président entre à l’Élysée…</p></div><p class="boss-credits-stop">… pas si vite.</p>`;
     credits.hidden = false;
     const quick = reducedMotion();
     return new Promise(resolve => {
-      setTimeout(() => credits.classList.add('stopped'), quick ? 200 : 3200);
-      setTimeout(() => { credits.hidden = true; credits.classList.remove('stopped'); this.layer.classList.remove('credits-only'); resolve(); }, quick ? 900 : 5200);
+      setTimeout(() => credits.classList.add('stopped'), quick ? 200 : 4300);
+      setTimeout(() => { credits.hidden = true; credits.classList.remove('stopped'); this.layer.classList.remove('credits-only'); resolve(); }, quick ? 900 : 5400);
     });
   }
 }

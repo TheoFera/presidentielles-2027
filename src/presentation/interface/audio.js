@@ -129,6 +129,8 @@ export function soundCues(events = [], since, localId, faction) {
     else if (event.type === 'CandidateKO' && mine) cues.push('ko');
     else if (event.type === 'DebateKnockout') cues.push('ko', 'cheer');
     else if (event.type === 'DebateFightStarted') cues.push('tick-final');
+    // Boss final : l’hélicoptère de Macron arrive, puis repart.
+    else if (event.type === 'BossHelicopter') cues.push('rotor');
     else if (event.type === 'DebateRoundStarted') cues.push('news');
     else if (event.type === 'UltimateActivated' && mine) cues.push('ultimate');
     else if (event.type === 'UltimateReady' && mine) cues.push('ultimate-ready');
@@ -308,6 +310,8 @@ export class GameAudio {
       case 'reveal': ['C5', 'E5', 'G5', 'C6', 'E6'].forEach((note, i) => this.tone(f(n(note)), t + i * 0.06, 0.14, 'square', 0.065, bus, 4200)); this.burst(t + 0.28, 0.5, 0.08, bus, 'bandpass', 1400, 0.12); break;
       // Déclic d'appareil photo (scène d'ouverture) : clic sec puis petit retour du rideau.
       case 'shutter': this.burst(t, 0.025, 0.14, bus, 'highpass', 5200); this.burst(t + 0.045, 0.04, 0.08, bus, 'bandpass', 2400); break;
+      // Rotor d’hélicoptère : battements sourds qui enflent puis s’éloignent (2,6 s).
+      case 'rotor': for (let i = 0; i < 26; i++) { const k = Math.sin(Math.PI * (i + 1) / 27); this.burst(t + i * 0.1, 0.07, 0.05 + 0.16 * k, bus, 'lowpass', 260); } break;
       case 'tick': this.tone(1000, t, 0.05, 'sine', 0.16, bus); break;
       case 'tick-final': this.tone(1500, t, 0.08, 'sine', 0.2, bus); break;
       default: break;

@@ -485,7 +485,9 @@ function updateTemporaryUnits(sim) {
     const fromX = unit.x;
     // Boss final : les CRS de Macron tiennent leur poste au lieu de suivre leur candidat.
     moveNpcTowards(sim, unit, unit.hold_x ?? combatPosition(state, owner.x + unit.follow_offset), s.follow_speed);
-    const target = nearestEnemy(state, unit, s.attack_range + config.balance.candidate_combat.target_radius);
+    let target = nearestEnemy(state, unit, s.attack_range + config.balance.candidate_combat.target_radius);
+    // Boss final : la ligne de CRS ne frappe que devant elle ; une fois franchie, on est passé.
+    if (target && unit.front_only && combatDelta(state, unit.x, target.x) * unit.hold_facing <= 0) target = null;
     unit.combat.target_id = target?.id || null;
     // Sans adversaire, un CRS regarde où il marche (comme Philippe) et garde ce sens à l’arrêt :
     // sinon celui de gauche avançait à reculons quand le candidat partait à droite.
@@ -493,8 +495,8 @@ function updateTemporaryUnits(sim) {
     const d = combatDelta(state, unit.x, target.x);
     unit.facing = Math.sign(d) || unit.facing;
     if (Math.abs(d) <= s.attack_range + config.balance.candidate_combat.target_radius) startNpcAttack(sim, unit, 'CRS', {
-      range: s.attack_range, damage: s.guard_hit_hidden_damage, knockback: s.guard_knockback,
-      electoral_damage: s.electoral_damage, cooldown_seconds: s.attack_cooldown_seconds });
+      range: s.attack_range, damage: unit.attack_damage ?? s.guard_hit_hidden_damage, knockback: s.guard_knockback,
+      electoral_damage: s.electoral_damage, cooldown_seconds: unit.attack_cooldown_seconds ?? s.attack_cooldown_seconds });
   }
   const expiredOwners = new Set(state.temporary_units.filter(t => t.expired).map(t => t.id));
   state.projectiles = state.projectiles.filter(p => !expiredOwners.has(p.owner_id));

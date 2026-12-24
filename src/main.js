@@ -468,13 +468,14 @@ async function start() {
     }
     const loading = Promise.all(bossAssetIds(renderer.assets.manifest, player.faction, player.style).map(id => renderer.assets.load(id)));
     try {
-      await bossDisplay.fakeEnding();
       await loading;
       bossMatch = new BossMatch(config, player, { seed: Math.floor(Math.random() * 2 ** 31) || 1, difficulty: state?.ai_difficulty, startAt });
     } catch (error) { bossStarting = false; showError(error); return; }
     bossState = bossMatch.getState(); bossPrevious = bossState;
     document.body.classList.add('debate-mode', 'boss-mode');
     bossStarting = false; paused = false; clock.reset(); input.clear(); human.reset(); canvas.focus();
+    // Fausse fin : le générique défile par-dessus la cour de l’Élysée, où le candidat arrive déjà (scène d’intro).
+    if (!startAt) void bossDisplay.fakeEnding();
   }
   function stopBoss() {
     bossMatch = null; bossState = null; bossPrevious = null; bossStarting = false;

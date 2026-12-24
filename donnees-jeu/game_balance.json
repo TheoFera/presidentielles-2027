@@ -1227,22 +1227,22 @@
   "boss_macron": {
     "continues": 0,
     "continue_seconds": 2.6,
-    "macron_hp": { "perron": 105, "palais": 110 },
-    "brigitte_hp": 100,
-    "sbire_hp": 40,
+    "macron_hp": { "perron": 90, "palais": 95 },
+    "brigitte_hp": 90,
+    "sbire_hp": 30,
     "sbire_ai": "facile",
     "melee_tempo": { "perron": 0.55, "palais": 0.55 },
     "max_attackers": 1,
     "waiting_distance_units": 3.5,
-    "crs_waves": [3, 4, 5],
+    "crs_waves": [2, 3, 4], "crs_damage": 6, "crs_cooldown_seconds": 1.8,
     "crs_hidden_durability": 90,
     "crs_spacing_units": 0.5,
     "shockwave_knockback": 14,
     "shockwave_invulnerable_seconds": 2.4,
-    "flashball": { "aim_seconds": 1.15, "lock_seconds": 0.3, "shots_per_clip": 3, "between_shots_seconds": 0.7, "reload_seconds": 2.8, "speed": 14, "damage": 8, "knockback": 7, "stun_seconds": 0.45, "radius": 0.3 },
+    "flashball": { "aim_seconds": 1.15, "lock_seconds": 0.3, "shots_per_clip": 3, "between_shots_seconds": 0.7, "reload_seconds": 2.8, "speed": 14, "damage": 6, "knockback": 7, "stun_seconds": 0.45, "radius": 0.3 },
     "split_after_seconds": 4,
     "resplit_seconds": 8,
     "double_distance_units": 3.4,
-    "slap": { "range_units": 3.2, "windup_seconds": 1.0, "lunge_seconds": 0.22, "lunge_units": 2.6, "recovery_seconds": 1.15, "cooldown_seconds": 0.9, "damage": 16, "knockback": 14, "stun_seconds": 0.75, "double_below_ratio": 0.3, "walk_speed": 3.2 }
+    "slap": { "range_units": 3.5, "windup_seconds": 0.6, "lunge_seconds": 0.22, "lunge_units": 2.6, "recovery_seconds": 0.9, "strike_recovery_seconds": 0.35, "reach_units": 0.6, "cooldown_seconds": 0.5, "damage": 12, "knockback": 14, "stun_seconds": 0.75, "double_below_ratio": 0.3, "walk_speed": 3.2 }
   }
 }
