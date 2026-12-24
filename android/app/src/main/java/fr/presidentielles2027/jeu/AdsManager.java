@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Publicités AdMob. Le jeu choisit le moment (src/presentation/menus/ads.js, fin de partie) ;
- * ici on demande le consentement (RGPD), on précharge les pubs et on les affiche sur demande :
+ * ici on vérifie le consentement (RGPD), on précharge les pubs et on les affiche sur demande :
  * - interstitielle : plein écran après un clic de fin de partie ;
  * - récompensée : vidéo que le joueur choisit de regarder pour débloquer un candidat de plus.
  * Pont JavaScript : window.PTJNativeAds. Sans identifiant de bloc d'annonces, rien n'est chargé.
@@ -64,16 +64,31 @@ final class AdsManager {
         return new Bridge();
     }
 
-    /** Au lancement : formulaire de consentement si la loi l'exige (Europe), puis préchargement. */
+    /**
+     * Au lancement : Google demande de vérifier à chaque fois si un accord est nécessaire (Europe).
+     * La vérification est silencieuse : le formulaire ne s'affiche PAS ici. Le jeu le demande lui-même
+     * à la fin de la première partie, après un écran d'explication (askConsent, src/presentation/menus/ads.js).
+     * Tant que le joueur n'a pas répondu, rien n'est chargé : ni le SDK des pubs, ni aucune pub.
+     */
     void start() {
         if (unitId.isEmpty() && rewardedUnitId.isEmpty()) return;
         consent = UserMessagingPlatform.getConsentInformation(activity);
         ConsentRequestParameters parameters = new ConsentRequestParameters.Builder().build();
-        consent.requestConsentInfoUpdate(activity, parameters,
-                () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, formError -> initialize()),
-                requestError -> initialize());
-        // Consentement déjà donné lors d'un lancement précédent : inutile d'attendre la réponse.
+        consent.requestConsentInfoUpdate(activity, parameters, this::initialize, requestError -> initialize());
+        // Accord déjà donné lors d'un lancement précédent (ou inutile hors d'Europe) : inutile d'attendre la réponse.
         initialize();
+    }
+
+    /** Formulaire de Google, à la demande du jeu ; le jeu reçoit ensuite « done » par window.PTJNativeAdsResult. */
+    private void askConsent(String requestId) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            reply(requestId, "done");
+            return;
+        }
+        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, formError -> {
+            initialize();
+            reply(requestId, "done");
+        });
     }
 
     private void initialize() {
@@ -180,10 +195,14 @@ final class AdsManager {
 
     private void finish(String requestId, String status) {
         showing = false;
-        script.run("window.PTJNativeAdsResult && window.PTJNativeAdsResult("
-                + JSONObject.quote(requestId) + "," + JSONObject.quote(status) + ")");
+        reply(requestId, status);
         load();
         loadRewarded();
+    }
+
+    private void reply(String requestId, String status) {
+        script.run("window.PTJNativeAdsResult && window.PTJNativeAdsResult("
+                + JSONObject.quote(requestId) + "," + JSONObject.quote(status) + ")");
     }
 
     /** Méthodes appelées par le JavaScript du jeu (sur un fil secondaire). */
@@ -220,7 +239,22 @@ final class AdsManager {
             return true;
         }
 
-        /** En Europe, le joueur doit pouvoir revoir ses choix : le menu affiche alors un bouton « Pubs ». */
+        /** true si le joueur doit encore donner (ou refuser) son accord : le jeu l'explique puis appelle askConsent. */
+        @JavascriptInterface
+        public boolean consentPending() {
+            return consent != null && !consent.canRequestAds()
+                    && consent.getConsentStatus() == ConsentInformation.ConsentStatus.REQUIRED;
+        }
+
+        /** Affiche le formulaire de Google ; le résultat (« done ») arrive par window.PTJNativeAdsResult. */
+        @JavascriptInterface
+        public boolean askConsent(String requestId) {
+            if (consent == null) return false;
+            handler.post(() -> AdsManager.this.askConsent(requestId));
+            return true;
+        }
+
+        /** En Europe, le joueur doit pouvoir revoir ses choix : le menu affiche alors un bouton « Confidentialité ». */
         @JavascriptInterface
         public boolean privacyOptionsRequired() {
             return consent != null && consent.getPrivacyOptionsRequirementStatus()

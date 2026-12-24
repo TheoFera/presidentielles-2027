@@ -6,10 +6,16 @@
 // - site web : Google AdSense, API « H5 Games Ads » (adBreak) ;
 // - test sans compte Google : ajouter ?pub=simulation à l'adresse du jeu.
 // Si la pub n'est pas prête, le jeu continue aussitôt : le joueur n'attend jamais.
+// Consentement (Europe) : jamais à l'ouverture ; demandé à la fin de la première partie (voir consentPending()).
 import { ADSENSE_CLIENT, ADSENSE_TEST, AD_RULES } from '../../network/ads-config.js';
 import { APP_BUILD } from '../../app-build.js';
+import { showConsentNote } from './consent-note.js';
 
 export const ADS_STATS_KEY = 'presidentielles2027:pubs:v1';
+/** Simulation (?pub=simulation) : l'accord a déjà été demandé une fois sur cet appareil. */
+export const SIMULATED_CONSENT_KEY = 'presidentielles2027:accord-annonces-simulation:v1';
+/** Formulaire de Google laissé ouvert : au-delà, le jeu reprend quand même. */
+const CONSENT_MAX_MS = 15 * 60_000;
 const ADSENSE_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 const APP_HOST = 'appassets.androidplatform.net';
 /** Pub annoncée mais jamais refermée (régie bloquée) : le jeu reprend quand même. */
@@ -82,6 +88,16 @@ export class InterstitialAds {
     if (this.busy) return;
     const stats = countFinishedGame(this.stats(), placement);
     this.save(stats);
+    // Europe : l'accord n'est pas demandé à l'ouverture, mais ici, à la fin de la première partie,
+    // après une explication dans le style du jeu. Pas de pub cette fois : rien n'a pu être chargé avant.
+    if (this.consentPending()) {
+      this.busy = true;
+      try { await this.askConsent(); } catch { /* Formulaire indisponible : on continue. */ }
+      finally { this.busy = false; }
+      console.info(`[pub] ${placement} : accord demandé, pas de pub cette fois.`);
+      next();
+      return;
+    }
     const reason = this.provider ? adBlocker(stats, placement, this.now(), this.rules) : 'aucune régie configurée';
     if (reason) { console.info(`[pub] ${placement} : pas de pub (${reason}).`); next(); return; }
     this.busy = true;
@@ -205,6 +221,27 @@ export class InterstitialAds {
         adDismissed: () => { clearTimeout(ready); outcome?.(false); },
         adBreakDone: () => { clearTimeout(prepared); resolve(null); clearTimeout(ready); outcome?.(false); },
       });
+    });
+  }
+
+  /** Le joueur n'a encore jamais répondu à la demande d'accord (appli en Europe, ou simulation). */
+  consentPending() {
+    if (this.provider === 'android') { try { return !!this.native.consentPending?.(); } catch { return false; } }
+    if (this.provider === 'simulation') { try { return !this.storage?.getItem(SIMULATED_CONSENT_KEY); } catch { return false; } }
+    return false;
+  }
+  /** Explication du jeu, puis formulaire de Google (dans l'appli). Résout quand le joueur a répondu. */
+  async askConsent() {
+    await showConsentNote();
+    if (this.provider === 'simulation') { try { this.storage?.setItem(SIMULATED_CONSENT_KEY, '1'); } catch { /* Stockage indisponible. */ } return; }
+    if (this.provider !== 'android') return;
+    await new Promise(resolve => {
+      const id = `accord-${++this.requests}`;
+      const timer = setTimeout(() => { this.waiting.delete(id); resolve(); }, CONSENT_MAX_MS);
+      this.waiting.set(id, () => { clearTimeout(timer); resolve(); });
+      let accepted = false;
+      try { accepted = !!this.native.askConsent?.(id); } catch { accepted = false; }
+      if (!accepted) { clearTimeout(timer); this.waiting.delete(id); resolve(); }
     });
   }
 

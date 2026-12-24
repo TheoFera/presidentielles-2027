@@ -55,7 +55,16 @@ Les nombres (1 gratuit, +1 avec pub, 1 en seconde chance) se règlent dans `src/
 | Site web | **AdSense**, API « H5 Games Ads » (faite pour les jeux web ; `adBreak` de type `next` et `reward`) | `src/network/ads-config.js` |
 | Les deux | Règles de fréquence, son, simulation | `src/presentation/menus/ads.js`, tests `test/ads.test.js` (`npm run test:pubs`) |
 
-Le **consentement RGPD** (obligatoire en Europe) est affiché par Google : par le SDK « UMP » dans l'appli (déjà codé), et par AdSense sur le site (à activer dans AdSense, sans code).
+Le **consentement RGPD** (obligatoire en Europe) est affiché par Google : par le SDK « UMP » dans l'appli, et par AdSense sur le site (à activer dans AdSense, sans code).
+
+Dans l'appli, la demande n'apparaît **jamais à l'ouverture** :
+
+- au lancement, l'appli vérifie seulement, sans rien afficher, si un accord est nécessaire (Google demande cette vérification à chaque lancement) ;
+- tant que le joueur n'a pas répondu, rien n'est chargé : ni le SDK des pubs, ni aucune pub (ni interstitielle, ni récompensée) ;
+- à la **fin de la première partie** (clic sur « Rejouer », « Menu », « Revanche »…), un post-it « Financement de campagne », dans le style du jeu, explique pourquoi il y a des annonces ; « Continuer » ouvre ensuite le formulaire de Google. Pas de pub cette fois-là ;
+- le joueur peut changer d'avis dans son profil, bouton « Confidentialité » (« Mon compte » s'il est connecté).
+
+Le texte du formulaire de Google se règle dans AdMob → Confidentialité et messages (texte en français, bouton « Ne pas consentir »). Le post-it est dans `src/presentation/menus/consent-note.js`. Avec `?pub=simulation`, le post-it apparaît à la première fin de partie sur l'appareil (clé `presidentielles2027:accord-annonces-simulation:v1` du stockage local à effacer pour le revoir).
 
 ## Tester sans compte Google
 

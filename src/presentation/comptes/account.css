@@ -65,7 +65,7 @@
 .account-link { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 #start-menu .account-email { min-height: 40px; padding: 0 10px; font: 600 14px system-ui, sans-serif; color: #fff; background: #060b1c; border: 1px solid var(--arcade-gold); }
 .account-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; padding-top: 10px; border-top: 1px solid #3c4e78; }
-/* Choix des pubs et suppression : de simples liens discrets, obligatoires mais pas mis en avant. */
+/* Confidentialité (accord pour les annonces) et suppression : de simples liens discrets, obligatoires mais pas mis en avant. */
 #start-menu .account-foot-link:hover { color: #fff; }
 #start-menu :is(.account-delete-link, .account-foot-link) {padding: 6px 4px; font: 600 13px system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--arcade-muted); text-decoration: underline; background: none; border: 0; box-shadow: none; }
 #start-menu .account-delete-link:hover { color: #ff97b9; }
