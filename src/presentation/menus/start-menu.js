@@ -147,12 +147,12 @@ export class StartMenu {
     this.account.save(rememberTitle(this.account.get()));
     this.page('profile', 'Mon profil', profileContent(this.account.get(), { tab }));
     this.onProfile?.(this);
-    // Appli en Europe : le joueur peut revoir ses choix de consentement aux pubs (obligation RGPD).
+    // Appli en Europe : le joueur peut revoir son accord pour les annonces (obligation RGPD).
     // Connecté, le bouton est dans « Mon compte » ; sans compte, il reste ici pour rester accessible.
     if (this.ads?.privacyRequired() && !this.element.querySelector('#profile-account')) {
       const privacy = document.createElement('button');
-      privacy.type = 'button'; privacy.id = 'profile-ad-privacy'; privacy.textContent = 'Choix des pubs';
-      privacy.title = 'Choix de confidentialité des publicités';
+      privacy.type = 'button'; privacy.id = 'profile-ad-privacy'; privacy.textContent = 'Confidentialité';
+      privacy.title = 'Revoir votre accord pour les annonces';
       privacy.onclick = () => this.ads.openPrivacy();
       this.element.querySelector('.profile-account-actions')?.append(privacy);
     }

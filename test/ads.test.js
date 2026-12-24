@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adBlocker, adProvider, countFinishedGame, InterstitialAds, ADS_STATS_KEY } from '../src/presentation/menus/ads.js';
+import { adBlocker, adProvider, countFinishedGame, InterstitialAds, ADS_STATS_KEY, SIMULATED_CONSENT_KEY } from '../src/presentation/menus/ads.js';
 import { AD_RULES } from '../src/network/ads-config.js';
 
 const MIN = 60_000;
@@ -82,11 +82,53 @@ test('un second clic pendant la pub est ignoré', async () => {
 });
 
 test('simulation : une pub à chaque fin de débat', async () => {
-  const ads = new InterstitialAds({ storage: memory(), provider: 'simulation', native: undefined, now: () => 100 * MIN });
+  const storage = memory(); storage.setItem(SIMULATED_CONSENT_KEY, '1');
+  const ads = new InterstitialAds({ storage, provider: 'simulation', native: undefined, now: () => 100 * MIN });
   const shown = [];
   ads.show = async placement => { shown.push(placement); return 'viewed'; };
   for (let i = 0; i < 3; i++) await ads.afterGame('debate', () => {});
   assert.deepEqual(shown, ['debate', 'debate', 'debate']);
+});
+
+test('accord (Europe) : jamais à l’ouverture, demandé à la fin de la première partie, sans pub cette fois', async () => {
+  let pending = true; const asked = []; const shown = [];
+  const native = {
+    consentPending: () => pending,
+    askConsent: id => { asked.push(id); queueMicrotask(() => { pending = false; globalThis.PTJNativeAdsResult(id, 'done'); }); return true; },
+    show: id => { shown.push(id); queueMicrotask(() => globalThis.PTJNativeAdsResult(id, 'viewed')); return true; },
+  };
+  // Créer la régie (lancement de l'appli) ne demande rien.
+  const ads = new InterstitialAds({ storage: memory(), native, provider: 'android', now: () => 100 * MIN });
+  assert.equal(asked.length, 0);
+  const next = [];
+  await ads.afterGame('campaign', () => next.push(1));
+  assert.deepEqual(next, [1]);
+  assert.equal(asked.length, 1);
+  assert.equal(shown.length, 0, 'pas de pub juste après la demande d’accord');
+  await ads.afterGame('campaign', () => next.push(2));
+  assert.deepEqual(next, [1, 2]);
+  assert.equal(asked.length, 1, 'l’accord n’est demandé qu’une fois');
+  assert.equal(shown.length, 1);
+});
+
+test('accord : formulaire indisponible, la partie continue quand même', async () => {
+  const native = { consentPending: () => true, askConsent: () => false, show: () => false };
+  const ads = new InterstitialAds({ storage: memory(), native, provider: 'android' });
+  let continued = false;
+  await ads.afterGame('debate', () => { continued = true; });
+  assert.ok(continued);
+});
+
+test('simulation : la première fin de partie montre l’explication au lieu d’une pub', async () => {
+  const storage = memory();
+  const ads = new InterstitialAds({ storage, provider: 'simulation', native: undefined, now: () => 100 * MIN });
+  const shown = [];
+  ads.show = async placement => { shown.push(placement); return 'viewed'; };
+  await ads.afterGame('campaign', () => {});
+  assert.deepEqual(shown, []);
+  assert.equal(storage.getItem(SIMULATED_CONSENT_KEY), '1');
+  await ads.afterGame('campaign', () => {});
+  assert.deepEqual(shown, ['campaign']);
 });
 
 test('sans régie, aucune pub mais la partie continue', async () => {

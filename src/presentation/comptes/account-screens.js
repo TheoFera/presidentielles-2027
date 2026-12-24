@@ -175,7 +175,7 @@ export function showAccountSettings(menu, accounts, { back, signedOut = back } =
         ${emails.map(i => `<option value="${esc(i.provider)}" ${i.provider === me.newsletter.provider ? 'selected' : ''}>✉ ${esc(shownEmail(i))}</option>`).join('')}</select>` : ''}
       <p id="newsletter-status" class="menu-status" role="status"></p>
       <footer class="account-foot"><button type="button" id="account-logout" class="menu-primary">Se déconnecter</button>
-        ${menu.ads?.privacyRequired() ? '<button type="button" id="account-ad-privacy" class="account-foot-link" title="Choix de confidentialité des publicités">Choix des pubs</button>' : ''}
+        ${menu.ads?.privacyRequired() ? '<button type="button" id="account-ad-privacy" class="account-foot-link" title="Revoir votre accord pour les annonces">Confidentialité</button>' : ''}
         <button type="button" id="account-delete" class="account-delete-link">Supprimer le compte</button></footer>
     </section>
   </div>`, back);
