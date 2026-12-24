@@ -4,7 +4,7 @@ import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { GameSimulation } from '../src/simulation/game-simulation.js';
 import { candidateCombatPose, usesCandidateCombat, combatAtlasFor } from '../src/presentation/personnages/melenchon-combat.js';
 import { candidateExtraPose, extraAtlasesFor } from '../src/presentation/personnages/candidate-extra-poses.js';
-import { MINOR_ANIMATION_FILES, minorCombatAtlases, minorExtraAtlases, minorStandingAtlases } from '../src/presentation/personnages/minor-animation-sprites.js';
+import { MINOR_ANIMATION_FILES, minorCombatAtlases, minorExtraAtlases, minorStandingAtlases, MINOR_SHEET_CORRECTIONS } from '../src/presentation/personnages/minor-animation-sprites.js';
 import { MINOR_ANIMATION_DATA } from '../src/presentation/personnages/minor-animation-data.js';
 import { visualManifest } from '../src/presentation/rendu/visual-manifest.js';
 import { readPng } from '../scripts/lib/png.mjs';
@@ -184,7 +184,8 @@ test('Les six secondaires : garde, huit pas et persuasion à la taille de garde 
  for(const faction of Object.keys(MINOR_ANIMATION_FILES)) {
   for(const [sheet,indices]of [['combat',[0,1,2,3,4,5,6,7,9,10,11]],['movement',[0,1,2,3,4,5,6,7]],['actions',[0,1,4,5,6,7]]]) {
    const atlas=sheet==='combat'?minorCombatAtlases[faction]:minorExtraAtlases[faction][sheet];
-   const posture = faction === 'glucksmann' && sheet === 'combat' ? .92 : 1;
+   // Durif et Riner : planche d'actions dessinée plus petite, agrandie pour garder la tête de la garde.
+   const posture = (faction === 'glucksmann' && sheet === 'combat' ? .92 : 1) * (MINOR_SHEET_CORRECTIONS[faction]?.[sheet] ?? 1);
    for(const index of indices)for(const height of [80,150,220])assert.ok(Math.abs(atlas.frames[index][3]*characterFrameScale(atlas,index,height)-reference*height*posture)<(faction==='dupont_aignan'?height*.06:1e-10),faction+' '+sheet+' '+index);
   }
  }

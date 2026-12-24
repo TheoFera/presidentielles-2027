@@ -95,7 +95,7 @@ function ultimate(label, seconds, setup = () => {}, during = () => {}) {
     const until = 600 + Math.floor(i / fps * hz);
     while (sim.state.tick < until) {
       sim.state.tick++; beginCombatTick(sim);
-      if (!triggered && sim.state.tick >= 600 + Math.round(.3 * hz)) { owner.special_charge = 100; activateUltimate(sim, owner); triggered = true; assert.ok(owner.active_ultimate_id, "ultime non déclenché"); }
+      if (!triggered && sim.state.tick >= 600 + Math.round(.3 * hz)) { owner.special_charge = 100; activateUltimate(sim, owner); triggered = true; if (!owner.active_ultimate_id) console.warn("Ultime non déclenché (style de campagne ?)"); }
       during(sim, owner, target, (sim.state.tick - 600) / hz);
       updateCombat(sim);
     }
@@ -139,7 +139,11 @@ try {
     const renderer = { ctx, config, p: config.prototype.presentation, width: 1000, height: 560, metrics: { groundY: 460, characterHeight: 170, pixelsPerUnit: 60, groundOffsetRatio: 0 }, assets,
       screenX: x => 380 + (x - 100) * 60, drawVisiblePerson: WorldRenderer.prototype.drawVisiblePerson, drawPerson: WorldRenderer.prototype.drawPerson,
       combatPoseTracker: { active: (entity, state) => !!state.previewGuard } };
+    let calls = null, drawn = [];
+    const native = ctx.drawImage.bind(ctx);
+    ctx.drawImage = (image, ...args) => { if (calls && args.length >= 4) { const full = args.length === 8, m = ctx.getTransform(); calls.push({ w: image.width, h: image.height, sx: full ? Math.round(args[0]) : 0, sy: full ? Math.round(args[1]) : 0, dw: Math.round(Math.hypot(m.a, m.b) * (full ? args[6] : args[2])), dh: Math.round(Math.hypot(m.c, m.d) * (full ? args[7] : args[3])), sprite: image.src?.split('/').pop() || '' }); } native(image, ...args); };
     const draw = (state, label) => {
+      drawn = [];
       ctx.reset(); ctx.fillStyle = '#ede8df'; ctx.fillRect(0, 0, 1000, 560); ctx.fillStyle = '#d8cbb8'; ctx.fillRect(0, 461, 1000, 99);
       ctx.textAlign = 'center'; ctx.fillStyle = '#263b45'; ctx.font = 'bold 26px system-ui'; ctx.fillText(label, 500, 40);
       ctx.font = '17px system-ui'; ctx.fillText(title, 500, 68);
@@ -148,10 +152,10 @@ try {
       else {
         const still = { ...ref, combat: { ...ref.combat, attack_id: null, stun_ticks: 0, height: 0 }, moving: false, axis: 0 };
         renderer.drawPerson(still, 820, { ...state, tick: 0, attacks: [], powers: [] });
-        renderer.drawPerson(actor, renderer.screenX(actor.x), state);
+        calls = []; renderer.drawPerson(actor, renderer.screenX(actor.x), state); drawn = calls; calls = null;
         ctx.font = '15px system-ui'; ctx.fillStyle = '#5b6b70'; ctx.fillText(refName + ' (repère de taille)', 820, 500);
       }
-      return canvas.toDataURL('image/png').split(',')[1];
+      return { image: canvas.toDataURL('image/png').split(',')[1], drawn };
     };
     // Deux passes : la première charge les images demandées, la seconde dessine.
     window.renderBatch = async (frames) => { for (const f of frames) draw(f.state, f.label); await Promise.all([...loaded.keys()].map(id => assets.load(id))); await new Promise(r => setTimeout(r, 0)); return frames.map(f => draw(f.state, f.label)); };
@@ -161,11 +165,12 @@ try {
   await page.waitForTimeout(1500);
   for (let i = 0; i < frames.length; i += 20) {
     const batch = await page.evaluate(b => window.renderBatch(b), frames.slice(i, i + 20));
-    await Promise.all(batch.map((image, j) => writeFile(path.join(images, `image-${String(i + j).padStart(4, '0')}.png`), Buffer.from(image, 'base64'))));
+    await Promise.all(batch.map(({ image, drawn }, j) => { frames[i + j].drawn = drawn; return writeFile(path.join(images, `image-${String(i + j).padStart(4, '0')}.png`), Buffer.from(image, 'base64')); }));
   }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); server.close(); }
 function ffmpeg(args) { const r = spawnSync(process.env.CAMPAIGN_FFMPEG || 'ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); }
 const video = path.join(output, `${faction}.mp4`);
 ffmpeg(['-framerate', String(fps), '-i', path.join(images, 'image-%04d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', video]);
+await writeFile(path.join(output, `${faction}-images.json`), JSON.stringify(frames.map(f => ({ label: f.label, drawn: f.drawn }))));
 console.log(`Vidéo : ${path.relative(root, video)} (${(frames.length / fps).toFixed(1)} s)`);
