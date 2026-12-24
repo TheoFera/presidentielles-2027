@@ -100,19 +100,6 @@ test('Phase 2 : « En même temps », le vrai Macron est à droite ; Attal entre
   assert.ok(match.state.events.some(e => e.type === 'BossDoublePopped'));
 });
 
-test('Phase 2 : le tampon 49.3 tombe là où se tient le joueur', () => {
-  const match = new BossMatch(config, player, { seed: 7, startAt: 'palais' });
-  untilFight(match);
-  match.state.boss.next_split_tick = null;
-  find(match, BOSS_IDS.macron).x = 26;
-  run(match, Math.ceil(config.balance.boss_macron.stamp.every_seconds * hz) + 2);
-  assert.equal(match.state.boss.stamps.length, 1);
-  const before = me(match).debate_hp;
-  run(match, Math.ceil(config.balance.boss_macron.stamp.warning_seconds * hz) + 2);
-  assert.ok(match.state.boss.stamps[0].landed);
-  assert.ok(me(match).debate_hp <= before - config.balance.boss_macron.stamp.damage + 1e-9, 'le tampon ne fait pas mal');
-});
-
 test('Phase 3 : la baffe chargée de Brigitte jette du perron ; trois chutes = défaite, élection gagnée sans Macron', () => {
   const match = new BossMatch(config, player, { seed: 8, startAt: 'brigitte' });
   assert.equal(match.state.map_id, 'perron_haut');

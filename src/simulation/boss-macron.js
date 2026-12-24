@@ -62,7 +62,7 @@ const SCENES = {
   ], duration: 7.5, next: 'won' },
 };
 /** Phrases de combat (bulles courtes, sans arrêter l’action). */
-const SHOUTS = { shockwave: 'Je ne céderai rien !', split: 'En même temps !', stamp: '49.3 !', reload: 'Recharge…', slap: 'Tiens !' };
+const SHOUTS = { shockwave: 'Je ne céderai rien !', split: 'En même temps !', reload: 'Recharge…', slap: 'Tiens !' };
 
 export class BossMatch {
   /** player : { faction, style } du candidat élu. */
@@ -91,7 +91,7 @@ export class BossMatch {
         // Barre de vie : un segment par phase (perron, palais, Brigitte).
         segments: { perron: 1, palais: 1, brigitte: 1 },
         scene: null, shout: null, stage_started_tick: 0,
-        wave: 0, gun: null, splits: 0, next_split_tick: null, next_stamp_tick: null, stamps: [],
+        wave: 0, gun: null, splits: 0, next_split_tick: null,
         slap: null, slap_ready_tick: 0, heli: null, fight_started_tick: null,
       },
     };
@@ -126,7 +126,7 @@ export class BossMatch {
     const player = createFighter(this.baseConfig, this.player, s.local_candidate_id, stage === 'palais' ? 4 : stage === 'brigitte' ? 8 : 3, s.world.length);
     Object.assign(player, { team_id: 'joueur', debate_hp: hp, debate_initial_hp: hp, facing: 1 });
     const boss = s.boss;
-    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, stamps: [], next_stamp_tick: null, next_split_tick: null, splits: 0, shout: null, heli: null });
+    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, next_split_tick: null, splits: 0, shout: null, heli: null });
     if (stage === 'perron') {
       const macron = this.bossFighter(BOSS_IDS.macron, 'macron', 24.2, this.rules.macron_hp.perron);
       s.candidates = [player, macron];
@@ -202,7 +202,7 @@ export class BossMatch {
   startFight() {
     const s = this.state, b = s.boss;
     if (s.stage === 'perron') { this.spawnCrsWave(); this.resetGun(this.secondsToTicks(0.8)); }
-    if (s.stage === 'palais') { b.next_split_tick = s.tick + this.secondsToTicks(this.rules.split_after_seconds); b.next_stamp_tick = s.tick + this.secondsToTicks(this.rules.stamp.every_seconds); }
+    if (s.stage === 'palais') { b.next_split_tick = s.tick + this.secondsToTicks(this.rules.split_after_seconds); }
     if (s.stage === 'brigitte') b.slap_ready_tick = s.tick + this.secondsToTicks(0.6);
     this.emit('BossFightStarted', { stage: s.stage });
   }
@@ -315,7 +315,7 @@ export class BossMatch {
     const s = this.state, player = this.playerFighter, macron = this.find(BOSS_IDS.macron);
     if (!player || player.is_ko) return;
     if (s.stage === 'perron' && macron && !macron.is_ko) this.updateGun(macron, player);
-    if (s.stage === 'palais') { this.updateSplit(macron, player); this.updateStamps(sim, macron, player); }
+    if (s.stage === 'palais') { this.updateSplit(macron, player); }
     if (s.stage === 'brigitte') this.updateBrigitte(sim, player);
   }
   /** « En même temps » : deux Macron de part et d’autre du joueur ; le vrai est celui de droite. */
@@ -340,26 +340,6 @@ export class BossMatch {
       s.candidates.push(attal, retailleau);
       this.emit('BossReinforcements', {});
     }
-  }
-  /** Tampon « 49.3 » : son ombre suit le joueur, puis il tombe. */
-  updateStamps(sim, macron, player) {
-    const s = this.state, b = s.boss, r = this.rules.stamp;
-    if (macron && !macron.is_ko && b.next_stamp_tick != null && s.tick >= b.next_stamp_tick) {
-      b.stamps.push({ id: `stamp:${s.tick}`, x: player.x, warn_tick: s.tick, land_tick: s.tick + this.secondsToTicks(r.warning_seconds), landed: false });
-      b.next_stamp_tick = s.tick + this.secondsToTicks(r.every_seconds);
-      this.shout('macron', SHOUTS.stamp, 1.2);
-    }
-    for (const stamp of b.stamps) {
-      // L’ombre suit le joueur pendant la première moitié de l’alerte.
-      if (!stamp.landed && s.tick - stamp.warn_tick < (stamp.land_tick - stamp.warn_tick) / 2) stamp.x += Math.sign(player.x - stamp.x) * Math.min(Math.abs(player.x - stamp.x), 3 / this.hz);
-      if (stamp.landed || s.tick < stamp.land_tick) continue;
-      stamp.landed = true;
-      this.emit('BossStampLanded', { x: stamp.x });
-      if (macron && Math.abs(player.x - stamp.x) <= r.radius_units && (player.combat.height || 0) < 0.6)
-        hit(sim, macron, player, { kind: 'STAMP', strong: true, ranged: true, damage: r.damage, knockback: 0, stun_seconds: r.stun_seconds,
-          area_height: 0.5, area_radius: 1, direction: Math.sign(player.x - stamp.x) || 1 }, stamp.id);
-    }
-    b.stamps = b.stamps.filter(stamp => s.tick - stamp.land_tick < this.secondsToTicks(1.2));
   }
   /** Brigitte : marche vers le joueur, charge sa baffe (main qui brille), puis fonce. Ratée, elle souffle. */
   updateBrigitte(sim, player) {

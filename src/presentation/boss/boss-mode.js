@@ -182,38 +182,32 @@ function drawPerronHaut(renderer, state, time) {
   for (let k = 1; k < 6; k++) { const y = m.groundY + k * (h - m.groundY) / 6; ctx.beginPath(); ctx.moveTo(x0 - k * 6, y); ctx.lineTo(x0, y); ctx.moveTo(x1, y); ctx.lineTo(x1 + k * 6, y); ctx.stroke(); }
 }
 
+/** Phase 3 : Macron reste à l’écran, caché derrière un grand vase près de la porte ; il en sort la tête de temps en temps. */
+function drawHiddenMacron(renderer, state, macron, time) {
+  const { ctx, metrics: m } = renderer;
+  const x = renderer.screenX(BOSS_DOOR_X.perron_haut + 1.7), feetY = m.groundY, ch = m.characterHeight;
+  const potTop = feetY - ch * 0.6, potW = ch * 0.58;
+  // Coup d’œil : il se relève par moments, sinon seuls ses cheveux dépassent.
+  const cycle = (time % 3) / 3, peek = cycle < 0.5 ? 0 : Math.sin((cycle - 0.5) / 0.5 * Math.PI);
+  const sink = (1 - peek) * ch * 0.28;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - ch, 0, ch * 2, potTop + 2); ctx.clip();
+  renderer.metrics = { ...m, groundY: feetY + sink };
+  renderer.drawPerson({ ...macron, boss_hidden: false, is_ko: false, x: BOSS_DOOR_X.perron_haut + 1.7, facing: -1, moving: false, combat: { ...macron.combat, height: 0, stun_ticks: 0, attack_id: null } }, x, state);
+  renderer.metrics = m;
+  ctx.restore();
+  // Le grand vase de pierre.
+  const g = ctx.createLinearGradient(x - potW / 2, 0, x + potW / 2, 0);
+  g.addColorStop(0, '#cfc4ab'); g.addColorStop(0.45, '#f3ecdb'); g.addColorStop(1, '#a59877');
+  ctx.fillStyle = g; ctx.strokeStyle = '#6e6250'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - potW / 2, potTop); ctx.lineTo(x + potW / 2, potTop);
+  ctx.quadraticCurveTo(x + potW * 0.42, feetY - ch * 0.2, x + potW * 0.22, feetY); ctx.lineTo(x - potW * 0.22, feetY);
+  ctx.quadraticCurveTo(x - potW * 0.42, feetY - ch * 0.2, x - potW / 2, potTop); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8dfca'; ctx.fillRect(x - potW * 0.56, potTop - 4, potW * 1.12, 9); ctx.strokeRect(x - potW * 0.56, potTop - 4, potW * 1.12, 9);
+}
+
 // ——— Effets du boss ———
 
-function drawStamps(renderer, state, alpha, front) {
-  const { ctx, metrics: m } = renderer, hz = renderer.config.balance.simulation_architecture.fixed_tick_hz;
-  for (const stamp of state.boss.stamps) {
-    const x = renderer.screenX(stamp.x), now = state.tick + alpha;
-    const total = stamp.land_tick - stamp.warn_tick, k = Math.max(0, Math.min(1, (now - stamp.warn_tick) / total));
-    const r = renderer.config.balance.boss_macron.stamp.radius_units * m.pixelsPerUnit;
-    if (!front) {
-      // Ombre qui grossit, cercle rouge d’alerte.
-      ctx.fillStyle = `rgba(20, 10, 10, ${0.15 + k * 0.35})`; ctx.beginPath(); ctx.ellipse(x, m.groundY + 6, r * (0.4 + 0.6 * k), 10 + 6 * k, 0, 0, Math.PI * 2); ctx.fill();
-      if (!stamp.landed) { ctx.strokeStyle = '#e0283e'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(x, m.groundY + 6, r, 16, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
-      if (stamp.landed) {
-        // Empreinte encrée « 49.3 » au sol.
-        const fade = Math.max(0, 1 - (now - stamp.land_tick) / (1.2 * hz));
-        ctx.globalAlpha = fade; ctx.fillStyle = '#c4162c'; ctx.font = `900 ${Math.round(r * 0.6)}px ${IMPACT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.save(); ctx.translate(x, m.groundY + 6); ctx.scale(1, 0.35); ctx.fillText('49.3', 0, 0); ctx.restore(); ctx.globalAlpha = 1;
-      }
-      continue;
-    }
-    // Le tampon descend du haut de l’écran, puis remonte.
-    const fall = stamp.landed ? 1 - Math.min(1, (now - stamp.land_tick) / (0.5 * hz)) : Math.pow(k, 3);
-    if (fall <= 0.01) continue;
-    const bottom = m.groundY + 6 - (1 - fall) * m.groundY * 0.9, sw = r * 1.4, sh = r * 0.55;
-    ctx.fillStyle = '#6b3a1f'; ctx.fillRect(x - sw * 0.12, bottom - sh - r * 1.1, sw * 0.24, r * 1.1);
-    ctx.fillStyle = '#3b2414'; ctx.beginPath(); ctx.ellipse(x, bottom - sh - r * 1.1, sw * 0.3, sw * 0.18, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#2b2b30'; ctx.fillRect(x - sw / 2, bottom - sh, sw, sh * 0.6);
-    ctx.fillStyle = '#c4162c'; ctx.fillRect(x - sw / 2, bottom - sh * 0.4, sw, sh * 0.4);
-    ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(sh * 0.5)}px ${IMPACT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('49.3', x, bottom - sh * 0.7);
-  }
-}
-/** Flashball de Macron et laser de visée. */
 function drawGun(renderer, state, macron, x, feetY) {
   const { ctx, metrics: m } = renderer, gun = state.boss.gun;
   if (!gun || state.stage !== 'perron' || macron.combat?.attack_id || state.phase !== 'FIGHT') return;
@@ -301,18 +295,17 @@ export function drawBossMode(renderer, state, previous, alpha) {
   ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0); ctx.imageSmoothingEnabled = true;
   // Tremblement : onde de choc de Macron, tampon qui tombe.
   const shock = state.boss.shockwave_tick != null ? (state.tick + alpha - state.boss.shockwave_tick) / hz : 9;
-  const stomp = Math.min(9, ...state.boss.stamps.filter(s => s.landed).map(s => (state.tick + alpha - s.land_tick) / hz));
-  const shake = reducedMotion() ? 0 : Math.max(0, 1 - Math.min(shock, stomp) / 0.35) * 7;
+  const shake = reducedMotion() ? 0 : Math.max(0, 1 - shock / 0.35) * 7;
   if (shake) ctx.translate(Math.sin(time * 90) * shake, Math.cos(time * 77) * shake * 0.6);
   if (state.map_id === 'perron') drawPerron(renderer, state, time);
   else if (state.map_id === 'palais') drawPalais(renderer, state, time);
   else drawPerronHaut(renderer, state, time);
-  drawStamps(renderer, state, alpha, false);
   const heli = drawHelicopter(renderer, state, alpha);
   const olds = new Map([...(previous?.candidates || []), ...(previous?.temporary_units || [])].map(e => [e.id, e]));
   const entities = [...state.temporary_units, ...state.candidates].sort((a, b) => Number(!a.is_ko) - Number(!b.is_ko));
   const heads = new Map();
   for (const entity of entities) {
+    if (entity.boss_hidden && entity.id === BOSS_IDS.macron && state.stage === 'brigitte') { drawHiddenMacron(renderer, state, entity, time); heads.set(entity.id, { x: renderer.screenX(BOSS_DOOR_X.perron_haut + 1.7), y: m.groundY - m.characterHeight * 0.95 }); continue; }
     if (entity.disappeared || entity.expired || entity.boss_hidden || entity.boss_aboard) continue;
     const old = olds.get(entity.id) || entity;
     const x = Math.abs(old.x - entity.x) > 3 ? entity.x : old.x + (entity.x - old.x) * alpha;
@@ -329,7 +322,6 @@ export function drawBossMode(renderer, state, previous, alpha) {
     if (entity.id === BOSS_IDS.brigitte) drawSlapCharge(renderer, state, entity, renderer.screenX(x), feetY);
     if (entity.role === 'CANDIDAT') heads.set(entity.id, { x: renderer.screenX(x), y: feetY - m.characterHeight * 1.12 });
   }
-  drawStamps(renderer, state, alpha, true);
   drawCombatEffects(renderer, state, false);
   // Cris de combat et répliques des scènes, au-dessus de la tête de celui qui parle.
   const speakerHead = speaker => speaker === 'macron' && heli && state.boss.scene?.id === 'escape' && !heads.has(BOSS_IDS.macron) ? { x: heli.x - 20, y: heli.y - m.characterHeight * 0.9 }
@@ -398,7 +390,8 @@ export class BossModeDisplay {
     parts.lagRatio = Math.max(ratio, parts.lagRatio - elapsed * 0.45); setStyle(parts.lag, 'width', `${parts.lagRatio * 100}%`);
     const value = String(Math.ceil(fighter.debate_hp)); if (parts.value.textContent !== value) parts.value.textContent = value;
     setStyle(parts.ultimate, 'width', `${Math.min(1, fighter.special_charge / this.config.balance.special_charge.required_points) * 100}%`);
-    const lives = '♥'.repeat(b.continues_left + (state.phase === 'CONTINUE' ? 0 : 1)) || '';
+    // Un seul essai (continues = 0) : pas de cœurs à l’écran.
+    const lives = this.config.balance.boss_macron.continues > 0 ? '♥'.repeat(b.continues_left + (state.phase === 'CONTINUE' ? 0 : 1)) : '';
     if (this.continues.textContent !== lives) { this.continues.textContent = lives; this.continues.setAttribute('aria-label', `${b.continues_left} reprise${b.continues_left > 1 ? 's' : ''} restante${b.continues_left > 1 ? 's' : ''}`); }
     setClass(this.cinema, 'on', state.phase === 'SCENE');
     // Bandeau central.
