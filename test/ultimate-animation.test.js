@@ -9,7 +9,7 @@ import {withEuropeUltimate} from './reserve-ultimates.js';
 import {ultimateAtlases} from '../src/presentation/effets/ultimate-sprite-data.js';
 import {waveEffectAtlas} from '../src/presentation/effets/wave-sprites.js';
 import {ultimateGuardAtlases} from '../src/presentation/effets/ultimate-guard-sprites.js';
-import {ultimateCharacterPose,scarfPose,drawUltimateCharacter,drawUltimateProjectile,drawUltimateEffect,molotovArcHeight,SURGE_HEIGHT_RATIO} from '../src/presentation/effets/ultimate-sprites.js';
+import {ultimateCharacterPose,scarfPose,drawUltimateCharacter,drawUltimateProjectile,drawUltimateEffect,molotovArcHeight,SURGE_HEIGHT_RATIO,crsVariant} from '../src/presentation/effets/ultimate-sprites.js';
 import {drawStyleEffects} from '../src/presentation/effets/style-effects.js';
 import {visualManifest} from '../src/presentation/rendu/visual-manifest.js';
 import {usesCandidateCombat,drawCandidateCombat,MELENCHON_HEIGHT_STRETCH} from '../src/presentation/personnages/melenchon-combat.js';
@@ -391,7 +391,7 @@ test('CRS : ils marchent dans le sens de Lisnard et sur la pose debout animée, 
     for(const g of guards){
       assert.equal(g.facing,direction,`CRS ${g.id} au tick ${state.tick}`);
       const pose=ultimateCharacterPose(g,state,config);
-      assert.deepEqual([pose.sheet,pose.frame,pose.walking],['wall',0,true]);
+      assert.deepEqual([pose.sheet,pose.frame,pose.walking],[crsVariant(g.id)?'wall_b':'wall',0,true]);
     }
   }
   // Arrêtés, ils gardent le sens de leur dernière marche.
@@ -400,4 +400,14 @@ test('CRS : ils marchent dans le sens de Lisnard et sur la pose debout animée, 
   const r=recordingRenderer();guards[0].moving=true;
   assert.equal(drawUltimateCharacter(r,guards[0],100,state),true);
   assert.equal(r.calls.filter(c=>c[0]==='drawImage').length,3);
+});
+
+test('CRS : deux têtes sur la même planche, la même que leur portrait', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `boss:crs:${i}`);
+  const variants = new Set(ids.map(crsVariant));
+  assert.deepEqual([...variants].sort(), [0, 1]);
+  for (const id of ids) {
+    const pose = ultimateCharacterPose({ id, role: 'CRS', combat: {}, moving: false }, { tick: 0, attacks: [] }, config);
+    assert.equal(pose.sheet, crsVariant(id) ? 'wall_b' : 'wall');
+  }
 });

@@ -30,6 +30,7 @@ export const visualManifest = {
   'ultimate-bardella-v1': { file: new URL('../../../assets/images/pouvoirs/bardella-v1.png', import.meta.url).href },
   'ultimate-zemmour-v1': { file: new URL('../../../assets/images/pouvoirs/zemmour-v1.png', import.meta.url).href },
   'ultimate-wall-v1': { file: new URL('../../../assets/images/pouvoirs/wall-v1.png', import.meta.url).href },
+  'ultimate-wall-v2': { file: new URL('../../../assets/images/pouvoirs/wall-v2.png', import.meta.url).href },
   'ultimate-surge-v1': { file: new URL('../../../assets/images/pouvoirs/surge-v1.png', import.meta.url).href },
   'ultimate-fire-v1': { file: new URL('../../../assets/images/pouvoirs/fire-v1.png', import.meta.url).href },
   'ultimate-karcher-v1': { file: new URL('../../../assets/images/pouvoirs/lisnard-karcher-v1.png', import.meta.url).href },

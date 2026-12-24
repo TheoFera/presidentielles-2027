@@ -9,6 +9,10 @@ import { drawScarfTransition } from './scarf-transition.js';
 import { standingSpriteMotion, applyNpcStandingMotion, drawStandingSprite } from '../personnages/standing-sprite-motion.js';
 import { karcherAtlas, karcherPose } from './karcher.js';
 
+// Deux têtes de CRS sur la même planche de poses (v2 : barbu, visière relevée, comme crs-1).
+const crsSheets = { wall_b: { ...ultimateAtlases.wall, sprite: 'ultimate-wall-v2' } };
+/** 0 ou 1 : même tirage que le portrait crs-0 / crs-1, pour qu'un CRS garde sa tête. */
+export function crsVariant(id) { let sum = 0; for (const c of String(id)) sum = (sum * 31 + c.charCodeAt(0)) >>> 0; return sum % 2; }
 const sheets = { WAVE:'wave', FIRE:'fire', SURGE:'surge', WALL:'wall', ZEMMOUR:'zemmour', SCARF:'scarf', BARDELLA:'bardella', EUROPE:'europe' };
 const hzOf = config => config.balance.simulation_architecture.fixed_tick_hz;
 const cycle = (tick, hz, count, fps = 10) => Math.floor(tick * fps / hz) % count;
@@ -44,7 +48,7 @@ export function ultimateCharacterPose(entity, state, config) {
   }
   // Les vignettes 1 et 2 avancent la même jambe : alternées, elles faisaient piétiner le CRS.
   // Il marche donc comme le service d’ordre, sur sa pose debout aux jambes animées.
-  if (entity.role === 'CRS') return { sheet:'wall', frame:attack ? (phase === 'windup' ? 4 : phase === 'active' ? 5 : 7) : c.stun_ticks > 0 ? 3 : 0, walking:!attack && !(c.stun_ticks > 0) && !!entity.moving };
+  if (entity.role === 'CRS') return { sheet:crsVariant(entity.id) ? 'wall_b' : 'wall', frame:attack ? (phase === 'windup' ? 4 : phase === 'active' ? 5 : 7) : c.stun_ticks > 0 ? 3 : 0, walking:!attack && !(c.stun_ticks > 0) && !!entity.moving };
   if (entity.role === 'ZEMMOUR') {
     const interval = Math.ceil(hz / config.balance.specials.zemmour.shots_per_second);
     const since = state.tick - (entity.next_shot_tick - interval);
@@ -82,7 +86,7 @@ export function ultimateCharacterPose(entity, state, config) {
 }
 
 function ready(renderer, sheet) {
-  const atlas = sheet === 'wave_effect' ? waveEffectAtlas : sheet === 'karcher' ? karcherAtlas : ultimateGuardAtlases[sheet] || ultimateAtlases[sheet];
+  const atlas = sheet === 'wave_effect' ? waveEffectAtlas : sheet === 'karcher' ? karcherAtlas : ultimateGuardAtlases[sheet] || ultimateAtlases[sheet] || crsSheets[sheet];
   if (!atlas) return null;
   const image = renderer.assets.get(atlas.sprite);
   if (!image) { void renderer.assets.load(atlas.sprite); return null; }

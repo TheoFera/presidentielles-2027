@@ -1,7 +1,7 @@
 import { drawMountedCandidate } from '../carte/vehicles.js';
 import { drawRallyAccessories } from './rally-sprites.js';
 import { drawCandidateCombat } from './melenchon-combat.js';
-import { drawUltimateCharacter } from '../effets/ultimate-sprites.js';
+import { drawUltimateCharacter, crsVariant } from '../effets/ultimate-sprites.js';
 import { specialCharacterAssetId } from './campaign-style-art.js';
 import { meetingCrowdPlace } from '../../simulation/electoral-buildings.js';
 import { militantSpriteForFaction } from './militant-sprites.js';
@@ -46,7 +46,7 @@ export function characterAssetId(entity, state) {
   const dedicated = specialCharacterAssetId(entity, state);
   if (dedicated) return dedicated;
   if (entity.role === 'CANDIDAT' || entity.role === 'HOLOGRAMME') return `character-${entity.faction_id}`;
-  if (entity.role === 'CRS') return `crs-${variation % 2}`;
+  if (entity.role === 'CRS') return `crs-${crsVariant(entity.id)}`;
   if (entity.role === 'SERVICE_D_ORDRE') return `security-${variation % 2}`;
   const origin = (state.world?.subzones && subzoneById(state.world, entity.origin_subzone_id))
     || (state.world?.subzones.length ? zoneAt(state.world, entity.x) : null);

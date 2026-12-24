@@ -88,6 +88,7 @@ const SCENES = {
     [0, m => { m.screenFade(0, 0.4, 1);
       m.place(m.playerFighter, PALAIS_DOORS.left, { alpha: 0, facing: 1 }); m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 6, {});
       m.place(m.macron, 21, { facing: -1 }); }],
+    [0.9, m => { m.macron.scripted_guard = true; }],
   ], next: 'fight' },
   // Macron s’enfuit dehors en appelant Brigitte ; ses renforts repartent par leur porte.
   sortie_palais: { map: 'palais', duration: 3.4, cinema: true, lines: [
@@ -404,7 +405,7 @@ export class BossMatch {
       if (!s.temporary_units.some(u => u.role === 'CRS' && !u.expired)) this.regroupCrs(b.wave);
       this.resetGun(this.secondsToTicks(0.8));
     }
-    if (s.stage === 'palais') { b.next_split_tick = s.tick + this.secondsToTicks(this.rules.split_after_seconds); }
+    if (s.stage === 'palais') { if (this.macron) this.macron.scripted_guard = false; b.next_split_tick = s.tick + this.secondsToTicks(this.rules.split_after_seconds); }
     if (s.stage === 'brigitte') { b.slap_ready_tick = s.tick + this.secondsToTicks(0.6); const m = this.macron; if (m) Object.assign(m, { x: BOSS_HIDE_X, boss_hidden: true }); }
     this.emit('BossFightStarted', { stage: s.stage });
   }
