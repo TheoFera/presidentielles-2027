@@ -10,7 +10,7 @@ import { convertNeutral } from '../src/simulation/npc-votes.js';
 import { completePopulation } from '../src/simulation/spawns.js';
 import { refreshElectoralState } from '../src/simulation/electoral-state.js';
 import { startDebate, finishDebate } from '../src/simulation/match-lifecycle.js';
-import { minorTerritory, minorSympathisantCount } from '../src/simulation/minor-candidates.js';
+import { minorTerritory, minorSympathisantCount, minorLineup } from '../src/simulation/minor-candidates.js';
 import { MINOR_FACTIONS, zoneAt } from '../src/simulation/world.js';
 import { electionModel } from '../src/presentation/menus/election-results.js';
 
@@ -24,8 +24,8 @@ const knockOut = (sim, target) => {
 
 test('Six candidats mineurs : QG imprenable de leur vivant, contrôle de leur sous-zone, ni argent ni style', () => {
   const sim = make(), config = sim.config;
-  assert.deepEqual(sim.state.candidates.filter(c => c.minor).map(c => c.faction_id), MINOR_FACTIONS);
-  for (const entry of config.layout.minor_candidates) {
+  assert.deepEqual(sim.state.candidates.filter(c => c.minor).map(c => c.faction_id), minorLineup(config, sim.state.seed).map(e => e.faction_id));
+  for (const entry of minorLineup(config, sim.state.seed)) {
     const c = minor(sim, entry.faction_id), hq = sim.state.buildings.find(b => b.id === entry.site_id);
     assert.equal(hq.owner_id, c.faction_id); assert.ok(hq.headquarters && hq.controls_zone); assert.equal(c.headquarters_site_id, hq.id);
     assert.equal(zoneAt(sim.state.world, c.x).id, entry.subzone_id);

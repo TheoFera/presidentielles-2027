@@ -132,7 +132,7 @@ test('Catalogue : suit les styles et les candidats mineurs du jeu', () => {
   assert.deepEqual(MINOR_UNLOCKS, MINOR_FACTIONS);
   assert.deepEqual(DEFAULT_UNLOCKED, Object.values(DEFAULT_UNLOCKS).flat());
   assert.deepEqual(DEFAULT_UNLOCKED, ['melenchon_universaliste', 'le_pen_souverainiste', 'philippe_gestionnaire']);
-  assert.equal(UNLOCKABLE_IDS.length, 12);
+  assert.equal(UNLOCKABLE_IDS.length, 15);
   assert.equal(NEWSLETTER_CONSENT_VERSION, ACCOUNT_NEWSLETTER_VERSION, 'Le texte de la case et sa version doivent changer ensemble.');
 });
 
@@ -762,12 +762,15 @@ test('Profil public : avatar débloqué seulement, meilleur titre gardé, classe
   // Un candidat pas encore débloqué ne peut pas servir d'avatar.
   assert.equal((await api.call('PATCH', 'me', { token, body: { avatar: 'roussel' } })).status, 400);
   assert.equal((await api.call('PATCH', 'me', { token, body: { avatar: 'le_pen_souverainiste' } })).body.user.avatar, 'le_pen_souverainiste');
-  const run = (await api.call('POST', 'runs', { token, body: { mode: 'campaign', faction: 'melenchon' } })).body.run_id;
-  ageRun(api, run, SOLO_CAMPAIGN_MIN_SECONDS + 5);
-  await api.call('POST', `runs/${run}/complete`, { token, body: { knockouts: ['roussel', 'attal'] } });
+  // Deux parties gagnées (deux déblocages au plus par partie) : 3 candidats sur 15 donnent « Militant ».
+  for (const knockouts of [['roussel', 'attal'], ['durif']]) {
+    const run = (await api.call('POST', 'runs', { token, body: { mode: 'campaign', faction: 'melenchon' } })).body.run_id;
+    ageRun(api, run, SOLO_CAMPAIGN_MIN_SECONDS + 5);
+    await api.call('POST', `runs/${run}/complete`, { token, body: { knockouts } });
+  }
   const me = (await api.call('PATCH', 'me', { token, body: { avatar: 'roussel' } })).body;
   assert.equal(me.user.avatar, 'roussel');
-  assert.equal(me.user.title_rank, 2, '2 candidats gagnés : Militant');
+  assert.equal(me.user.title_rank, 2, '3 candidats gagnés sur 15 : Militant');
   assert.equal(api.sql("SELECT title_rank FROM users WHERE username = 'Avatar'")[0].title_rank, 2);
 });
 

@@ -1,4 +1,4 @@
-import { ALL_FACTIONS, MINOR_FACTIONS, isMinorFaction, ringDelta } from './world.js';
+import { ALL_FACTIONS, MINOR_FACTIONS, MINOR_SLOT_FACTIONS, ALTERNATE_MINOR_FACTIONS, isMinorFaction, ringDelta } from './world.js';
 import { aiNoise } from './ai-settings.js';
 import { aiCombatCommands } from './ai-combat.js';
 import { nearestEnemy } from './combat-state.js';
@@ -36,8 +36,33 @@ export function claimMinorHeadquarters(sim, candidate, siteId) {
   candidate.headquarters_site_id = building.id; candidate.last_hq_x = building.x;
 }
 
+/** Place de la carte (QG, sous-zone) d'un candidat, qu'il en soit le titulaire ou le remplaçant possible. */
+export const minorSlotEntry = (config, faction) => config.layout.minor_candidates
+  .find(e => e.faction_id === faction || (e.alternates || []).some(a => a.faction_id === faction));
+/** Nom complet d'un candidat sans style (titulaire ou remplaçant). */
+export const minorCandidateName = (config, faction) => {
+  const entry = minorSlotEntry(config, faction);
+  return entry?.faction_id === faction ? entry.name : entry?.alternates.find(a => a.faction_id === faction)?.name;
+};
+
+/**
+ * Qui occupe chaque place en campagne : le titulaire, ou un remplaçant selon sa chance d'apparition
+ * (balance.minor_candidates.appearance_chance, 0,5 par défaut). Tirage fixé par la graine : identique
+ * chez tous les joueurs d'une partie en ligne et après une sauvegarde.
+ */
+export function minorLineup(config, seed) {
+  const chances = minorSettings(config).appearance_chance || {};
+  return config.layout.minor_candidates.map(entry => {
+    let roll = aiNoise(seed, `minor-slot:${entry.faction_id}`);
+    for (const alternate of entry.alternates || []) {
+      if ((roll -= chances[alternate.faction_id] ?? .5) < 0) return { ...entry, faction_id: alternate.faction_id, name: alternate.name, replaces: entry.faction_id };
+    }
+    return entry;
+  });
+}
+
 /** Permanence attribuée au mineur par la carte (son QG, même fermé pendant un K.-O.). */
-export const minorSiteId = (config, c) => config.layout.minor_candidates.find(e => e.faction_id === c.faction_id)?.site_id;
+export const minorSiteId = (config, c) => minorSlotEntry(config, c.faction_id)?.site_id;
 
 /** Territoire d'un mineur : sa sous-zone, plus une petite marge chez les voisins. */
 export function minorTerritory(state, config, c) {
@@ -104,14 +129,22 @@ export function minorAICommands(state, config, c) {
 
 export function validateMinorConfig(config) {
   const entries = config.layout.minor_candidates;
-  if (!Array.isArray(entries) || entries.map(e => e.faction_id).join() !== MINOR_FACTIONS.join()) throw new Error('Configuration : liste des candidats incomplète.');
+  if (!Array.isArray(entries) || entries.map(e => e.faction_id).join() !== MINOR_SLOT_FACTIONS.join()) throw new Error('Configuration : liste des candidats incomplète.');
+  const alternates = entries.flatMap(e => (e.alternates || []).map(a => a.faction_id));
+  if ([...alternates].sort().join() !== [...ALTERNATE_MINOR_FACTIONS].sort().join()) throw new Error('Configuration : remplaçants des candidats incomplets.');
   for (const entry of entries) {
+    for (const alternate of entry.alternates || []) {
+      const chance = minorSettings(config).appearance_chance?.[alternate.faction_id];
+      if (!alternate.name || !config.prototype.presentation.factions[alternate.faction_id]) throw new Error(`Configuration : remplaçant ${alternate.faction_id} invalide.`);
+      if (chance !== undefined && !(chance >= 0 && chance <= 1)) throw new Error(`Configuration : chance d'apparition de ${alternate.faction_id} invalide.`);
+    }
+    if ((entry.alternates || []).reduce((sum, a) => sum + (minorSettings(config).appearance_chance?.[a.faction_id] ?? .5), 0) > 1) throw new Error(`Configuration : chances d'apparition trop élevées pour la place de ${entry.faction_id}.`);
     const slot = config.layout.strategic_site_generation.slots.find(s => s.site_id === entry.site_id);
     if (!entry.name || !slot || slot.type !== 'permanence' || slot.subzone_id !== entry.subzone_id) throw new Error(`Configuration : QG du candidat ${entry.faction_id} invalide.`);
     if (!config.prototype.presentation.factions[entry.faction_id]) throw new Error(`Configuration : couleur du candidat ${entry.faction_id} absente.`);
   }
   if (typeof minorSettings(config).enabled !== 'boolean') throw new Error('Configuration : candidats, enabled invalide.');
-  for (const [key, value] of Object.entries(minorSettings(config))) if (!['enabled', 'ko_money_drop_k'].includes(key) && (!Number.isFinite(value) || value <= 0)) throw new Error(`Configuration : candidats, ${key} invalide.`);
+  for (const [key, value] of Object.entries(minorSettings(config))) if (!['enabled', 'ko_money_drop_k', 'appearance_chance'].includes(key) && (!Number.isFinite(value) || value <= 0)) throw new Error(`Configuration : candidats, ${key} invalide.`);
   for (const faction of MINOR_FACTIONS) if (!(minorSettings(config).ko_money_drop_k?.[faction] >= 0)) throw new Error(`Configuration : billets lâchés par ${faction} invalides.`);
   if (ALL_FACTIONS.length !== new Set(ALL_FACTIONS).size) throw new Error('Configuration : camps en double.');
 }

@@ -40,11 +40,11 @@
 .election-portrait { background: var(--portrait) 50% 6% / max(130%, calc(var(--u) * 46)) auto no-repeat; }
 [data-faction='melenchon'] > :is(.election-portrait, .election-third-card) { --portrait: url('../../../assets/images/resultats/portrait-melenchon.png'); }
 [data-faction='le_pen'] > :is(.election-portrait, .election-third-card) { --portrait: url('../../../assets/images/resultats/portrait-le-pen.png'); }
-[data-faction='philippe'] > :is(.election-portrait, .election-third-card) { --portrait: url('../../../assets/images/resultats/portrait-philippe.png'); }
+[data-faction='philippe'] > :is(.election-portrait, .election-third-card) { --portrait: url('../../../assets/images/resultats/portrait-lisnard.png'); }
 .election-avatar .election-art { --h: 150; }
-[data-faction='melenchon'] .election-avatar .election-art { --cx: 470; --y0: 270; }
-[data-faction='le_pen'] .election-avatar .election-art { --cx: 822; --y0: 280; }
-[data-faction='philippe'] .election-avatar .election-art { --cx: 1230; --y0: 272; }
+[data-faction='melenchon'] .election-avatar .election-art { --cx: 450; --y0: 285; }
+[data-faction='le_pen'] .election-avatar .election-art { --cx: 1228; --y0: 305; }
+[data-faction='philippe'] .election-avatar .election-art { --cx: 795; --y0: 240; }
 .election-candidate.is-winner { box-shadow: inset 0 calc(var(--u) * -.5) 0 var(--gold); }
 .election-candidate.is-loser .election-portrait { filter: saturate(.55) brightness(.8); }
 

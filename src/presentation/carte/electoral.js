@@ -191,7 +191,7 @@ export class ElectoralDisplay {
     this.ringTick = snapshot?.measured_tick;
     if (!snapshot) { this.wheel.updatePollRing([], pollColor.bind(null, this.factions), faction, false); return; }
     // Les trois candidats de campagne, puis les autres candidats présents dans la partie.
-    const labels = { melenchon: 'Mélenchon', le_pen: 'Le Pen', philippe: 'Philippe' };
+    const labels = { melenchon: 'Mélenchon', le_pen: 'Le Pen', philippe: 'Lisnard' };
     const present = new Set(state.candidates.map(c => c.faction_id));
     for (const id of MINOR_FACTIONS) if (present.has(id) && id in snapshot.national_support) labels[id] = this.factions[id]?.name || id;
     const { shares, undecided } = pollShares(snapshot.national_support, Object.keys(labels));

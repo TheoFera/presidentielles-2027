@@ -73,7 +73,7 @@ export function aiCombatCommands(state, config, c, target, tempo = 1) {
   const ready = kind && c.special_charge >= config.balance.special_charge.required_points && !c.ultimate_effect
     && !c.bardella_guardian_armed && !(kind === 'BARDELLA' && c.bardellisation_used)
     && !c.purchase_hold && Math.abs(c.combat.knockback_velocity) <= 0.02;
-  if (ready && !satchel && (close || Math.abs(d) <= settings.detection_range && ['WAVE', 'HOLOGRAMS', 'SURGE', 'ZEMMOUR', 'BARDELLA', 'FIRE', ...MINOR_ULTIMATE_KINDS].includes(kind))) {
+  if (ready && !satchel && (close || Math.abs(d) <= settings.detection_range && ['WAVE', 'HOLOGRAMS', 'SURGE', 'ZEMMOUR', 'BARDELLA', 'FIRE', 'KARCHER', ...MINOR_ULTIMATE_KINDS].includes(kind))) {
     // Une vague ou une invocation doit partir du bon côté, même à l’arrêt.
     if (c.facing !== direction) result[2].axis = direction;
     else result.push({ type: 'ActivateUltimate', candidateId: c.id });

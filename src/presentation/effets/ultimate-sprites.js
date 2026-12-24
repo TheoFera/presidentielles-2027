@@ -7,6 +7,7 @@ import { ultimateCharacterScale } from './ultimate-character-scale.js';
 import { scarfBody } from './scarf-character.js';
 import { drawScarfTransition } from './scarf-transition.js';
 import { standingSpriteMotion, applyNpcStandingMotion, drawStandingSprite } from '../personnages/standing-sprite-motion.js';
+import { karcherAtlas, karcherPose } from './karcher.js';
 
 const sheets = { WAVE:'wave', FIRE:'fire', SURGE:'surge', WALL:'wall', ZEMMOUR:'zemmour', SCARF:'scarf', BARDELLA:'bardella', EUROPE:'europe' };
 const hzOf = config => config.balance.simulation_architecture.fixed_tick_hz;
@@ -50,6 +51,8 @@ export function ultimateCharacterPose(entity, state, config) {
     return { sheet:'zemmour', frame:entity.shot_count > 0 && since >= 0 && since < hz * .32 ? (since < hz * .16 ? 2 : 3) : entity.next_shot_tick - state.tick < hz * .2 ? 1 : 0 };
   }
   const effect = entity.ultimate_effect?.expires_tick > state.tick ? entity.ultimate_effect.kind : null;
+  // Lisnard au Kärcher : planche dédiée pendant tout l'arrosage, comme le gilet jaune de Mélenchon.
+  if (effect === 'KARCHER') return { sheet:'karcher', frame:karcherPose(state.powers.findLast(p => p.owner_id === entity.id && p.kind === 'KARCHER'), state, hz) };
   const transformed = entity.bardella_form ? 'bardella' : effect === 'EUROPE' ? 'europe' : null;
   if (transformed) {
     const bardella = transformed === 'bardella';
@@ -79,7 +82,7 @@ export function ultimateCharacterPose(entity, state, config) {
 }
 
 function ready(renderer, sheet) {
-  const atlas = sheet === 'wave_effect' ? waveEffectAtlas : ultimateGuardAtlases[sheet] || ultimateAtlases[sheet];
+  const atlas = sheet === 'wave_effect' ? waveEffectAtlas : sheet === 'karcher' ? karcherAtlas : ultimateGuardAtlases[sheet] || ultimateAtlases[sheet];
   if (!atlas) return null;
   const image = renderer.assets.get(atlas.sprite);
   if (!image) { void renderer.assets.load(atlas.sprite); return null; }

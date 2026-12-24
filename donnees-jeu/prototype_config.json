@@ -149,7 +149,7 @@
         "color": "#426594"
       },
       "philippe": {
-        "name": "Philippe",
+        "name": "Lisnard",
         "symbol": "P",
         "color": "#ba9450"
       },
@@ -158,7 +158,10 @@
       "arthaud": { "name": "Arthaud", "symbol": "A", "color": "#e8231c" },
       "dupont_aignan": { "name": "Dupont-Aignan", "symbol": "D", "color": "#179c94" },
       "retailleau": { "name": "Retailleau", "symbol": "B", "color": "#5bbbe8" },
-      "attal": { "name": "Attal", "symbol": "T", "color": "#ee9322" }
+      "attal": { "name": "Attal", "symbol": "T", "color": "#ee9322" },
+      "durif": { "name": "Durif", "symbol": "S", "color": "#c9b26b" },
+      "riner": { "name": "Riner", "symbol": "J", "color": "#2f6fd1" },
+      "macron": { "name": "Macron", "symbol": "M", "color": "#1f3b73" }
     },
     "infrastructure": {
       "width_ratio": 0.2,

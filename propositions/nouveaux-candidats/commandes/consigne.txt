@@ -1,0 +1,6 @@
+Tâche : utilise ton outil intégré de génération d'images (image generation) pour créer UNE seule image selon la description ci-dessous, en t'appuyant sur les images jointes comme références de STYLE de dessin (ce sont des personnages d'un jeu vidéo existant).
+Si tu as accès à la recherche web, cherche d'abord des photos récentes de la personnalité décrite pour bien saisir sa ressemblance (visage, coiffure, silhouette), puis dessine-la dans le style exact des références. Ne copie aucune photo : c'est une caricature bienveillante dans le style du jeu.
+Ensuite copie le PNG généré vers nouveau/NOM.png (relatif au dossier courant).
+Le fond doit être transparent : vérifie avec Python/PIL que l'image a un vrai canal alpha (coins transparents). Sinon, détoure proprement (fond uni retiré, bords nets, pas de halo) et enregistre le résultat avec alpha.
+Ne modifie aucun autre fichier. Réponds seulement par le chemin et les dimensions du fichier final.
+DESCRIPTION :

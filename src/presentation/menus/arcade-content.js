@@ -2,7 +2,7 @@ import { visualManifest } from '../rendu/visual-manifest.js';
 
 export const CANDIDATES = [
   { id: 'melenchon', name: 'Jean-Luc Mélenchon', short: 'Mélenchon', description: 'Rassemblez vos soutiens.' },
-  { id: 'philippe', name: 'Édouard Philippe', short: 'Philippe', description: 'Développez votre implantation.' },
+  { id: 'philippe', name: 'David Lisnard', short: 'Lisnard', description: 'Développez votre implantation.' },
   { id: 'le_pen', name: 'Marine Le Pen', short: 'Le Pen', description: 'Mobilisez votre camp.' },
 ];
 export const portrait = candidate => visualManifest[`character-${candidate.id}`].file;

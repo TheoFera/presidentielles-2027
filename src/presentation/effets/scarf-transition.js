@@ -59,11 +59,11 @@ export function scarfTransitionPose(renderer, entity, state) {
 }
 
 export const scarfTransitionAtlas = {
-  sprite: 'ultimate-scarf-transition-v1', standingHeight: 626,
+  sprite: 'ultimate-scarf-transition-v1', standingHeight: 680,
   // La planche générée est plus massive que la garde : réduire uniformément tête et épaules.
   anatomicalScales: [.9, .9],
   // Appuis et corps constants ; les mains et le tissu dépassent au-dessus de la tête.
-  frames: [[181,63,525,638,444,693], [823,33,539,668,1091,693]],
+  frames: [[119,17,543,692,390,702], [799,17,578,692,1088,702]],
 };
 
 export function drawScarfTransition(renderer, entity, x, state) {

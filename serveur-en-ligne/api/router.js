@@ -5,7 +5,7 @@ import { enabledProviders, providerFor } from './providers.js';
 import { createSession, findSession, requireSession, revokeAllSessions, revokeSession } from './sessions.js';
 import { deleteAccount, getMe, linkIdentity, NEWSLETTER_CONSENT_VERSION, signInWithIdentity, unlinkIdentity, updateProfile, usernameAvailable, USERNAME_MAX, USERNAME_MIN } from './accounts.js';
 import { createMatch, joinMatch, matchStatus, reportResult, settleStaleMatches } from './matches.js';
-import { completeRun, importDeviceUnlocks, listUnlocks, startRun } from './progression.js';
+import { completeBoss, completeRun, importDeviceUnlocks, listUnlocks, startRun } from './progression.js';
 import { LADDERS, leaderboard, myRank } from './ratings.js';
 import { ipKey, rateLimit } from './rate-limit.js';
 import { revokeAppleAuthorization } from './apple.js';
@@ -125,6 +125,11 @@ const ROUTES = [
   ['POST', /^runs\/([a-z0-9_]+)\/complete$/, async ({ env, request, body, params, now }) => {
     const session = await requireSession(request, env.DB, { active: true });
     return json(await completeRun(env.DB, session.userId, params[0], body, now));
+  }],
+
+  ['POST', /^runs\/([a-z0-9_]+)\/boss$/, async ({ env, request, params, now }) => {
+    const session = await requireSession(request, env.DB, { active: true });
+    return json(await completeBoss(env.DB, session.userId, params[0], now));
   }],
 
   ['POST', /^matches$/, async ({ env, request, body, now }) => {

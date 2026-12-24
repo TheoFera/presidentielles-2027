@@ -234,6 +234,8 @@ export class BossMatch {
     }
     const sim = new DebateSimulation(this.config, s);
     for (const command of commands) this.applyCommand(command, sim);
+    // Macron (et son double) n’utilise pas son ultime de candidat : son « En même temps » est scripté ici.
+    for (const c of s.candidates) if (c.id === BOSS_IDS.macron || c.id === BOSS_IDS.double) c.special_charge = 0;
     for (const command of this.enemyCommands()) sim.applyCommand(command);
     this.updateBossScript(sim);
     sim.step();

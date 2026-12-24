@@ -263,6 +263,8 @@ async function start() {
   let debateMatch = null, debateState = null, debatePrevious = null, debatePending = [], debateSetup = null;
   // Boss final Macron (après une élection gagnée en solo) : combat, et bilan à rouvrir ensuite.
   let bossMatch = null, bossState = null, bossPrevious = null, bossAfter = null, bossPlayedFor = null, bossStarting = false;
+  // Partie solo qui vient de finir : de quoi enregistrer Macron sur le compte si le boss est battu.
+  let bossRun = null;
   const bossDisplay = new BossModeDisplay(config, { summary: () => finishBoss() });
   // Invité en débat : son téléphone fait avancer le combat sans attendre l’hôte (voir debate-prediction.js).
   let prediction = null;
@@ -487,11 +489,23 @@ async function start() {
     // Essai direct (`?boss`) : rien n'est enregistré.
     if (!bossMatch?.trial) {
       account.save({ boss_macron: record });
-      if (outcome === 'WON') showAccountToast('Débloqué : Emmanuel Macron !', 'ok');
+      if (outcome === 'WON') unlockMacron();
     }
     const after = bossAfter; bossAfter = null;
     stopBoss();
     if (after) after(); else returnHome();
+  }
+  /** Macron battu : candidat débloqué sur l'appareil, ou sur le compte (même contrôle que la fin de campagne). */
+  function unlockMacron() {
+    const target = bossRun?.game === bossPlayedFor ? bossRun : null;
+    if (!target || !target.signedIn) {
+      const ids = addDeviceUnlocks(profile, ['macron']); account.save(rememberTitle(profile));
+      showAccountToast(ids.length ? 'Débloqué : Emmanuel Macron !' : 'Macron battu… et déjà débloqué !', 'ok');
+      return;
+    }
+    if (!target.valid) { showAccountToast('Macron battu, mais déblocage impossible pour cette partie : hors ligne, accélérée ou trop courte.'); return; }
+    accounts.completeBoss(target.run.id).then(result => showAccountToast(result.unlocked.length ? 'Débloqué : Emmanuel Macron !' : 'Macron battu… et déjà débloqué !', 'ok'))
+      .catch(error => showAccountToast(error.offline ? 'Pas de connexion : Macron non enregistré sur le compte.' : error.message, 'error'));
   }
   /** Une image du boss final : pas fixes de simulation, puis affichage. */
   function bossFrame(elapsed) {
@@ -683,6 +697,7 @@ async function start() {
     // Partie que le serveur refuserait (hors ligne au lancement, accélérée, trop courte) : ni choix ni pub,
     // pour ne jamais faire regarder une pub qui ne rapporterait rien.
     const tooShort = run && (Date.now() - run.startedAt) / 1000 < campaignMinSeconds(config.balance.time) + RUN_CLOCK_MARGIN_SECONDS;
+    bossRun = { game: simulation, run, signedIn, valid: !signedIn || !!run?.id && !run.tainted && !tooShort };
     if (signedIn && (!run?.id || run.tainted || tooShort)) {
       if (offer?.won) showAccountToast('Déblocage impossible pour cette partie : hors ligne, accélérée ou trop courte.'); else lost();
       return;

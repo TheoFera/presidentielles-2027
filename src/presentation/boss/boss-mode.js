@@ -286,7 +286,7 @@ function drawShout(renderer, text, x, y) {
 /** Images à charger : planches des candidats du boss (Attal, Retailleau, le joueur), CRS et ultimes. */
 export function bossAssetIds(manifest, faction, style) {
   return Object.keys(manifest).filter(id => id.startsWith('ultimate-') || id.startsWith('character-ultimate-') || id.startsWith('crs-')
-    || ['attal', 'retailleau', faction].some(f => id === `minor-${f}` || id.startsWith(`character-minor-${f}-`) || id === `character-${f}` || id.startsWith(`character-${f.replace(/_/g, '-')}-`))
+    || ['macron', 'attal', 'retailleau', faction].some(f => id === `minor-${f}` || id.startsWith(`character-minor-${f}-`) || id === `character-${f}` || id.startsWith(`character-${f.replace(/_/g, '-')}-`))
     || !!style && id.includes(style.replace(/_/g, '-')));
 }
 

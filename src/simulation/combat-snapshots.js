@@ -55,7 +55,7 @@ export function validateCombatSnapshot(state, sim, fail) {
     if (!counterId(unit.id, 'temporary', 'next_temporary_id') || !['HOLOGRAMME', 'CRS', 'ENCAPUCHONNE', 'ZEMMOUR'].includes(unit.role) || unit.temporary !== true || unit.expired !== false
       || !(unit.role === 'HOLOGRAMME' ? Number.isFinite(unit.x) : position(unit.x)) || ![-1, 1].includes(unit.facing) || !finite(unit.hidden_durability) || !Number.isFinite(unit.follow_offset)
       || !integer(unit.expires_tick) || unit.expires_tick <= state.tick || !state.powers.some(p => p.id === unit.power_id && p.owner_id === unit.owner_id)
-      || unit.faction_id !== (unit.role === 'CRS' ? 'philippe' : unit.role === 'ZEMMOUR' ? 'le_pen' : 'melenchon')) fail('unité temporaire invalide');
+      || unit.faction_id !== (unit.role === 'CRS' ? 'philippe' : unit.role === 'ZEMMOUR' ? 'le_pen' : unit.mirrored ? 'macron' : 'melenchon')) fail('unité temporaire invalide');
   }
   for (const attack of state.attacks) {
     if (!counterId(attack.id, 'attack', 'next_attack_id') || !actors.some(a => a.id === attack.owner_id && a.faction_id === attack.faction_id && a.combat.attack_id === attack.id)
@@ -117,7 +117,7 @@ function validateMinorPower(p, state, check, fail) {
   const { integer, finite, position } = check;
   const ids = values => Array.isArray(values) && values.every(id => typeof id === 'string') && new Set(values).size === values.length;
   const owner = state.candidates.find(c => c.id === p.owner_id);
-  const kinds = { roussel: 'SAUSAGE', dupont_aignan: 'INVISIBLE', glucksmann: 'DELIVERY', arthaud: 'TOOLS', retailleau: 'BARRIER', attal: 'SATCHEL' };
+  const kinds = { roussel: 'SAUSAGE', dupont_aignan: 'INVISIBLE', glucksmann: 'DELIVERY', arthaud: 'TOOLS', retailleau: 'BARRIER', attal: 'SATCHEL', durif: 'FLUTE', riner: 'IPPON', macron: 'EN_MEME_TEMPS' };
   if (kinds[owner?.faction_id] !== p.kind || !position(p.x) || ![-1, 1].includes(p.direction)) fail('ultime secondaire incohérent');
   if (p.kind === 'SAUSAGE' && (!finite(p.height) || !finite(p.travelled) || typeof p.returning !== 'boolean'
     || p.launch_tick != null && !integer(p.launch_tick) || p.launched != null && typeof p.launched !== 'boolean'

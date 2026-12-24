@@ -1,4 +1,4 @@
-import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit } from './combat-state.js';
+import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit, combatState } from './combat-state.js';
 import { combatDelta, combatPosition } from './combat-geometry.js';
 import { MINOR_ULTIMATE_KINDS, pendingSatchel, invisibleToEnemies } from './minor-ultimate-catalog.js';
 import { landingHeight, surfaceBelow } from './combat-actions.js';
@@ -65,6 +65,29 @@ export function startMinorUltimate(sim, owner, power) {
         launched: false, landed: false, remaining_range: b.satchel.range, initial_range: b.satchel.range, height: b.satchel.height });
       power.direction = Math.sign(delta(sim, owner.x, power.target_x)) || owner.facing;
       power.expires_tick = tick + seconds(sim, b.satchel.lifetime_seconds); break;
+    case 'FLUTE':
+      // Durif joue d'abord quelques notes sur place, puis la mélodie part devant lui.
+      Object.assign(power, { launch_tick: tick + seconds(sim, b.flute.play_seconds), launched: false, travelled: 0,
+        height: (owner.combat.height || 0) + b.flute.height, hit_ids: [] });
+      power.expires_tick = power.launch_tick + seconds(sim, b.flute.range / b.flute.speed) + 1; break;
+    case 'EN_MEME_TEMPS': {
+      // Un double apparaît de l'autre côté de l'adversaire le plus proche et rejoue chaque geste en miroir.
+      const s = b.en_meme_temps, target = nearestEnemy(sim.state, owner, s.range, t => t.role === 'CANDIDAT') || nearestEnemy(sim.state, owner, s.range);
+      power.trail = []; power.target_id = target?.id ?? null;
+      power.pivot_x = target?.x ?? combatPosition(sim.state, owner.x + owner.facing * s.fallback_distance);
+      power.expires_tick = tick + seconds(sim, s.appearance_seconds + s.duration_seconds);
+      const x = 2 * power.pivot_x - owner.x;
+      sim.state.temporary_units.push({ id: `temporary:${sim.state.next_temporary_id++}`, power_id: power.id, owner_id: owner.id,
+        role: 'HOLOGRAMME', faction_id: owner.faction_id, ...(owner.team_id ? { team_id: owner.team_id } : {}), temporary: true, expired: false,
+        x: sim.state.debate_bounds ? Math.min(sim.state.debate_bounds.max, Math.max(sim.state.debate_bounds.min, x)) : combatPosition(sim.state, x),
+        follow_offset: 0, facing: -owner.facing, mirror_delay_ticks: 0, mirror_done_id: null, mirrored: true, moving: false,
+        spawn_tick: tick, ready_tick: tick + seconds(sim, s.appearance_seconds), expires_tick: power.expires_tick, hidden_durability: 0,
+        combat: combatState(), persuasion_target_ids: [] });
+      break;
+    }
+    case 'IPPON':
+      power.expires_tick = tick + seconds(sim, b.ippon.duration_seconds);
+      owner.ultimate_effect = { kind: power.kind, expires_tick: power.expires_tick }; break;
     default: return false;
   }
   return true;
@@ -176,6 +199,7 @@ export function updateMinorUltimates(sim) {
     if (!owner || owner.eliminated || owner.is_ko) { p.expires_tick = state.tick; continue; }
     if (p.kind === 'SAUSAGE') updateSausage(sim, owner, p);
     if (p.kind === 'SATCHEL') updateSatchel(sim, owner, p);
+    if (p.kind === 'FLUTE') updateFlute(sim, owner, p);
     if (p.kind === 'DELIVERY') for (const drop of p.impacts) {
       if (drop.done || state.tick < drop.tick) continue;
       drop.done = true;
@@ -196,6 +220,8 @@ export function updateMinorUltimates(sim) {
     }
   }
   for (const actor of combatActors(state)) {
+    // Lézard : drapeau tenu à jour pour les vitesses, qui ne connaissent pas l'horloge.
+    if (actor.combat) actor.combat.lizard = (actor.combat.lizard_until_tick ?? -1) > state.tick;
     if (actor.ultimate_effect?.kind === 'INVISIBLE' && actor.ultimate_effect.expires_tick <= state.tick) revealCandidateAtExpiry(actor, state.tick);
   }
   state.powers = state.powers.filter(p => p.expires_tick > state.tick);
@@ -233,4 +259,44 @@ export function applyToolHit(sim, actor, target, attack) {
     target.combat.flatten_until_tick = sim.state.tick + seconds(sim, settings(sim).tools.flatten_seconds);
     target.combat.stun_ticks = Math.max(target.combat.stun_ticks, seconds(sim, .35));
   }
+}
+
+/** Mélodie de Durif : avance en ligne droite ; chaque adversaire touché devient lézard quelques secondes. */
+function updateFlute(sim, owner, p) {
+  const b = settings(sim).flute, radius = sim.config.balance.candidate_combat.target_radius;
+  if (sim.state.tick < p.launch_tick) { p.x = owner.x; p.direction = owner.facing; return; }
+  if (!p.launched) { p.launched = true; p.x = owner.x; }
+  const step = Math.min(b.speed / sim.hz, b.range - p.travelled);
+  if (step <= 0) { p.expires_tick = Math.min(p.expires_tick, sim.state.tick + 1); return; }
+  for (const target of combatActors(sim.state)) {
+    const along = delta(sim, p.x, target.x) * p.direction;
+    if (!enemies(owner, target) || p.hit_ids.includes(target.id) || along < -radius || along > step + radius) continue;
+    if (impact(sim, owner, target, p, b.damage, 0, { area_height: p.height, area_radius: .9, direction: p.direction })) {
+      p.hit_ids.push(target.id);
+      target.combat.lizard_until_tick = sim.state.tick + seconds(sim, b.lizard_seconds);
+      target.combat.lizard = true;
+      // Un lézard lâche ce qu'il était en train de faire.
+      if (target.combat.attack_id) { sim.state.attacks = sim.state.attacks.filter(a => a.id !== target.combat.attack_id); target.combat.attack_id = null; }
+      sim.emit('LizardTransformed', { candidate_id: owner.id, target_id: target.id });
+    }
+  }
+  p.x = combatPosition(sim.state, p.x + p.direction * step); p.travelled += step;
+  if (sim.state.debate_bounds && (p.x <= sim.state.debate_bounds.min || p.x >= sim.state.debate_bounds.max)) p.travelled = b.range;
+}
+
+/** Riner en kimono : son coup devient une prise lente et courte ; réussie, c'est l'ippon (K.-O. immédiat). */
+export function ipponAttack(sim, actor, spec, kind) {
+  if (actor.ultimate_effect?.kind !== 'IPPON' || actor.ultimate_effect.expires_tick <= sim.state.tick || kind === 'DIVE') return spec;
+  const b = settings(sim).ippon;
+  return { ...spec, ippon: true, one_shot: true, strong: true, range: b.range, knockback: b.knockback, stun_seconds: b.stun_seconds,
+    exact_damage: true, damage: sim.config.balance.candidate_combat.resistance_max,
+    windup_ticks: seconds(sim, b.windup_seconds), recovery_ticks: seconds(sim, b.recovery_seconds) };
+}
+
+/** Après l'ippon, le kimono a fait son œuvre : l'effet s'arrête. */
+export function applyIpponHit(sim, actor, attack) {
+  if (!attack.ippon || actor.ultimate_effect?.kind !== 'IPPON') return;
+  actor.ultimate_effect = null;
+  sim.state.powers = sim.state.powers.filter(p => !(p.owner_id === actor.id && p.kind === 'IPPON'));
+  sim.emit('Ippon', { candidate_id: actor.id });
 }

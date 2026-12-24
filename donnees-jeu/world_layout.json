@@ -218,7 +218,7 @@
           "wheel_symbol": "Tour Eiffel",
           "scenery": "Avenue touristique, boutiques, façades haussmanniennes et tour Eiffel.",
           "candidate_spawns": [
-            "Édouard Philippe"
+            "David Lisnard"
           ]
         },
         {
@@ -542,7 +542,8 @@
       "faction_id": "dupont_aignan",
       "name": "Nicolas Dupont-Aignan",
       "subzone_id": "periurbain_c",
-      "site_id": "site:periurbain_c"
+      "site_id": "site:periurbain_c",
+      "alternates": [{ "faction_id": "durif", "name": "Sylvain Durif" }]
     },
     {
       "faction_id": "retailleau",
@@ -554,7 +555,8 @@
       "faction_id": "attal",
       "name": "Gabriel Attal",
       "subzone_id": "retraites_c",
-      "site_id": "site:retraites_c"
+      "site_id": "site:retraites_c",
+      "alternates": [{ "faction_id": "riner", "name": "Teddy Riner" }]
     }
   ]
 }

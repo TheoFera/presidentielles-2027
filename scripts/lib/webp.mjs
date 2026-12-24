@@ -66,6 +66,8 @@ export async function similarPixels(original, converted, minimum = MIN_LOSSY_PSN
   return psnr !== null && psnr >= minimum;
 }
 
+let conversions = 0;
+
 /**
  * Convertit une image et renvoie le chemin du WebP en cache (créé et vérifié une seule fois).
  * quality : absent = sans perte ; sinon qualité de la compression avec perte (90 pour l'application).
@@ -76,7 +78,8 @@ export async function cachedWebp(source, cacheDirectory, { quality = null } = {}
   const target = resolve(cacheDirectory, `${hash}.webp`);
   if (await stat(target).then(info => info.size > 0, () => false)) return target;
   await mkdir(cacheDirectory, { recursive: true });
-  const temporary = `${target}.${process.pid}.tmp.webp`;
+  // Deux images identiques donnent le même cache : un suffixe par conversion évite qu’elles se marchent dessus.
+  const temporary = `${target}.${process.pid}.${++conversions}.tmp.webp`;
   const mode = lossless ? ['-lossless', '1', '-quality', '100'] : ['-quality', String(quality)];
   await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', source, '-c:v', 'libwebp', ...mode,
     '-compression_level', '6', '-frames:v', '1', temporary], { windowsHide: true });

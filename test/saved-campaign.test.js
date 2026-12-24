@@ -86,7 +86,7 @@ test('stockage plein : la sauvegarde échoue sans laisser de copie à moitié é
 test('Campagne → Solo avec une sauvegarde : choix « Reprendre » (candidat et jour) ou « Nouvelle partie »', () => {
   const html = resumeChoiceContent({ candidate_id: 'candidate:le_pen', phase: 'CAMPAIGN', days_remaining: 212 });
   assert.match(html, /id="resume"/); assert.match(html, /id="new-game"/); assert.match(html, /Nouvelle partie/); assert.match(html, /Le Pen · J-212/);
-  assert.match(resumeChoiceContent({ candidate_id: 'candidate:philippe', phase: 'SECOND_ROUND_SPRINT', days_remaining: 5 }), /Philippe · 2nd tour · J-5/);
+  assert.match(resumeChoiceContent({ candidate_id: 'candidate:philippe', phase: 'SECOND_ROUND_SPRINT', days_remaining: 5 }), /Lisnard · 2nd tour · J-5/);
 });
 
 test('la sauvegarde n’est jamais écrite pendant le jeu : seulement à la pause, au retour au menu et en arrière-plan (qui met en pause)', () => {
