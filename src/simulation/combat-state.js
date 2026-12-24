@@ -32,7 +32,7 @@ export function findCombatActor(state, id) {
   for (const npc of state.npcs) if (npc.id === id) return npc;
   for (const unit of state.temporary_units) if (unit.id === id) return unit;
 }
-export const canBeHit = actor => actor && actor.faction_id && !actor.eliminated && !actor.campaign_debate_id && !actor.is_ko && !['NEUTRE', 'DEMOBILISE'].includes(actor.role) && !actor.expired
+export const canBeHit = actor => actor && actor.faction_id && !actor.boss_hidden && !actor.eliminated && !actor.campaign_debate_id && !actor.is_ko && !['NEUTRE', 'DEMOBILISE'].includes(actor.role) && !actor.expired
   && !(actor.task?.phase === 'INSIDE' && ['JOIN_GUARD', 'JOIN_RAID'].includes(actor.task.kind)) && (!isPress(actor) || actor.press_ready);
 // En mode Débat, deux copies d’un même candidat s’affrontent : chacune a sa propre équipe.
 const team = actor => actor.team_id ?? actor.faction_id;

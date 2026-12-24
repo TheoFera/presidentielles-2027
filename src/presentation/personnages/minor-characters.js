@@ -20,6 +20,9 @@ export const MINOR_LOOKS = {
   dupont_aignan: { name: 'Dupont-Aignan', fullName: 'Nicolas Dupont-Aignan', suit: '#2c2c33', shirt: '#eef0f2', accent: '#6a4c93', hair: '#79736b', hairStyle: 'side', build: 1, tall: 1.06, tie: true, glasses: false },
   retailleau: { name: 'Retailleau', fullName: 'Bruno Retailleau', suit: '#1f2a3a', shirt: '#f0f2f4', accent: '#2d8fcf', hair: '#696763', hairStyle: 'receding', build: 0.95, tall: 1, tie: true, glasses: true },
   attal: { name: 'Attal', fullName: 'Gabriel Attal', suit: '#1d2f5a', shirt: '#f5f5f2', accent: '#ee9322', hair: '#2a211d', hairStyle: 'short', build: 0.9, tall: 0.98, tie: false, young: true },
+  // Boss final (dessins provisoires, en attendant leurs planches).
+  macron: { name: 'Macron', fullName: 'Emmanuel Macron', suit: '#1b2541', shirt: '#f4f4f2', accent: '#24408e', hair: '#5b4331', hairStyle: 'side', build: 0.92, tall: 1, tie: true },
+  brigitte: { name: 'Brigitte', fullName: 'Brigitte Macron', suit: '#ece4d4', shirt: '#2c2a33', accent: '#c22e52', hair: '#e6bf68', hairStyle: 'bob', build: 0.84, tall: 0.97, tie: false, woman: true, trousers: '#2c2a33' },
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;

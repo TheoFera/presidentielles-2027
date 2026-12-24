@@ -25,7 +25,7 @@ import { warmUpDebate, warmUpSimulation } from './simulation/warm-up.js';
 import { FixedClock, catchUpTicks } from './simulation/fixed-clock.js';
 import { AIController, LocalHumanController, collectCommands, prepareAICommands } from './simulation/controllers.js';
 import { withAIObservation } from './simulation/ai-observation.js';
-import { zoneAt, ringDelta, wrap } from './simulation/world.js';
+import { ALL_FACTIONS, zoneAt, ringDelta, wrap } from './simulation/world.js';
 import { WorldRenderer } from './presentation/rendu/renderer.js';
 import { setHidden, setClass, setStyle, setAttribute } from './presentation/interface/dom-updates.js';
 import { ultimateGlow } from './presentation/interface/ultimate-pulse.js';
@@ -51,8 +51,10 @@ import { SnapshotBuffer } from './network/snapshot-buffer.js';
 import { DebatePrediction, DebateHost } from './network/debate-prediction.js';
 import { InputSender, InputTimeline } from './network/input-timeline.js';
 import { CampaignPrediction } from './network/campaign-prediction.js';
-import { DebateMatch, debateModeAICommands, debateFighterIds } from './simulation/debate-mode.js';
+import { DebateMatch, debateModeAICommands, debateFighterIds, debateStyles } from './simulation/debate-mode.js';
 import { DebateModeDisplay, debateAssetIds, drawDebateMode } from './presentation/debat/debate-mode.js';
+import { BossMatch, bossEligible } from './simulation/boss-macron.js';
+import { BossModeDisplay, bossAssetIds, drawBossMode, ensureBossFactions } from './presentation/boss/boss-mode.js';
 import { APP_BUILD } from './app-build.js';
 import { shouldDrawFrame } from './presentation/rendu/frame-cadence.js';
 import { AccountClient } from './network/account-api.js';
@@ -139,6 +141,8 @@ async function start() {
   const renderer = new WorldRenderer(canvas, config);
   // Dessin d’un combat du mode Débat : méthode du moteur de rendu, pour que `?perf` le mesure aussi.
   renderer.drawDebate = (...args) => drawDebateMode(renderer, ...args);
+  renderer.drawBoss = (...args) => drawBossMode(renderer, ...args);
+  ensureBossFactions(config);
   // `?perf` : mesures de fluidité à l'écran (téléphones), chargées seulement sur demande.
   if (perfWanted()) import('./presentation/debogage/perf-overlay.js').then(module => module.installPerfOverlay(renderer)).catch(() => {});
   // Pendant l'avertissement, les images de la campagne se chargent déjà en arrière-plan.
@@ -157,6 +161,8 @@ async function start() {
     follow: () => { renderer.resetCamera(); canvas.focus(); },
     // Choix du candidat à débloquer : étape du parcours entre les résultats et le bilan.
     beforeSummary: openSummary => {
+      // Élection gagnée en solo : fausse fin, puis le boss final Macron, avant le bilan.
+      if (bossReady()) { void startBoss(openSummary); return true; }
       if (!unlockChoice) return false;
       unlockChoice.reveal();
       unlockChoice.next = openSummary;
@@ -255,6 +261,9 @@ async function start() {
   let currentDay = state.days_remaining;
   // Mode Débat : combat autonome, sans monde de campagne.
   let debateMatch = null, debateState = null, debatePrevious = null, debatePending = [], debateSetup = null;
+  // Boss final Macron (après une élection gagnée en solo) : combat, et bilan à rouvrir ensuite.
+  let bossMatch = null, bossState = null, bossPrevious = null, bossAfter = null, bossPlayedFor = null, bossStarting = false;
+  const bossDisplay = new BossModeDisplay(config, { summary: () => finishBoss() });
   // Invité en débat : son téléphone fait avancer le combat sans attendre l’hôte (voir debate-prediction.js).
   let prediction = null;
   // Hôte d'un débat multijoueur : pas numérotés des invités et retours en arrière.
@@ -344,7 +353,8 @@ async function start() {
   });
   const input = new BrowserInput(canvas, human, async key => {
     if (menu?.active) return;
-    if (!debateMatch && (state.campaign_style_selection || ['FIRST_ROUND_RESULTS', 'RESULTS'].includes(state.phase))) return;
+    if (bossStarting) return;
+    if (!debateMatch && !bossMatch && (state.campaign_style_selection || ['FIRST_ROUND_RESULTS', 'RESULTS'].includes(state.phase))) return;
     // Pause de la carte : Échap ou P l'ouvrent ; pendant la pause, les touches ne servent qu'à la lever.
     if (!debateMatch && mapPause.key(key, canMapPause())) return;
     // Scène d'ouverture (deux premières parties) : le coup attend la consigne « Frapper ».
@@ -356,8 +366,8 @@ async function start() {
     else if ([' ', 'j', 'attack'].includes(key)) { if (!paused) human.attack(); }
     else if (['ultimate', config.balance.special_charge.ultimate_key].includes(key)) {
       if (!paused) {
-        const view = debateMatch ? debateState : state.phase === 'FIRST_ROUND_DEBATE' ? state.debate : state.campaign_events.find(e => e.debate && e.status === 'ACTIVE' && e.participants.includes(state.local_candidate_id))?.debate || state;
-        const localId = debateMatch ? debateState.local_candidate_id : state.local_candidate_id;
+        const view = bossMatch ? bossState : debateMatch ? debateState : state.phase === 'FIRST_ROUND_DEBATE' ? state.debate : state.campaign_events.find(e => e.debate && e.status === 'ACTIVE' && e.participants.includes(state.local_candidate_id))?.debate || state;
+        const localId = bossMatch ? bossState.local_candidate_id : debateMatch ? debateState.local_candidate_id : state.local_candidate_id;
         const reason = ultimateBlockedReason({ state: view, config }, view.candidates.find(c => c.id === localId));
         if (reason) notify(reason, 4); else human.ultimate();
       }
@@ -443,7 +453,70 @@ async function start() {
     document.body.classList.add('debate-mode');
     play();
   }
+  function bossReady() {
+    return !session && !!simulation && bossPlayedFor !== simulation && !bossMatch && bossEligible(state);
+  }
+  /** Fausse fin (générique qui se fige), puis le boss final. `after` rouvre le bilan à la fin. */
+  async function startBoss(after, player = null, startAt = null) {
+    bossPlayedFor = simulation; bossAfter = after; bossStarting = true;
+    input.clear(); human.reset();
+    if (!player) {
+      const local = state.candidates.find(c => c.id === state.local_candidate_id);
+      player = { faction: local.faction_id, style: local.current_campaign_style ?? null };
+    }
+    const loading = Promise.all(bossAssetIds(renderer.assets.manifest, player.faction, player.style).map(id => renderer.assets.load(id)));
+    try {
+      await bossDisplay.fakeEnding();
+      await loading;
+      bossMatch = new BossMatch(config, player, { seed: Math.floor(Math.random() * 2 ** 31) || 1, difficulty: state?.ai_difficulty, startAt });
+    } catch (error) { bossStarting = false; showError(error); return; }
+    bossState = bossMatch.getState(); bossPrevious = bossState;
+    document.body.classList.add('debate-mode', 'boss-mode');
+    bossStarting = false; paused = false; clock.reset(); input.clear(); human.reset(); canvas.focus();
+  }
+  function stopBoss() {
+    bossMatch = null; bossState = null; bossPrevious = null; bossStarting = false;
+    bossDisplay.hide(); document.body.classList.remove('debate-mode', 'boss-mode'); renderer.resetCamera(); input.clear(); human.reset();
+  }
+  /** Fin du boss : victoire enregistrée sur cet appareil (Macron débloqué), puis le bilan habituel. */
+  function finishBoss() {
+    const outcome = bossState?.boss.outcome;
+    const record = { ...(profile.boss_macron || {}) };
+    record.attempts = (record.attempts || 0) + 1;
+    if (outcome === 'WON') { record.defeated = true; record.wins = (record.wins || 0) + 1; }
+    // Essai direct (`?boss`) : rien n'est enregistré.
+    if (!bossMatch?.trial) {
+      account.save({ boss_macron: record });
+      if (outcome === 'WON') showAccountToast('Débloqué : Emmanuel Macron !', 'ok');
+    }
+    const after = bossAfter; bossAfter = null;
+    stopBoss();
+    if (after) after(); else returnHome();
+  }
+  /** Une image du boss final : pas fixes de simulation, puis affichage. */
+  function bossFrame(elapsed) {
+    const halted = paused || document.hidden;
+    const localId = bossState.local_candidate_id;
+    if (!halted) {
+      const frameSeconds = Math.min(elapsed, config.prototype.presentation.max_presentation_frame_seconds);
+      clock.advance(frameSeconds, () => {
+        bossPrevious = bossState;
+        bossMatch.step(human.commands(bossState, localId));
+        bossState = bossMatch.getState();
+      }, { maxTicks: catchUpTicks(clock, frameSeconds), maxBacklog: config.prototype.presentation.max_presentation_frame_seconds });
+    }
+    const fighter = bossState.candidates.find(c => c.id === localId);
+    const alpha = halted ? 1 : clock.alpha;
+    bossDisplay.update(bossState, halted ? 0 : elapsed);
+    damageFeedback.update(bossState, fighter, alpha, halted || bossState.phase !== 'FIGHT');
+    updateCombatButtons(bossState, fighter);
+    setHidden(document.getElementById('touch-controls'), halted || bossState.phase !== 'FIGHT' || fighter.is_ko);
+    sounds.update(bossState, { paused: halted });
+    setText(notice, ''); notice.hidden = true;
+    renderer.drawBoss(bossState, halted ? bossState : bossPrevious, alpha);
+  }
   function returnHome() {
+    stopBoss();
     stopDebate();
     paused = true; input.clear(); pending = []; clock.reset(); debug.toggle(false);
     void keepScreenAwake();
@@ -766,6 +839,14 @@ async function start() {
     catch (error) { showAccountToast(error.offline ? 'Pas de connexion : avatar non enregistré.' : error.message, 'error'); }
   };
   window.matchMedia('(any-pointer: coarse) and (max-width: 600px) and (orientation: portrait)').addEventListener('change', () => input.clear());
+  // `?boss=le_pen` (ou un autre candidat) : essai direct du boss final, sans jouer la campagne. Rien n'est débloqué.
+  // `&phase=palais` ou `&phase=brigitte` : commencer à la phase 2 ou 3.
+  const bossTrial = new URLSearchParams(location.search).get('boss'), bossPhase = new URLSearchParams(location.search).get('phase');
+  if (bossTrial != null) {
+    const faction = ALL_FACTIONS.includes(bossTrial) ? bossTrial : 'melenchon';
+    menu.close();
+    void startBoss(null, { faction, style: debateStyles(config, faction)[0]?.id ?? null }, bossPhase).then(() => { if (bossMatch) bossMatch.trial = true; });
+  }
   if (['salon', 'en-ligne'].some(key => new URLSearchParams(location.search).has(key))) {
     void requireAccount(menu, accounts, { resume: () => showMultiplayerSetup(menu, connectRoom), back: () => menu.home(), suggestion: profile.nickname });
   }
@@ -989,6 +1070,7 @@ async function start() {
       if (wasHidden) { elapsed = 0; wasHidden = false; }
       updateNetworkPing(menu.active ? null : elapsed);
       if (menu.active || debateMatch) respawnCountdown.update(state, null, true);
+      if (bossMatch) { bossFrame(elapsed); requestAnimationFrame(frame); return; }
       if (menu.active) { sounds.update(state, { menu: true }); requestAnimationFrame(frame); return; }
       if (debateMatch) { debateFrame(elapsed, now); requestAnimationFrame(frame); return; }
       if (session && !session.host) {

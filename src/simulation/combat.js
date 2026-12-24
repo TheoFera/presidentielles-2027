@@ -98,6 +98,8 @@ export function wallBlockedPosition(sim, actor, desired) {
   const radius = sim.config.balance.specials.philippe_crs_wall.interception_radius;
   const guards = sim.state.temporary_units.filter(t => t.role === 'CRS' && enemies(actor, t));
   for (const guard of guards.sort((a, b) => distance(sim.state, actor.x, a.x) - distance(sim.state, actor.x, b.x))) {
+    // Boss final : la ligne de CRS de Macron se traverse en dash.
+    if (guard.dash_through && actor.dash_active) continue;
     const ahead = combatDelta(sim.state, actor.x, guard.x) * Math.sign(d);
     if (ahead >= 0 && ahead <= Math.abs(d) + radius) return combatPosition(sim.state, actor.x + Math.sign(d) * Math.max(0, ahead - radius));
   }
@@ -445,7 +447,7 @@ function updateProjectiles(sim, targets) {
       // Une esquive ou un relevé protégé ne consomme pas la touche de la vague.
       if (p.kind === 'WAVE' && !result) continue;
       p.hit_ids.push(target.id);
-      if (['VERBAL', 'BUBBLE'].includes(p.kind)) { p.remaining_range = 0; break; }
+      if (['VERBAL', 'BUBBLE', 'FLASHBALL'].includes(p.kind)) { p.remaining_range = 0; break; }
     }
     const nextX = p.x + p.direction * step;
     p.x = combatPosition(state, nextX); p.remaining_range -= step;
@@ -472,12 +474,13 @@ function updateTemporaryUnits(sim) {
     if (updateStyleTemporary(sim, unit)) continue;
     const s = config.balance.specials.philippe_crs_wall;
     const fromX = unit.x;
-    moveNpcTowards(sim, unit, combatPosition(state, owner.x + unit.follow_offset), s.follow_speed);
+    // Boss final : les CRS de Macron tiennent leur poste au lieu de suivre leur candidat.
+    moveNpcTowards(sim, unit, unit.hold_x ?? combatPosition(state, owner.x + unit.follow_offset), s.follow_speed);
     const target = nearestEnemy(state, unit, s.attack_range + config.balance.candidate_combat.target_radius);
     unit.combat.target_id = target?.id || null;
     // Sans adversaire, un CRS regarde où il marche (comme Philippe) et garde ce sens à l’arrêt :
     // sinon celui de gauche avançait à reculons quand le candidat partait à droite.
-    if (!target) { unit.facing = Math.sign(combatDelta(state, fromX, unit.x)) || unit.facing; continue; }
+    if (!target) { unit.facing = unit.hold_x != null && unit.x === fromX ? unit.hold_facing ?? unit.facing : Math.sign(combatDelta(state, fromX, unit.x)) || unit.facing; continue; }
     const d = combatDelta(state, unit.x, target.x);
     unit.facing = Math.sign(d) || unit.facing;
     if (Math.abs(d) <= s.attack_range + config.balance.candidate_combat.target_radius) startNpcAttack(sim, unit, 'CRS', {

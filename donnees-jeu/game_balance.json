@@ -1198,5 +1198,24 @@
       "retailleau": 4,
       "attal": 5
     }
+  },
+  "boss_macron": {
+    "continues": 2,
+    "continue_seconds": 2.6,
+    "macron_hp": { "perron": 150, "palais": 200 },
+    "brigitte_hp": 140,
+    "sbire_hp": 70,
+    "melee_tempo": { "perron": 0.55, "palais": 0.8 },
+    "crs_waves": [2, 3, 4],
+    "crs_hidden_durability": 90,
+    "crs_spacing_units": 0.5,
+    "shockwave_knockback": 14,
+    "shockwave_invulnerable_seconds": 2.4,
+    "flashball": { "aim_seconds": 1.15, "lock_seconds": 0.3, "shots_per_clip": 3, "between_shots_seconds": 0.45, "reload_seconds": 2.4, "speed": 15, "damage": 12, "knockback": 7, "stun_seconds": 0.45, "radius": 0.3 },
+    "split_after_seconds": 4,
+    "resplit_seconds": 8,
+    "double_distance_units": 3.4,
+    "stamp": { "every_seconds": 7.5, "warning_seconds": 1.25, "radius_units": 1.25, "damage": 18, "stun_seconds": 0.8 },
+    "slap": { "range_units": 3.2, "windup_seconds": 0.8, "lunge_seconds": 0.22, "lunge_units": 2.6, "recovery_seconds": 1.15, "cooldown_seconds": 0.9, "damage": 16, "knockback": 21, "stun_seconds": 0.75, "double_below_ratio": 0.3, "walk_speed": 3.2 }
   }
 }

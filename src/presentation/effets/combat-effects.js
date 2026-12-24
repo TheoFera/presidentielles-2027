@@ -52,6 +52,13 @@ export function drawCombatEffects(renderer, state, debug) {
         }
         ctx.stroke();
       }
+    } else if (p.kind === 'FLASHBALL') {
+      // Balle du flashball de Macron (boss final) : descend du canon vers le point visé.
+      const travel = Math.min(1, Math.abs(p.x - (p.aim_origin_x ?? p.x)) / Math.max(.5, Math.abs((p.aim_x ?? p.x) - (p.aim_origin_x ?? p.x))));
+      const h = (p.launch_height ?? p.area_height) + ((p.area_height ?? 0) - (p.launch_height ?? 0)) * travel;
+      const y = m.groundY - m.characterHeight * h;
+      ctx.strokeStyle = '#ffd9a055'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - p.direction * 34, y); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = '#26221f'; ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else if (p.kind === 'MOLOTOV') {
       const y = m.groundY - m.characterHeight * (.7 + (p.launch_height || 0));
       ctx.save(); ctx.translate(x, y); ctx.rotate(state.tick * .4);
