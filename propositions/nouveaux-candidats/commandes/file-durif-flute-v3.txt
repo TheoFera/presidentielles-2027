@@ -1,0 +1,1 @@
+durif-flute-v3 ../../assets/images/candidats/durif/durif-base-v2.png references/durif-flute-v2.png
