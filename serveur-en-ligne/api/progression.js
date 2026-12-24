@@ -50,7 +50,7 @@ export async function completeRun(db, userId, runId, body, now = nowSeconds()) {
   const run = await db.prepare('SELECT * FROM game_runs WHERE id = ? AND user_id = ?').bind(runId, userId).first();
   if (!run) throw new ApiError(404, 'run_not_found', 'Partie introuvable.');
   const knockouts = body.knockouts ?? [];
-  if (!Array.isArray(knockouts) || knockouts.length > 40 || knockouts.some(id => !isUnlockable(id))) {
+  if (!Array.isArray(knockouts) || knockouts.length > 40 || knockouts.some(id => !isUnlockable(id) || id === BOSS_UNLOCK)) {
     await audit(db, userId, 'run_invalid_unlock', runId).run();
     throw new ApiError(400, 'invalid_input', 'Liste de candidats invalide.');
   }

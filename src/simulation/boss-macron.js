@@ -247,10 +247,19 @@ export class BossMatch {
   enemyCommands() {
     const s = this.state, player = this.playerFighter, out = [];
     if (!player || player.is_ko) return out;
-    for (const c of s.candidates) {
-      if (c.id === s.local_candidate_id || c.is_ko || c.boss_hidden) continue;
-      if (c.id === BOSS_IDS.brigitte) continue; // Pilotée par updateBrigitte.
-      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...debateModeAICommands(s, this.baseConfig, c.id)); continue; }
+    // Comme dans les beat’em up : seuls les plus proches attaquent (max_attackers), les autres tournent autour à distance.
+    const fighters = s.candidates.filter(c => c.id !== s.local_candidate_id && !c.is_ko && !c.boss_hidden && c.id !== BOSS_IDS.brigitte);
+    const attackers = new Set(fighters.sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x)).slice(0, this.rules.max_attackers ?? fighters.length).map(c => c.id));
+    for (const c of fighters) {
+      if (!attackers.has(c.id)) {
+        const gap = c.x - player.x, wait = this.rules.waiting_distance_units ?? 3.5;
+        const axis = Math.abs(gap) < wait - 0.3 ? Math.sign(gap) || 1 : Math.abs(gap) > wait + 0.6 ? -Math.sign(gap) : 0;
+        c.facing = Math.sign(-gap) || c.facing;
+        out.push({ type: 'SetCampaignActive', candidateId: c.id, active: true }, { type: 'Move', candidateId: c.id, axis });
+        continue;
+      }
+      // Les renforts se battent moins bien que Macron (réglage sbire_ai) : ils gênent plus qu’ils n’achèvent.
+      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...debateModeAICommands({ ...s, ai_difficulty: this.rules.sbire_ai }, this.baseConfig, c.id)); continue; }
       if (c.id === BOSS_IDS.macron && s.stage === 'perron') { out.push(...this.macronPerronCommands(c, player)); continue; }
       // Palais : Macron et son double se battent au corps à corps.
       out.push(...aiCombatCommands(s, this.config, c, player, this.rules.melee_tempo.palais).filter(cmd => cmd.type !== 'Dash'));

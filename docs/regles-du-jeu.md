@@ -178,6 +178,19 @@ Des **rassemblements** apparaissent pendant la campagne. Un grand flash télé �
 5. Un joueur éliminé devient **spectateur** et choisit quel finaliste suivre.
 6. **Transitions** (`presentation.transitions` dans `prototype_config.json`, logique dans `interface/transitions.js`) : à l'arrivée, le menu s'efface sur la carte et l'interface glisse à sa place ; en solo, la partie attend la fin du fondu. Entrer dans un débat ou en sortir passe par un rideau sombre (fermeture `cover_seconds`, ouverture `reveal_seconds`). À la fin d'un débat, l'image reste figée `debate_hold_seconds` sur le coup décisif. En solo, la partie est en pause tant que le rideau se ferme ; en multijoueur, elle continue, sans image figée. Avec « réduire les animations », tout change sans transition.
 
+## Boss final : Macron à l'Élysée
+
+Réglages : `boss_macron` dans `game_balance.json` ; logique dans `src/simulation/boss-macron.js`, affichage dans `src/presentation/boss/`.
+
+1. **Quand** : après une élection **gagnée en solo**, « Voir le bilan » lance une fausse fin (générique « FIN — Merci d'avoir joué ! ») qui se fige sur « … pas si vite. », puis le combat devant l'Élysée. Macron ouvre par « Tu crois que je vais laisser l'Élysée comme ça ? ». Pas de boss en multijoueur ni après une défaite.
+2. **Barre de vie** en haut de l'écran, en trois segments : Le perron, Le palais, Brigitte.
+3. **Phase 1, le perron** : Macron reste sur le palier devant la porte et tire au **flashball** (laser de visée, point rouge qui clignote au verrouillage ; on l'esquive en sautant au dernier moment). Une **ligne de CRS** barre l'escalier : à pied on est bloqué, seul le **dash la traverse**. À chaque tiers de vie perdu, onde de choc (« Je ne céderai rien ! ») qui renvoie le joueur en bas et rappelle une ligne plus longue (`crs_waves`).
+4. **Phase 2, le palais** : « En même temps ! » : Macron se dédouble ; **le vrai est toujours celui de droite** (rien ne l'indique au joueur), le double disparaît au premier coup. Au premier dédoublement, **Attal entre par la gauche et Retailleau par la droite**. Le tampon **49.3** tombe régulièrement là où se tient le joueur (son ombre le suit un instant). Seuls les `max_attackers` adversaires les plus proches attaquent, les autres attendent à distance.
+5. **Phase 3, le perron** : Macron se cache derrière la porte, **Brigitte** le défend. Sa **baffe se charge** (main qui brille), puis elle fonce ; près du bord, la baffe **fait tomber du perron**, et la chute est un K.-O. Sous 30 % de vie, elle enchaîne deux baffes. Un coup fort pendant la charge l'interrompt.
+6. **Fin** : Brigitte battue, l'hélicoptère se pose, Macron court y monter en criant « On se reverra ! » : **victoire, Macron débloqué** (jouable en Débat télé). Le compte en ligne l'enregistre par `POST /runs/{id}/boss`.
+7. **Continuer** : `continues` (2) reprises, chacune recommence **la phase en cours** avec toute sa vie ; au K.-O. suivant, **défaite** : l'élection reste gagnée, mais Macron n'est pas débloqué. Pas de revanche depuis le menu.
+8. **Essai** : `?boss=le_pen&phase=palais` (ou `brigitte`) lance le boss directement, sans rien enregistrer.
+
 ## Débat télé
 
 Mode séparé, accessible depuis l'accueil (`debate_mode` dans `game_balance.json`, code dans `src/presentation/debat/debate-mode.js` et `src/simulation/debate-*.js`).
