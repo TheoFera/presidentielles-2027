@@ -18,6 +18,11 @@ surgeSkin.extras.actions.clips[14].splice(0, 4,
   [768,989], [768,991], [760,991], [760,993], [753,993], [753,996],
   [747,996], [747,999], [739,999], [739,1004]);
 
+// Lisnard (styles Notable et Européiste) : les deux gestes d'activation de l'ultime sont dessinés
+// plus petits que ses autres poses ; on les ramène à la taille de la garde.
+for (const style of ['philippe_notable', 'philippe_europeiste'])
+  skinAnimationAtlases[style].extras.actions.frameScales = Array.from({ length: 16 }, (_, frame) => frame >= 14 ? 1.25 : 1);
+
 export function skinAnimationFor(actor) {
   const skin = skinAnimationAtlases[actor.current_campaign_style];
   return skin?.faction === actor.faction_id ? skin : null;
