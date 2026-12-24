@@ -4,7 +4,7 @@ import { VisualAssets, neighboringSubzones } from '../src/presentation/rendu/vis
 import { characterAssetId, characterAnimation, drawIllustratedCharacter, npcAppearanceAssetId, npcBiomeOrder, npcVariantCounts, npcVisualBiome } from '../src/presentation/personnages/illustrated-characters.js';
 import { recolorTractPixels } from '../src/presentation/personnages/militant-sprites.js';
 import { opaqueSpriteFrame } from '../src/presentation/personnages/npc-sprite-geometry.js';
-import { worldAssetIds, preloadWorld } from '../src/presentation/carte/illustrated-world.js';
+import { minorAssetOwner, worldAssetIds, preloadWorld } from '../src/presentation/carte/illustrated-world.js';
 import { buildingGeometry, buildingAssetId } from '../src/presentation/carte/illustrated-buildings.js';
 import { GameSimulation } from '../src/simulation/game-simulation.js';
 import { campaignConfig } from '../scripts/validate-campaign.mjs';
@@ -222,7 +222,18 @@ test('Le chargement complet et les changements de zone conservent tous les sprit
   for (const id of ['riders-melenchon', 'riders-le_pen', 'riders-philippe', 'riders-bardella', 'vehicles']) assert.ok(ids.includes(id), id);
   for (const name of ['melenchon', 'le_pen', 'philippe', 'bardella']) assert.ok(ids.includes(`riders-periurbain-${name}`));
   for (const biome of ['bobo', 'banlieue', 'periurbain', 'campagne', 'retraites', 'riches']) for (const part of ['stage', 'micro']) assert.ok(ids.includes(`building-meeting_${part}-${biome}`), `estrade ${part} ${biome}`);
-  for (const id of Object.keys(visualManifest).filter(id => /^(character-|ultimate-)/.test(id))) assert.ok(ids.includes(id), id);
+  // Toutes les planches des candidats de la partie ; aucune de ceux qui n'y sont pas (remplaçant non tiré, Macron, Brigitte).
+  const present = new Set(state.candidates.map(c => c.faction_id));
+  for (const id of Object.keys(visualManifest).filter(id => /^(character-|ultimate-|minor-)/.test(id))) {
+    const owner = minorAssetOwner(id);
+    assert.equal(ids.includes(id), !owner || present.has(owner), id);
+  }
+  for (const faction of ['macron', 'brigitte']) assert.ok(!ids.includes(`character-minor-${faction}-combat`), faction);
+  assert.equal(minorAssetOwner('ultimate-minor-riner-ippon'), 'riner');
+  assert.equal(minorAssetOwner('ultimate-minor-accessoires'), null);
+  // Chargement anticipé (avant toute partie) : les candidats prévus seulement ; sans liste, tout.
+  assert.ok(!worldAssetIds(visualManifest, { buildings: [] }, ['melenchon', 'attal']).includes('character-minor-riner-combat'));
+  assert.ok(worldAssetIds(visualManifest, { buildings: [] }).includes('character-minor-riner-combat'));
   assert.ok(!ids.some(id => /^background-(strip-|\d)/.test(id)), 'Les anciens panoramas inutilisés ne prennent pas de mémoire');
   preloadWorld(renderer, state, state.world.subzones[0]);
   await assets.loadRequired(ids);
