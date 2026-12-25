@@ -86,3 +86,12 @@ test('Chef d’orchestre : soirée électorale en musique jusqu’au jingle, fou
   assert.equal(log.music.at(-1), 'results');
   assert.equal(log.jingle.at(-1)[0], 'qualified');
 });
+
+test('Chef d’orchestre : retour au menu, les morceaux du mode quitté sont libérés', () => {
+  const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
+  director.update({ mode: 'DEBATE', phase: 'FIGHT', tick: 1, local_candidate_id: 'a', candidates: [{ id: 'a', x: 1 }], debate_bounds: { min: 0, max: 20 }, events: [] });
+  director.update({}, { menu: true });
+  director.update({}, { menu: true });
+  assert.deepEqual(log.prepare, ['debate', null]);
+  assert.equal(log.music.at(-1), 'menu');
+});

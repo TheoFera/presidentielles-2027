@@ -626,7 +626,7 @@ export class SoundDirector {
   /** combat : notre candidat est en position de combat (même détection que l'animation de garde). */
   update(state, { menu = false, paused = false, combat = false } = {}) {
     const audio = this.audio;
-    if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); audio.ambience?.({}); this.reset(); return; }
+    if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); audio.ambience?.({}); if (this.mode) audio.prepare?.(null); this.reset(); return; }
     const boss = state.mode === 'BOSS', debate = state.mode === 'DEBATE';
     if (state.mode !== this.mode) { this.mode = state.mode; audio.prepare?.(boss ? 'boss' : debate ? 'debate' : null); }
     audio.duck(paused || !!state.campaign_style_selection || (boss && state.phase !== 'FIGHT' && state.phase !== 'OVER'));
