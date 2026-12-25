@@ -522,12 +522,22 @@ export class BossMatch {
         continue;
       }
       // Les renforts se battent moins bien que Macron (réglage sbire_ai) : ils gênent plus qu’ils n’achèvent.
-      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...debateModeAICommands({ ...s, ai_difficulty: this.rules.sbire_ai }, this.baseConfig, c.id)); continue; }
+      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands({ ...s, ai_difficulty: this.rules.sbire_ai }, this.baseConfig, c.id))); continue; }
       if (c.id === BOSS_IDS.macron && s.stage === 'perron') { out.push(...this.macronPerronCommands(c, player)); continue; }
       // Palais : Macron et son double se battent au corps à corps.
-      out.push(...aiCombatCommands(s, this.config, c, player, this.rules.melee_tempo.palais).filter(cmd => cmd.type !== 'Dash'));
+      out.push(...this.spaced(c, player, fighters, aiCombatCommands(s, this.config, c, player, this.rules.melee_tempo.palais).filter(cmd => cmd.type !== 'Dash')));
     }
     return out;
+  }
+  /** Palais : pas de tas sur le joueur. Si un allié est déjà entre lui et le joueur, tout près, il n’avance plus (et recule s’il le colle). */
+  spaced(c, player, fighters, commands) {
+    const gap = this.rules.crowd_gap_units ?? 0, side = Math.sign(c.x - player.x) || 1;
+    if (!gap) return commands;
+    const ahead = fighters.filter(o => o !== c && Math.sign(o.x - player.x) === side && Math.abs(o.x - player.x) < Math.abs(c.x - player.x));
+    const closest = ahead.reduce((best, o) => Math.min(best, Math.abs(c.x - o.x)), Infinity);
+    if (closest >= gap) return commands;
+    const axis = closest < gap * 0.6 ? side : 0;
+    return commands.map(cmd => cmd.type === 'Move' && cmd.axis === -side ? { ...cmd, axis } : cmd);
   }
   /** Phase 1 : au corps à corps si le joueur l’a rejoint, sinon il revient à son poste (une marche par vague) pour viser. */
   macronPerronCommands(macron, player) {
