@@ -308,7 +308,7 @@ async function start() {
   // Partie finie pour le joueur (résultats, élimination) : sa sauvegarde est effacée une fois.
   let saveCleared = false;
   /** La carte peut-elle ouvrir la pause : partie en cours, sans scène, choix de style, débat télé ni élimination ? */
-  const canMapPause = () => !menu?.active && !debateMatch && !paused && !sceneFreeze && ['CAMPAIGN', 'SECOND_ROUND_SPRINT'].includes(state.phase)
+  const canMapPause = () => !menu?.active && !debateMatch && !bossMatch && !paused && !sceneFreeze && ['CAMPAIGN', 'SECOND_ROUND_SPRINT'].includes(state.phase)
     && !state.campaign_intro && !state.campaign_style_selection && !document.body.classList.contains('campaign-studio')
     && !state.candidates.find(c => c.id === state.local_candidate_id)?.eliminated;
   const notify = (text, seconds = config.prototype.presentation.zone_flash_seconds) => { notice.textContent = text; noticeRemaining = seconds; };
