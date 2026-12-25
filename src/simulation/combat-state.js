@@ -116,7 +116,7 @@ export function hit(sim, source, target, spec, attackId) {
     const scale = spec.retaliation || state.campaign_hit_damage ? 1 : damage.light_1 / config.balance.candidate_combat.light_hit_hidden_damage * (state.campaign_damage_multiplier || 1);
     // Ippon de Riner : la prise réussie met K.-O. d'un coup.
     const dealt = spec.one_shot ? target.debate_hp : spec.exact_damage ? (spec.damage || 0) * scale : source.presentation_name === 'Journaliste' ? (source.journalist_damage ?? 1)
-      : state.campaign_hit_damage ? spec.damage || 0 : damage[key] * (state.campaign_damage_multiplier || 1);
+      : (state.campaign_hit_damage ? spec.damage || 0 : damage[key] * (state.campaign_damage_multiplier || 1)) * (source.debate_damage_multiplier ?? 1);
     result.damage = Math.min(target.debate_hp, dealt); attackDamage = dealt;
     result.score_damage = result.damage; result.debate_hp_before = target.debate_hp;
     target.debate_hp = Math.max(0, target.debate_hp - dealt); result.debate_hp_after = target.debate_hp;

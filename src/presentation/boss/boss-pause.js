@@ -12,7 +12,7 @@ const PHASES = {
   ] },
   palais: { number: 2, name: 'Le palais', tips: [
     '« En même temps » : deux Macron, mais le faux disparaît au premier coup.',
-    'Attal et Retailleau attendent leur tour : ne te laisse pas encercler.',
+    'Attal et Retailleau t’encadrent : ne reste pas coincé au milieu.',
     'Macron se dédouble à nouveau régulièrement.',
   ] },
   brigitte: { number: 3, name: 'Brigitte', tips: [
