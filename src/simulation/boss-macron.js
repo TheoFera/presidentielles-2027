@@ -253,14 +253,23 @@ export class BossMatch {
     const s = this.state, macron = this.macron, r = this.rules, player = this.playerFighter;
     const mine = u => u.role === 'CRS' && u.owner_id === macron.id;
     s.temporary_units = s.temporary_units.filter(u => !mine(u) || !u.expired);
-    for (const u of s.temporary_units.filter(mine)) {
-      Object.assign(u, { ready_tick: 1e9, boss_leaving: true, hold_x: null }); u.combat.attack_id = null;
-      this.walk(u, BOSS_DOOR_X.perron, { speed: 6, exit: true });
-    }
-    const count = r.crs_waves[Math.min(wave, r.crs_waves.length - 1)], line = CRS_LINES[Math.min(wave, CRS_LINES.length - 1)];
+    // Les CRS encore debout restent : ils remontent prendre les places de droite de la nouvelle ligne,
+    // et la relève sortie du palais complète la ligne jusqu'à l'effectif de la vague (crs_waves) : elle prend
+    // les places de gauche, en descendant, et repousse le joueur devant la ligne.
+    const survivors = s.temporary_units.filter(mine).sort((a, b) => a.x - b.x);
+    const total = Math.max(r.crs_waves[Math.min(wave, r.crs_waves.length - 1)], survivors.length), line = CRS_LINES[Math.min(wave, CRS_LINES.length - 1)];
+    const slots = Array.from({ length: total }, (_, i) => line + (i - (total - 1) / 2) * r.crs_spacing_units);
+    const count = total - survivors.length;
+    survivors.forEach((u, i) => {
+      const x = slots[count + i];
+      u.combat.attack_id = null; u.hold_x = x; u.hold_facing = -1;
+      u.ready_tick = s.tick + this.secondsToTicks(Math.abs(u.x - x) / r.crs_run_speed + 0.2);
+      this.walk(u, x, { speed: r.crs_run_speed, face: -1 });
+    });
     const from = Math.min(27.4, Math.max(BOSS_DOOR_X.perron, (player?.x ?? 0) + 1.4));
     for (let i = 0; i < count; i++) {
-      const x = line + (i - (count - 1) / 2) * r.crs_spacing_units, delay = 0.18 * i;
+      // Le premier sorti va le plus loin (à gauche) : la relève descend en file sans se croiser.
+      const x = slots[i], delay = 0.18 * i;
       const unit = { id: `temporary:${s.next_temporary_id++}`, power_id: null, owner_id: macron.id, role: 'CRS', faction_id: 'macron', team_id: BOSS_TEAM,
         temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
         x: from, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(delay + Math.abs(from - x) / r.crs_run_speed),
@@ -269,21 +278,22 @@ export class BossMatch {
       this.walk(unit, x, { speed: r.crs_run_speed, delay, face: -1 });
       s.temporary_units.push(unit);
     }
-    this.emit('BossCrsWave', { wave: wave + 1, count });
+    this.emit('BossCrsWave', { wave: wave + 1, count: total, added: count });
   }
   /** Pendant une scène, la relève qui descend pousse le joueur devant elle (aucun dégât). */
   pushPlayerByCrs() {
     const s = this.state, p = this.playerFighter;
     if (!p || p.is_ko || s.stage !== 'perron') return;
     let pushed = false;
+    const reach = 1.3;
     for (const u of s.temporary_units) {
       const t = u.script_to;
       if (u.role !== 'CRS' || u.expired || u.boss_leaving || !t || t.x >= u.x || s.tick < t.start) continue;
-      if (p.x > u.x - 1 && p.x < u.x + 0.6) { p.x = u.x - 1; pushed = true; }
+      if (p.x > u.x - reach && p.x < u.x + 0.6) { p.x = u.x - reach; pushed = true; }
     }
-    if (!pushed) return;
-    p.script_to = null; p.facing = 1; p.moving = false;
-    p.combat.stun_ticks = Math.max(p.combat.stun_ticks, 2);
+    // Repoussé, le joueur recule en marchant face aux boucliers (animation de marche, pas une pose figée).
+    if (!pushed) { if (p.boss_pushed) { p.boss_pushed = false; p.moving = false; } return; }
+    p.script_to = null; p.facing = 1; p.moving = true; p.boss_pushed = true;
     this.supportActor(p);
   }
   /** Fin de la phase 1 : les CRS restants se rangent à droite de la porte pour laisser passer. */
@@ -487,7 +497,7 @@ export class BossMatch {
     }
     if (s.boss.waiting) {
       const go = commands.some(c => c.candidateId === s.local_candidate_id && (c.type === 'Move' ? !!c.axis : ['Attack', 'PressAttack', 'Jump', 'Dash', 'ActivateUltimate'].includes(c.type)));
-      if (!go || s.tick < s.boss.waiting.min_tick) { s.tick++; return; }
+      if (!go || s.tick < s.boss.waiting.min_tick) { this.idleStep(); return; }
       this.beginFight(s.boss.waiting.next);
     }
     const sim = new DebateSimulation(this.config, s);
@@ -498,6 +508,16 @@ export class BossMatch {
     this.updateBossScript(sim);
     sim.step();
     this.afterStep(sim);
+  }
+
+  /** Attente du premier geste : personne n’attaque ni ne bouge, mais le moteur tourne pour que chacun garde
+   * son animation de garde (sinon tout le monde reste figé sur une image). */
+  idleStep() {
+    const s = this.state;
+    for (const c of s.candidates) { c.axis = 0; c.moving = false; }
+    for (const u of s.temporary_units) if (u.role === 'CRS' && !u.expired) { u.ready_tick = Math.max(u.ready_tick ?? 0, s.tick + 2); u.moving = false; u.combat.attack_id = null; }
+    new DebateSimulation(this.config, s).step();
+    s.eliminated_faction = null;
   }
 
   // ——— Comportement des adversaires ———

@@ -83,6 +83,7 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
   let height = macron().combat.height;
   for (let wave = 1; wave < waves.length; wave++) {
     // Le joueur a franchi la ligne et frappe Macron sur sa marche.
+    const before = match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired).map(u => u.id);
     me(match).x = macron().x - 1;
     macron().combat.invulnerable_until_tick = -1;
     strike(match, me(match), macron(), macron().debate_hp - macron().debate_initial_hp * (waves.length - wave) / waves.length + 1);
@@ -93,6 +94,8 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
     untilFight(match);
     const crs = match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired);
     assert.equal(crs.length, waves[wave]);
+    // La relève s’ajoute : les CRS déjà là restent dans la nouvelle ligne.
+    assert.ok(before.every(id => crs.some(u => u.id === id)), 'les CRS déjà présents doivent rester');
     const line = Math.min(...crs.map(u => u.hold_x));
     assert.ok(me(match).x < line, `le joueur doit être remis devant la ligne (${me(match).x} ≥ ${line})`);
     assert.ok(macron().combat.height > height, 'Macron doit être monté d’une marche');
