@@ -10,7 +10,10 @@ import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 
-const run = promisify(execFile);
+const execFileAsync = promisify(execFile);
+// Une conversion ou une relecture qui dépasse 10 minutes est bloquée : on l'arrête plutôt que d'attendre sans fin.
+const COMMAND_TIMEOUT_MS = 10 * 60 * 1000;
+const run = (command, args, options = {}) => execFileAsync(command, args, { timeout: COMMAND_TIMEOUT_MS, ...options });
 // Changer ces valeurs invalide le cache si les réglages de compression changent.
 const SETTINGS = 'webp-lossless-q100-m6-v1';
 const lossySettings = quality => `webp-q${quality}-m6-v1`;
@@ -19,6 +22,15 @@ const lossySettings = quality => `webp-q${quality}-m6-v1`;
 // sans différence visible à taille réelle. En dessous de ce seuil, la conversion a un défaut.
 export const MIN_LOSSY_PSNR = 24;
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
+// dwebp (paquet « webp ») est le décodeur officiel de libwebp, comme celui des navigateurs. Il relit les WebP
+// produits pour les vérifier. Le décodeur WebP propre à ffmpeg échoue sur certaines images pourtant valides
+// (hélicoptère du boss, sur les serveurs de GitHub, 25/12/2026) : ffmpeg ne sert alors qu'en secours.
+const dwebp = process.env.DWEBP || 'dwebp';
+let dwebpPresent;
+async function dwebpAvailable() {
+  dwebpPresent ??= run(dwebp, ['-version'], { windowsHide: true }).then(() => true, () => false);
+  return dwebpPresent;
+}
 
 export async function webpAvailable() {
   try {
@@ -27,7 +39,16 @@ export async function webpAvailable() {
   } catch { return false; }
 }
 
+/** Pixels RGBA d'un WebP décodé par dwebp (format PAM : un court en-tête texte, puis les pixels). */
+async function dwebpRgba(file) {
+  const { stdout } = await run(dwebp, ['-quiet', file, '-pam', '-o', '-'], { encoding: 'buffer', maxBuffer: 1 << 30, windowsHide: true });
+  const end = stdout.indexOf('ENDHDR\n');
+  if (end < 0 || !/TUPLTYPE RGB_ALPHA/.test(stdout.subarray(0, end).toString('latin1'))) throw new Error(`Décodage dwebp inattendu : ${file}`);
+  return stdout.subarray(end + 'ENDHDR\n'.length);
+}
+
 async function rgba(file) {
+  if (/\.webp$/i.test(file) && await dwebpAvailable()) return dwebpRgba(file);
   const { stdout } = await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'],
     { encoding: 'buffer', maxBuffer: 1 << 30, windowsHide: true });
   return stdout;
