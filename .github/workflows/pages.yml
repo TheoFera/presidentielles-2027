@@ -16,6 +16,9 @@ jobs:
   build:
     name: Vérifier et préparer le jeu
     runs-on: ubuntu-latest
+    # Un export complet (toutes les images à convertir) prend environ 15 minutes. Au-delà, il est bloqué :
+    # sans limite, il occuperait la file 6 heures et retiendrait les publications suivantes (24/12/2026).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -24,8 +27,9 @@ jobs:
       - name: Tester le jeu
         run: npm test
       # ffmpeg (avec libwebp) convertit les images en WebP. Sans lui, l'export serait en PNG, trois fois plus lourd.
-      - name: Installer ffmpeg
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+      # dwebp (paquet webp) relit chaque WebP pour vérifier la conversion (voir scripts/lib/webp.mjs).
+      - name: Installer ffmpeg et dwebp
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg webp
       # Les images converties en WebP sont gardées d'une publication à l'autre.
       - name: Réutiliser les images WebP déjà converties
         uses: actions/cache@v4
