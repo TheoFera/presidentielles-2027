@@ -111,27 +111,31 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
   untilFight(match);
 });
 
-test('Phase 2 : « En même temps », le vrai Macron est à droite ; Attal entre à gauche, Retailleau à droite', () => {
+test('Phase 2 : le joueur au centre, deux Macron de part et d’autre (le vrai à droite), Attal et Retailleau qui encadrent', () => {
   const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' });
-  untilFight(match);
-  run(match, Math.ceil(config.balance.boss_macron.split_after_seconds * hz) + 1);
-  // Transition : le double sort de Macron, les renforts entrent par les portes encore dans l'ombre.
-  assert.equal(match.state.boss.scene?.id, 'dedoublement');
-  assert.equal(find(match, BOSS_IDS.double).x, find(match, BOSS_IDS.macron).x);
+  // Pendant la scène d’entrée : le double sort de Macron, les renforts entrent par les portes encore dans l’ombre.
+  let guard = 0; while (!find(match, BOSS_IDS.double) && guard++ < hz * 10) match.step();
+  assert.equal(match.state.boss.scene?.id, 'palais');
   assert.equal(find(match, BOSS_IDS.attal).boss_alpha, 0);
   untilFight(match);
-  const real = find(match, BOSS_IDS.macron), double = find(match, BOSS_IDS.double);
-  assert.ok(double, 'pas de dédoublement');
-  assert.ok(real.x > double.x, 'le vrai Macron doit être celui de droite');
-  assert.equal(double.boss_alpha, 1);
+  const p = me(match), real = find(match, BOSS_IDS.macron), double = find(match, BOSS_IDS.double);
   const attal = find(match, BOSS_IDS.attal), retailleau = find(match, BOSS_IDS.retailleau);
-  assert.ok(attal.x > 2.4 && attal.x < 6 && attal.boss_alpha === 1, 'Attal entre par la porte de gauche');
-  assert.ok(retailleau.x < 25.6 && retailleau.x > 22 && retailleau.boss_alpha === 1, 'Retailleau entre par la porte de droite');
-  // Le double disparaît au premier coup ; le vrai encaisse normalement.
-  strike(match, me(match), double, 5);
+  assert.ok(Math.abs(p.x - 14) < 0.5, 'le joueur commence au centre');
+  assert.ok(double.x < p.x && real.x > p.x, 'un Macron de chaque côté, le vrai à droite');
+  assert.equal(double.boss_alpha, 1);
+  assert.ok(attal.x < double.x && attal.boss_alpha === 1, 'Attal encadre à gauche');
+  assert.ok(retailleau.x > real.x && retailleau.boss_alpha === 1, 'Retailleau encadre à droite');
+  assert.equal(match.state.boss.next_split_tick, null, 'pas de second dédoublement tant que le double est là');
+  // Tous se battent : aucun n’attend son tour à distance.
+  run(match, hz * 2);
+  assert.ok([attal, retailleau, double, real].every(c => !c.boss_repositioning));
+  // Le double disparaît au premier coup ; Macron se redédouble plus tard (scène courte en plein combat).
+  strike(match, me(match), find(match, BOSS_IDS.double), 5);
   run(match, 1);
   assert.equal(find(match, BOSS_IDS.double), undefined);
   assert.ok(match.state.events.some(e => e.type === 'BossDoublePopped'));
+  run(match, Math.ceil(config.balance.boss_macron.resplit_seconds * hz) + 2);
+  assert.ok(find(match, BOSS_IDS.double) || match.state.stage !== 'palais', 'nouveau dédoublement');
 });
 
 test('Phase 3 : la baffe de Brigitte jette du perron ; une chute = défaite, élection gagnée sans Macron', () => {
@@ -175,6 +179,18 @@ test('Brigitte battue : l’hélicoptère se pose, « On se reverra ! », puis v
   while (match.state.phase !== 'OVER' && guard++ < hz * 12) run(match, 1);
   assert.equal(match.state.boss.outcome, 'WON');
   assert.ok(find(match, BOSS_IDS.macron).boss_aboard, 'Macron n’est pas monté dans l’hélicoptère');
+});
+
+test('Abandon depuis la pause : défaite immédiate, Macron non débloqué', () => {
+  const match = new BossMatch(config, player, { seed: 5, startAt: 'palais' });
+  untilFight(match);
+  match.abandon();
+  assert.equal(match.state.phase, 'OVER');
+  assert.equal(match.state.boss.outcome, 'LOST');
+  assert.equal(match.state.boss.abandoned, true);
+  const tick = match.state.tick; match.abandon(); run(match, 3);
+  assert.equal(match.state.boss.outcome, 'LOST');
+  assert.equal(match.state.tick, tick + 3);
 });
 
 test('Boss proposé seulement après une élection gagnée en solo', () => {

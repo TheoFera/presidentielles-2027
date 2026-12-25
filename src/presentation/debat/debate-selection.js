@@ -20,7 +20,8 @@ const ndaPortraitAtlas = { frames: [[223, 64, 531, 1487]] };
 
 /** Réutilise les silhouettes du jeu ; une seule découpe est conservée par candidat. */
 export function selectionPortrait(faction) {
-  if (!MINOR_FACTIONS.includes(faction)) return Promise.resolve(portrait({ id: faction }));
+  // Brigitte (boss final) n'est pas candidate, mais a ses planches de candidat secondaire : même découpe.
+  if (!MINOR_FACTIONS.includes(faction) && !minorStandingAtlases[faction]) return Promise.resolve(portrait({ id: faction }));
   if (!portraits.has(faction)) portraits.set(faction, (async () => {
     // En partie, la découpe est déjà prête (chargement) : sinon, une seule découpe pour ce portrait.
     // L'encodage en image se fait hors du fil du jeu (toBlob) : pas de gel quand un portrait apparaît.
