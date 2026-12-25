@@ -2,7 +2,8 @@
  * Mesures de fluidité à l'écran, pour les téléphones : ajouter `?perf` à l'adresse du jeu.
  * Rien n'est chargé ni mesuré sans ce paramètre. Toutes les 0,5 s, sur les 5 dernières secondes :
  * images par seconde, pire écart entre deux images, images de plus de 33 et 50 ms, puis temps moyen et
- * maximal par image de la simulation, de l'ordinateur (IA) et du dessin, et la mémoire JavaScript.
+ * maximal par image de la simulation, de l'ordinateur (IA) et du dessin, la mémoire JavaScript, et le son
+ * (bruitages en cours, mémoire des sons précalculés, temps total passé à les calculer).
  * Les pas de simulation et les décisions de l'ordinateur sont mesurés, jamais modifiés.
  */
 import { GameSimulation } from '../../simulation/game-simulation.js';
@@ -23,7 +24,7 @@ function timeMethod(object, name, counters, key) {
 }
 
 /** Résumé lisible des images des cinq dernières secondes (exporté pour les tests). */
-export function perfSummary(frames, memoryMiB = null) {
+export function perfSummary(frames, memoryMiB = null, sound = null) {
   if (!frames.length) return 'Mesures en cours…';
   const span = Math.max(1, frames.at(-1).time - frames[0].time);
   const gaps = frames.map(f => f.gap);
@@ -36,10 +37,11 @@ export function perfSummary(frames, memoryMiB = null) {
     `${Math.round(frames.length * 1000 / span)} i/s · pire ${Math.round(Math.max(...gaps))} ms · >33 ms : ${gaps.filter(g => g > 33.4).length} · >50 ms : ${gaps.filter(g => g > 50).length}`,
     `pas ${stat('step')} · IA ${stat('ai')} · dessin ${stat('draw')} ms (moy./max)`,
     memoryMiB == null ? '' : `mémoire JS ${Math.round(memoryMiB)} Mio`,
+    sound == null ? '' : `son ${sound.voices} voix · ${sound.mebibytes.toFixed(1)} Mio · calcul ${Math.round(sound.renderMs)} ms${sound.ready ? '' : ' (en cours)'}`,
   ].filter(Boolean).join('\n');
 }
 
-export function installPerfOverlay(renderer) {
+export function installPerfOverlay(renderer, audio = null) {
   const counters = { step: 0, ai: 0, draw: 0 };
   timeMethod(GameSimulation.prototype, 'step', counters, 'step');
   timeMethod(AIController.prototype, 'commands', counters, 'ai');
@@ -68,7 +70,7 @@ export function installPerfOverlay(renderer) {
         while (frames.length && now - frames[0].time > WINDOW_MS) frames.shift();
         if (now - shown > 500) {
           shown = now;
-          panel.textContent = perfSummary(frames, performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null);
+          panel.textContent = perfSummary(frames, performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null, audio?.ctx ? audio.stats() : null);
         }
       }
     };

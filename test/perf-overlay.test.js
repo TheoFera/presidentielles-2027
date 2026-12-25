@@ -17,3 +17,9 @@ test('Résumé des mesures : cadence, images lentes et temps par poste', () => {
   assert.match(text, /mémoire JS 21 Mio/);
   assert.equal(perfSummary([]), 'Mesures en cours…');
 });
+
+test('Résumé des mesures : ligne du son quand il est actif', () => {
+  const frames = [{ time: 0, gap: 16, step: 0, ai: 0, draw: 1 }, { time: 16, gap: 16, step: 0, ai: 0, draw: 1 }];
+  assert.match(perfSummary(frames, null, { voices: 3, mebibytes: 18.24, renderMs: 812.4, ready: true }), /son 3 voix · 18\.2 Mio · calcul 812 ms$/);
+  assert.match(perfSummary(frames, null, { voices: 0, mebibytes: 0, renderMs: 0, ready: false }), /\(en cours\)$/);
+});
