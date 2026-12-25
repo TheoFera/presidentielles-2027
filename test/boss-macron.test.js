@@ -177,6 +177,18 @@ test('Brigitte battue : l’hélicoptère se pose, « On se reverra ! », puis v
   assert.ok(find(match, BOSS_IDS.macron).boss_aboard, 'Macron n’est pas monté dans l’hélicoptère');
 });
 
+test('Abandon depuis la pause : défaite immédiate, Macron non débloqué', () => {
+  const match = new BossMatch(config, player, { seed: 5, startAt: 'palais' });
+  untilFight(match);
+  match.abandon();
+  assert.equal(match.state.phase, 'OVER');
+  assert.equal(match.state.boss.outcome, 'LOST');
+  assert.equal(match.state.boss.abandoned, true);
+  const tick = match.state.tick; match.abandon(); run(match, 3);
+  assert.equal(match.state.boss.outcome, 'LOST');
+  assert.equal(match.state.tick, tick + 3);
+});
+
 test('Boss proposé seulement après une élection gagnée en solo', () => {
   const state = { phase: 'RESULTS', result: { winner: 'le_pen' }, local_candidate_id: 'candidate:le_pen' };
   assert.equal(bossEligible(state), true);

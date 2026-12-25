@@ -4,13 +4,15 @@
 import { drawCombatEffects } from '../effets/combat-effects.js';
 import { arenaSupportHeight } from '../debat/debate-arenas.js';
 import { portraitContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
+import { BossPause } from './boss-pause.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
 import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_HIDE_X, BOSS_IDS, BOSS_MAPS, screenFadeAt } from '../../simulation/boss-macron.js';
 
 const IMPACT = "Impact, 'Arial Black', sans-serif";
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Brigitte n’a pas encore de portrait de sélection : celui de Macron en attendant.
-const BOSS_PORTRAITS = { brigitte: false };
+// Médaillon de Brigitte : découpé dans sa pose debout, comme ceux des candidats secondaires (debate-selection.js).
+const BOSS_PORTRAITS = { brigitte: true };
 const NAMES = { macron: 'Macron', brigitte: 'Brigitte Macron' };
 
 /** Macron et Brigitte n’existent pas en campagne : leurs couleurs rejoignent celles des candidats. */
@@ -260,6 +262,7 @@ export class BossModeDisplay {
           <div class="debate-fighter-hp boss-hp" role="img"><i data-segment="brigitte"><b></b></i><i data-segment="palais"><b></b></i><i data-segment="perron"><b></b></i></div>
         </div>
       </div>
+      <button type="button" class="boss-pause-button" aria-label="Pause" hidden></button>
       <div class="boss-continues" aria-label="Reprises restantes"></div>
       <div class="boss-cinema" aria-hidden="true"><i></i><i></i></div>
       <div class="boss-banner" role="status" hidden></div>
@@ -272,9 +275,17 @@ export class BossModeDisplay {
     this.banner = this.layer.querySelector('.boss-banner'); this.result = this.layer.querySelector('.boss-result');
     this.cinema = this.layer.querySelector('.boss-cinema'); this.credits = this.layer.querySelector('.boss-credits');
     this.result.addEventListener('click', event => { if (event.target.closest('[data-boss-action="summary"]')) this.actions.summary?.(); });
+    // Pause : bouton entre les deux barres de vie (ou Échap, P), post-it du combat, abandon confirmé.
+    this.pauseButton = this.layer.querySelector('.boss-pause-button');
+    this.pauseButton.addEventListener('click', () => this.actions.pause?.());
+    this.pause = new BossPause(this.layer, { resume: () => this.actions.resume?.(), abandon: () => this.actions.abandon?.() });
     this.reset();
   }
-  reset() { this.signature = null; this.bannerKey = null; this.resultShown = false; this.lastStage = null; this.layer.hidden = true; this.result.hidden = true; this.result.replaceChildren(); this.banner.hidden = true; }
+  reset() { this.pause?.hide(); if (this.pauseButton) this.pauseButton.hidden = true; this.signature = null; this.bannerKey = null; this.resultShown = false; this.lastStage = null; this.layer.hidden = true; this.result.hidden = true; this.result.replaceChildren(); this.banner.hidden = true; }
+  /** Le générique de la fausse fin est-il à l'écran ? (pas de pause pendant ce temps : il suit sa propre horloge) */
+  creditsShowing() { return !this.credits.hidden; }
+  /** Affiche le bouton pause quand la pause est possible et pas déjà ouverte. */
+  setPauseAvailable(on) { setHidden(this.pauseButton, !on); }
   hide() { this.reset(); this.credits.hidden = true; this.layer.classList.remove('credits-only'); }
   buildPlayer(state) {
     const fighter = state.candidates.find(c => c.id === state.local_candidate_id);
@@ -292,7 +303,7 @@ export class BossModeDisplay {
     const brigitte = state.stage === 'brigitte' && state.phase !== 'OVER' && !b.heli;
     if (this.title.textContent !== (brigitte ? NAMES.brigitte : NAMES.macron)) {
       this.title.textContent = brigitte ? NAMES.brigitte : NAMES.macron;
-      const holder = document.createElement('div'); holder.innerHTML = portraitContent(brigitte && BOSS_PORTRAITS.brigitte ? 'brigitte' : 'macron');
+      const holder = document.createElement('div'); holder.innerHTML = brigitte && BOSS_PORTRAITS.brigitte ? '<span class="select-portrait" data-portrait="brigitte"></span>' : portraitContent('macron');
       const portrait = holder.firstElementChild; this.bossPortrait.replaceWith(portrait); this.bossPortrait = portrait;
       hydrateSelectionPortraits(this.bossCard);
       this.bossCard.style.setProperty('--fighter-color', brigitte ? '#d23663' : '#e2342e');
@@ -331,7 +342,7 @@ export class BossModeDisplay {
     const panel = document.createElement('div'); panel.className = 'boss-result-panel';
     panel.dataset.won = String(won);
     panel.innerHTML = `<div class="boss-result-portrait">${portraitContent('macron')}<span class="boss-result-lock" aria-hidden="true">${won ? '' : '🔒'}</span></div><h2></h2>${won ? '<p class="boss-result-thanks">Merci d’avoir joué !</p>' : ''}<div class="boss-result-actions"><button class="debate-primary" data-boss-action="summary">Voir le bilan <span aria-hidden="true">➜</span></button></div>`;
-    panel.querySelector('h2').textContent = won ? 'Victoire !' : 'Battu par Macron';
+    panel.querySelector('h2').textContent = won ? 'Victoire !' : state.boss.abandoned ? 'Combat abandonné' : 'Battu par Macron';
     hydrateSelectionPortraits(panel);
     this.result.replaceChildren(panel); this.result.hidden = false;
     panel.querySelector('button').focus({ preventScroll: true });

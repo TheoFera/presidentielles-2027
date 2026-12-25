@@ -62,3 +62,48 @@ body.boss-mode #debate-mode-layer { display: none; }
 @keyframes boss-credits { to { top: 14%; } }
 @media (prefers-reduced-motion: reduce) { .boss-credits-roll { animation: none; top: 30%; } }
 
+
+/* Pause du boss (boss-pause.js) : voile et symbole Pause de la campagne (map-pause.css), post-it « Le combat »
+   à gauche, Reprendre et Abandonner à droite. Les barres de vie restent lisibles au-dessus du voile. */
+.boss-pause { position: absolute; inset: 0; z-index: 6; pointer-events: auto; font: 650 clamp(10px, min(1.3cqw, 2.4cqh), 17px)/1.32 system-ui, sans-serif; }
+.boss-pause[hidden] { display: none; }
+#boss-layer:has(.boss-pause:not([hidden])) .boss-hud { z-index: 7; }
+.boss-pause .boss-pause-title { top: 18%; }
+.boss-pause-note { position: absolute; left: 5%; top: 23%; width: 39%; padding: .8em 1em .9em; animation: pause-fade .3s ease-out both; }
+.boss-pause-note[hidden], .boss-pause-actions[hidden], .boss-pause-confirm[hidden] { display: none; }
+.boss-pause-tab { position: absolute; left: .9em; top: -1.45em; padding: .35em .9em .45em; border-radius: 4px 4px 0 0; background: #ffe36e;
+  font: 900 .85em/1 system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #5c4a12; }
+.boss-pause-note h2 { margin-bottom: .45em; font-size: 1.12em; }
+.boss-pause-note h2 small { margin-left: .35em; font-size: .72em; letter-spacing: .02em; color: #8a6a12; }
+.boss-pause-note ul { gap: .5em; }
+.boss-pause-note li::before { top: .45em; }
+.boss-pause-note b { font-weight: 900; }
+/* Trois traits : phases passées en vert, phase en cours en rouge. */
+.boss-pause-steps { display: flex; gap: .35em; margin: .1em 0 .6em; }
+.boss-pause-steps i { flex: 1; height: .42em; border-radius: 1em; background: #2b343626; }
+.boss-pause-steps i.done { background: #2f7d4a; }
+.boss-pause-steps i.now { background: #c8322b; }
+.boss-pause-actions { position: absolute; right: 9%; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: stretch; gap: .8em;
+  font-size: clamp(12px, min(1.5cqw, 2.8cqh), 20px); animation: pause-fade .3s ease-out both; }
+.boss-pause button { border: 0; border-radius: 7px; cursor: pointer; color: #14272b; font: 900 1em/1 system-ui, sans-serif; letter-spacing: .03em; }
+.boss-pause button:active { transform: translateY(2px); }
+.boss-pause button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.boss-pause-resume { padding: .8em 2em; font-size: 1.25em !important; background: #ffd75e; box-shadow: 0 0 0 2px #fff5df, 0 0 0 4px #14272b, 0 4px 0 4px #14272b; }
+.boss-pause-quit { padding: .75em 1.6em; font-size: .85em !important; text-transform: uppercase; background: #fff5df; box-shadow: 0 0 0 2px #253438, 0 3px 0 #14272b; }
+.boss-pause-confirm { position: absolute; left: 50%; top: 52%; width: min(26em, 44%); padding: 1.1em 1.3em 1.2em; transform: translate(-50%, -50%) rotate(-1deg);
+  font-size: 1.08em; animation: pause-fade .2s ease-out both; }
+.boss-pause-confirm h2 { font-size: 1.2em; letter-spacing: .04em; }
+.boss-pause-confirm p { margin: 0 0 .3em; }
+.boss-pause-confirm .boss-pause-keep { margin-bottom: 1em; font-weight: 800; color: #2f7d4a; }
+.boss-pause-confirm-actions { display: flex; gap: .7em; justify-content: flex-end; font-size: .9em; }
+.boss-pause-abandon { padding: .75em 1.6em; font-size: .85em !important; text-transform: uppercase; background: #c8322b; color: #fff5df !important; box-shadow: 0 0 0 2px #14272b, 0 3px 0 #14272b; }
+/* Sur écran tactile, pas de touche Échap : le bouton Reprendre suffit. */
+@media (pointer: coarse) { .boss-pause-prompt { display: none; } }
+
+/* Bouton pause entre les deux barres de vie (indispensable au téléphone). */
+.boss-pause-button { position: absolute; left: 50%; top: 2.6cqw; z-index: 3; width: clamp(34px, 4.2cqw, 52px); aspect-ratio: 1; transform: translate(-50%, 0); display: grid; place-items: center;
+  border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; background: #fff5df; box-shadow: 0 0 0 2px #253438, 0 3px 0 #14272b; }
+.boss-pause-button::before { content: ''; width: 38%; height: 42%; background: linear-gradient(90deg, #253438 0 36%, transparent 36% 64%, #253438 64%); border-radius: 1px; }
+.boss-pause-button:active { transform: translate(-50%, 2px); box-shadow: 0 0 0 2px #253438, 0 1px 0 #14272b; }
+.boss-pause-button[hidden] { display: none; }
+#boss-layer:has(.boss-cinema.on) .boss-pause-button { opacity: 0; pointer-events: none; }

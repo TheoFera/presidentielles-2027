@@ -762,6 +762,13 @@ export class BossMatch {
     s.projectiles = []; s.attacks = []; s.boss.slap = null;
     if (macron) Object.assign(macron, { boss_hidden: true, boss_fleeing: true, x: BOSS_HIDE_X, facing: -1, is_ko: false, boss_alpha: 1 });
   }
+  /** Abandon depuis la pause : défaite immédiate (Macron n'est pas débloqué, l'élection reste gagnée). */
+  abandon() {
+    const s = this.state;
+    if (s.phase === 'OVER') return;
+    Object.assign(s.boss, { abandoned: true, slap: null, gun: null, waiting: null });
+    this.finish('LOST');
+  }
   finish(outcome) {
     const s = this.state;
     s.phase = 'OVER'; s.boss.outcome = outcome; s.boss.finished_tick = s.tick;

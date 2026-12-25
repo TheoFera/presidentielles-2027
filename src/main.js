@@ -268,7 +268,7 @@ async function start() {
   let bossMatch = null, bossState = null, bossPrevious = null, bossAfter = null, bossPlayedFor = null, bossStarting = false;
   // Partie solo qui vient de finir : de quoi enregistrer Macron sur le compte si le boss est battu.
   let bossRun = null;
-  const bossDisplay = new BossModeDisplay(config, { summary: () => finishBoss() });
+  const bossDisplay = new BossModeDisplay(config, { summary: () => finishBoss(), pause: () => openBossPause(), resume: () => closeBossPause(), abandon: () => abandonBoss() });
   // Invité en débat : son téléphone fait avancer le combat sans attendre l’hôte (voir debate-prediction.js).
   let prediction = null;
   // Hôte d'un débat multijoueur : pas numérotés des invités et retours en arrière.
@@ -360,8 +360,13 @@ async function start() {
     if (menu?.active) return;
     if (bossStarting) return;
     if (!debateMatch && !bossMatch && (state.campaign_style_selection || ['FIRST_ROUND_RESULTS', 'RESULTS'].includes(state.phase))) return;
+    // Boss final : sa propre pause (post-it du combat), jamais celle de la carte de campagne.
+    if (bossMatch) {
+      if (bossDisplay.pause.key(key)) return;
+      if (['escape', 'p'].includes(key)) { openBossPause(); return; }
+    }
     // Pause de la carte : Échap ou P l'ouvrent ; pendant la pause, les touches ne servent qu'à la lever.
-    if (!debateMatch && mapPause.key(key, canMapPause())) return;
+    if (!debateMatch && !bossMatch && mapPause.key(key, canMapPause())) return;
     // Scène d'ouverture (deux premières parties) : le coup attend la consigne « Frapper ».
     if (!debateMatch && ['attack-press', 'attack-release', ' ', 'j', 'attack'].includes(key) && introScene.blocksAttack(state)) return;
     if (key === 'attack-cancel') { human.cancelAttack(); }
@@ -400,6 +405,8 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     // Onglet changé, appli quittée, téléphone verrouillé : la campagne solo se met en pause (on la retrouve
     // en pause au retour) et elle est sauvegardée (le système peut fermer l'appli en arrière-plan sans prévenir).
+    // Boss final : sa propre pause (rien à sauvegarder, le boss se joue en un seul essai).
+    if (document.hidden && bossMatch) openBossPause();
     if (document.hidden) { if (!session && canMapPause()) mapPause.request(true); else saveGame(); }
     // A hidden local tab pauses the session clock, not off-camera entities.
     // The simulation itself has no document/window/camera dependency.
@@ -480,6 +487,25 @@ async function start() {
     // Fausse fin : le générique défile par-dessus la cour de l’Élysée, où le candidat arrive déjà (scène d’intro).
     if (!startAt) void bossDisplay.fakeEnding();
   }
+  /** Pause du boss : possible pendant le combat et les scènes, pas pendant le générique de la fausse fin ni après la fin. */
+  function canBossPause() {
+    return !!bossMatch && !bossStarting && !!bossState && bossState.phase !== 'OVER' && !bossDisplay.pause.open && !bossDisplay.creditsShowing();
+  }
+  function openBossPause() {
+    if (!canBossPause()) return;
+    paused = true; input.clear(); human.reset(); clock.reset();
+    bossDisplay.pause.show(bossState.stage); bossDisplay.setPauseAvailable(false);
+  }
+  function closeBossPause() {
+    bossDisplay.pause.hide();
+    paused = false; input.clear(); human.reset(); clock.reset(); previousTime = performance.now(); canvas.focus();
+  }
+  /** Abandon confirmé : défaite tout de suite, puis l'écran de fin habituel (Macron reste verrouillé). */
+  function abandonBoss() {
+    if (!bossMatch) return;
+    bossMatch.abandon(); bossPrevious = bossState = bossMatch.getState();
+    paused = false; input.clear(); human.reset(); clock.reset(); previousTime = performance.now(); canvas.focus();
+  }
   function stopBoss() {
     bossMatch = null; bossState = null; bossPrevious = null; bossStarting = false;
     bossDisplay.hide(); document.body.classList.remove('debate-mode', 'boss-mode'); renderer.resetCamera(); input.clear(); human.reset();
@@ -526,6 +552,7 @@ async function start() {
     const fighter = bossState.candidates.find(c => c.id === localId);
     const alpha = halted ? 1 : clock.alpha;
     bossDisplay.update(bossState, halted ? 0 : elapsed);
+    bossDisplay.setPauseAvailable(!paused && canBossPause());
     damageFeedback.update(bossState, fighter, alpha, halted || bossState.phase !== 'FIGHT');
     updateCombatButtons(bossState, fighter);
     setHidden(document.getElementById('touch-controls'), halted || bossState.phase !== 'FIGHT' || fighter.is_ko);
