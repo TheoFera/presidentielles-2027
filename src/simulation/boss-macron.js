@@ -10,7 +10,7 @@
 import { DebateSimulation } from './debate-simulation.js';
 import { createFighter, debateConfig, debateModeAICommands } from './debate-mode.js';
 import { aiCombatCommands } from './ai-combat.js';
-import { airborne, startPlatformFall } from './combat-actions.js';
+import { airborne, diving, startPlatformFall } from './combat-actions.js';
 import { startNpcAttack } from './combat.js';
 import { combatState } from './combat-state.js';
 import { isMinorFaction } from './world.js';
@@ -28,15 +28,22 @@ export const BOSS_FACTIONS = Object.freeze({
 
 /** Les trois décors. Largeur commune : celle du débat (28 unités), bords à 1,2. */
 // Géométrie calée sur les décors peints (1672 × 941 px, 28 unités de large ; 1 unité de hauteur = 169,4 px).
+/** Perron : une pente douce et régulière monte du gravier (from) au palier (to, hauteur height).
+ * Le moteur du débat ne connaît que des plateformes plates : la pente est découpée en fines tranches
+ * (moins de 3 pixels de haut chacune), et les pieds suivent la tranche sous eux (voir perronFooting). */
+export const PERRON_RAMP = Object.freeze({ from: 5.61, to: 18.59, height: 0.75, slices: 48 });
+const rampPlatforms = ({ from, to, height, slices }) => Array.from({ length: slices }, (_, i) => {
+  const w = (to - from) / slices;
+  return { id: `pente-${i}`, x: from + (i + 0.5) * w, half_width: w / 2, height: +(height * (i + 0.5) / slices).toFixed(4) };
+});
 export const BOSS_MAPS = Object.freeze({
-  // Cour d’honneur : gravier, deux marches puis le palier au tapis rouge devant la porte.
+  // Cour d’honneur : gravier, pente douce puis le palier au tapis rouge devant la porte.
   perron: { name: 'Perron de l’Élysée', asset: 'boss-perron', ground_y_ratio: 0.8767, fall_death_height: null, platforms: [
-    { id: 'marche-1', x: 9.629, half_width: 2.093, height: 0.254 },
-    { id: 'marche-2', x: 14.19, half_width: 2.475, height: 0.52 },
-    { id: 'palier', x: 22.33, half_width: 5.67, height: 0.75 },
+    ...rampPlatforms(PERRON_RAMP),
+    { id: 'palier', x: (PERRON_RAMP.to + 28) / 2, half_width: (28 - PERRON_RAMP.to) / 2, height: PERRON_RAMP.height },
   ] },
-  // Salon d’apparat du palais : parquet, une porte de chaque côté.
-  palais: { name: 'Salon d’apparat', asset: 'boss-palais', ground_y_ratio: 0.799, fall_death_height: null, platforms: [] },
+  // Salon d’apparat du palais : parquet, une porte de chaque côté. Les pieds se posent sur le parquet, devant la plinthe.
+  palais: { name: 'Salon d’apparat', asset: 'boss-palais', ground_y_ratio: 0.865, fall_death_height: null, platforms: [] },
   // Haut du perron, vu de près : le vide de chaque côté (on tombe dans la cour).
   perron_haut: { name: 'Haut du perron', asset: 'boss-perron-haut', ground_y_ratio: 0.8395, fall_death_height: -2.2, platforms: [
     { id: 'perron', x: 13.995, half_width: 10.05, height: 0 },
@@ -45,8 +52,9 @@ export const BOSS_MAPS = Object.freeze({
 export const BOSS_DOOR_X = { perron: 22.4, perron_haut: 16.4 };
 /** Phase 3 : Macron accroupi derrière le grand vase (à droite de la porte). */
 export const BOSS_HIDE_X = 19.55;
-/** Phase 1 : à chaque vague, Macron se poste une marche plus haut et la ligne de CRS remonte devant lui. */
-const PERRON_POSTS = [{ platform: 'marche-1', x: 10.9 }, { platform: 'marche-2', x: 15.2 }, { platform: 'palier', x: 20.2 }];
+/** Phase 1 : à chaque vague, Macron se poste plus haut sur la pente et la ligne de CRS remonte devant lui.
+ * Il reste dans sa zone (x ± half_width) : bas de la pente, haut de la pente, puis le palier. */
+const PERRON_POSTS = [{ x: 10.9, half_width: 2.1 }, { x: 15.2, half_width: 2.1 }, { x: 20.2, half_width: 3.6 }];
 const CRS_LINES = [6.4, 9.0, 13.0];
 /** Portes du salon d’apparat (gauche, droite). */
 const PALAIS_DOORS = { left: 2.4, right: 25.6 };
@@ -64,7 +72,7 @@ const SCENES = {
     ['macron', 'Tu croyais que j’allais laisser l’Élysée comme ça ?', 6.3, 3],
     ['macron', 'CRS ! Ne le laissez pas franchir ce perron.', 9.3, 2.2],
   ], cues: [
-    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 7.2, { speed: 2.4, delay: 0.6 });
+    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 3.8, { speed: 2.4, delay: 0.6 });
       m.place(m.macron, BOSS_DOOR_X.perron, { alpha: 0, facing: -1 }); }],
     [4.5, m => { m.fade(m.macron, 1, 0.4); m.walk(m.macron, PERRON_POSTS[0].x, { delay: 0.2, face: -1 }); }],
     [9.3, m => m.regroupCrs(0)],
@@ -111,13 +119,15 @@ const SCENES = {
   brigitte: { map: 'perron_haut', duration: 5.6, cinema: true, lines: [
     ['brigitte', 'Personne ne touche à mon Emmanuel.', 2.6, 2.6],
   ], cues: [
+    // Brigitte attend devant le vase ; Macron sort et court s’y cacher derrière elle.
     [0, m => { m.screenFade(0, 0.6, 1);
-      m.place(m.brigitte, 11.8, { facing: 1 });
+      m.place(m.brigitte, 18, { facing: -1 });
       const macron = m.macron; macron.boss_hidden = false;
       m.place(macron, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); m.fade(macron, 1, 0.2, 0.4); m.walk(macron, BOSS_HIDE_X, { speed: 6, delay: 0.4, hide: true });
-      m.place(m.playerFighter, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: -1 }); }],
-    [1.6, m => { m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 15.2, { face: -1 }); }],
-    [2.6, m => m.walk(m.brigitte, 12.6, { speed: 3.2, face: 1 })],
+      m.place(m.playerFighter, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); }],
+    // Le joueur sort à son tour et s’éloigne de Brigitte en marchant, puis se retourne vers elle : joueur à gauche, Brigitte au milieu, Macron caché à droite.
+    [1.6, m => { m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 11, { speed: 3.2, face: 1 }); }],
+    [2.4, m => m.walk(m.brigitte, 14.4, { speed: 3.2, face: -1 })],
   ], next: 'fight' },
   // Brigitte battue : l’hélicoptère se pose, Macron sort de sa cachette, court, monte à bord et s’envole.
   escape: { map: 'perron_haut', duration: 8.6, cinema: true, lines: [
@@ -130,7 +140,7 @@ const SCENES = {
     [3.3, m => m.walk(m.macron, BOSS_HELI_X - 2.6, { speed: 5, face: -1 })],
     [5.6, m => { m.macron.facing = 1; m.fade(m.macron, 0, 0.3); }],
     [5.9, m => { m.macron.boss_aboard = true; m.emit('BossBoarded', {}); }],
-    [6.2, m => m.walk(m.playerFighter, Math.min(m.playerFighter.x + 2.5, 21), { speed: 2.4, face: 1 })],
+    [6.2, m => { const p = m.playerFighter; if (p.x < HELI_CLEAR_X) m.walk(p, Math.min(p.x + 2.5, HELI_CLEAR_X), { speed: 2.4, face: 1 }); }],
   ], next: 'won' },
   // Un seul essai : K.-O., les adversaires se tournent vers le joueur, puis l’écran de fin.
   defaite: { duration: 2.2, lines: [], cues: [
@@ -139,7 +149,9 @@ const SCENES = {
 };
 // Actions dans l’ordre chronologique, quel que soit l’ordre d’écriture.
 for (const scene of Object.values(SCENES)) scene.cues.sort((a, b) => a[0] - b[0]);
-export const BOSS_HELI_X = 26.6;
+export const BOSS_HELI_X = 23.2;
+/** Le joueur reste à gauche de l’hélicoptère posé (son nez arrive vers BOSS_HELI_X − 4,4). */
+const HELI_CLEAR_X = BOSS_HELI_X - 5.6;
 /** Noir de l’écran (0 à 1) au tick donné, pendant les changements de décor. */
 export function screenFadeAt(state, tick) {
   const f = state.boss?.fade;
@@ -262,7 +274,7 @@ export class BossMatch {
     const count = total - survivors.length;
     survivors.forEach((u, i) => {
       const x = slots[count + i];
-      u.combat.attack_id = null; u.hold_x = x; u.hold_facing = -1;
+      u.combat.attack_id = null; u.hold_x = x; u.post_x = x; u.hold_facing = -1;
       u.ready_tick = s.tick + this.secondsToTicks(Math.abs(u.x - x) / r.crs_run_speed + 0.2);
       this.walk(u, x, { speed: r.crs_run_speed, face: -1 });
     });
@@ -273,7 +285,7 @@ export class BossMatch {
       const unit = { id: `temporary:${s.next_temporary_id++}`, power_id: null, owner_id: macron.id, role: 'CRS', faction_id: 'macron', team_id: BOSS_TEAM,
         temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
         x: from, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(delay + Math.abs(from - x) / r.crs_run_speed),
-        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x };
+        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, attack_range: r.crs_attack_range, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
       this.fade(unit, 1, 0.3, delay);
       this.walk(unit, x, { speed: r.crs_run_speed, delay, face: -1 });
       s.temporary_units.push(unit);
@@ -285,7 +297,8 @@ export class BossMatch {
     const s = this.state, p = this.playerFighter;
     if (!p || p.is_ko || s.stage !== 'perron') return;
     let pushed = false;
-    const reach = 1.3;
+    // Assez loin pour être hors de portée des matraques (portée des CRS ≈ 1,85).
+    const reach = this.rules.crs_push_units ?? 2.6;
     for (const u of s.temporary_units) {
       const t = u.script_to;
       if (u.role !== 'CRS' || u.expired || u.boss_leaving || !t || t.x >= u.x || s.tick < t.start) continue;
@@ -397,6 +410,9 @@ export class BossMatch {
     s.projectiles = [];
     for (const c of s.candidates) {
       if (!c.is_ko) { c.axis = 0; c.moving = false; }
+      // Un coup chargé en cours est annulé : son relâchement arrive pendant la scène, où les commandes sont ignorées,
+      // et le personnage resterait sinon figé dans la pose du coup de pied chargé.
+      Object.assign(c.combat, { press_tick: null, press_delay_ticks: 0, charge_active: false, press_airborne: false, attack_id: null });
       // Personne ne prend de coup pendant une scène.
       c.combat.invulnerable_until_tick = Math.max(c.combat.invulnerable_until_tick || 0, s.boss.scene.end_tick);
     }
@@ -406,6 +422,10 @@ export class BossMatch {
   skipLine() {
     const s = this.state, scene = s.boss.scene;
     if (!scene || scene.id === 'vague' || scene.id === 'intro' && s.tick - scene.started_tick < this.secondsToTicks(5.4)) return;
+    // Le coup qui gagne une phase est souvent suivi d’autres frappes : la première seconde d’une scène ne se passe pas.
+    if (s.tick - scene.started_tick < this.secondsToTicks(1)) return;
+    // Ni pendant une marche ou un fondu : avancer d’un coup ferait disparaître tout le monde sans transition.
+    if ([...s.candidates, ...s.temporary_units].some(a => a.script_to && !a.boss_hidden || a.boss_fade) || s.tick < (s.boss.fade?.end ?? -1)) return;
     const line = scene.lines.find(l => s.tick >= l.from && s.tick < l.to);
     if (!line) return;
     let guard = this.secondsToTicks(6);
@@ -425,9 +445,12 @@ export class BossMatch {
     const held = a => a.script_to || a.role === 'CANDIDAT' && Math.abs(a.combat.knockback_velocity) <= 0.02 && !airborne(a);
     const scripted = [...s.candidates, ...s.temporary_units].filter(held).map(a => [a, a.x]);
     for (const c of s.candidates) if (!c.is_ko && !c.script_to) { c.axis = 0; c.moving = false; }
+    const grounded = this.groundedOnPerron();
     new DebateSimulation(this.config, s).step();
     s.eliminated_faction = null;
     for (const [a, x] of scripted) { a.x = x; a.axis = 0; }
+    // Un corps K.-O. qui glisse sur la pente reste posé dessus (il ne « tombe » pas de la rampe).
+    this.perronFooting(grounded);
     this.updateScripts();
     this.pushPlayerByCrs();
     if (s.tick < scene.end_tick) return;
@@ -449,6 +472,8 @@ export class BossMatch {
   beginFight(next) {
     const s = this.state;
     s.boss.waiting = null;
+    // Même chose au premier geste : une charge commencée pendant l’attente ne reste pas bloquée.
+    const p = this.playerFighter; if (p && !p.combat.attack_id) Object.assign(p.combat, { press_tick: null, press_delay_ticks: 0, charge_active: false, press_airborne: false });
     if (next === 'resume') { if (s.stage === 'perron') this.resetGun(this.secondsToTicks(0.6)); return; }
     s.boss.fight_started_tick ??= s.tick;
     this.startFight();
@@ -486,7 +511,8 @@ export class BossMatch {
       return;
     }
     if (s.phase === 'CONTINUE') {
-      new DebateSimulation(this.config, s).step(); s.eliminated_faction = null;
+      const grounded = this.groundedOnPerron();
+      new DebateSimulation(this.config, s).step(); this.perronFooting(grounded); s.eliminated_faction = null;
       if (s.tick >= s.boss.continue_tick) {
         // Reprise au début de la phase en cours, vie pleine.
         const stage = s.stage;
@@ -506,17 +532,72 @@ export class BossMatch {
     for (const c of s.candidates) if (c.id === BOSS_IDS.macron || c.id === BOSS_IDS.double) c.special_charge = 0;
     for (const command of this.enemyCommands()) sim.applyCommand(command);
     this.updateBossScript(sim);
+    this.grounded = this.groundedOnPerron();
     sim.step();
+    this.faceBackHits();
     this.afterStep(sim);
+  }
+  /** Frappé dans le dos (souvent par un CRS dépassé) : le candidat se retourne vers celui qui le frappe, sinon
+   * l’image de recul le montrerait penché vers l’arrière… tout en glissant vers l’avant. */
+  faceBackHits() {
+    const s = this.state;
+    for (const c of s.candidates) {
+      const h = c.combat?.last_hit;
+      if (h?.tick === s.tick && h.target_id === c.id && h.direction === c.facing && c.combat.stun_ticks > 0) c.boss_turned = -h.direction;
+      // Tant qu’il encaisse (étourdi ou repoussé), il reste tourné ainsi, même si le joueur tient une direction.
+      if (c.boss_turned && (c.combat.stun_ticks > 0 || Math.abs(c.combat.knockback_velocity) > 0.02)) c.facing = c.boss_turned;
+      else c.boss_turned = null;
+    }
   }
 
   /** Attente du premier geste : personne n’attaque ni ne bouge, mais le moteur tourne pour que chacun garde
    * son animation de garde (sinon tout le monde reste figé sur une image). */
+  /** Perron en pente : avant chaque pas, on note qui a les pieds sur le sol (pas en saut ni en plongeon). */
+  groundedOnPerron() {
+    const s = this.state;
+    if (s.stage !== 'perron') return null;
+    return new Map(s.candidates.filter(c => !airborne(c) && !diving(c)).map(c => [c.id, c.combat.height || 0]));
+  }
+  /** Perron en pente : les pieds suivent la pente, en montée comme en descente, sans sauter ni tomber.
+   * Le moteur du débat ferait « tomber » d’une tranche à la suivante en descendant : on annule cette petite chute.
+   * Les CRS, eux, restent toujours sur la tranche sous leurs pieds (le moteur les remettrait au sol). */
+  perronFooting(grounded = null) {
+    const s = this.state;
+    if (s.stage !== 'perron') return;
+    for (const c of s.candidates) {
+      // Corps K.-O. : il retombe sur la pente et y reste (le moteur le ferait passer à travers les tranches).
+      if (c.is_ko && !c.disappeared) {
+        const top = this.surfaceAt(c.x);
+        if (airborne(c) && (c.combat.height || 0) > top + 1e-3) continue;
+        Object.assign(c.combat, { height: top, jump_tick: null, dive_tick: null, drop_through_id: null });
+        continue;
+      }
+      if (diving(c)) continue;
+      const c0 = c.combat;
+      if (airborne(c)) {
+        // Une chute qui vient de commencer depuis le sol (et non un saut, qui part de la hauteur des pieds) : annulée.
+        const before = grounded?.get(c.id);
+        if (before == null || (c0.jump_base ?? before) >= before - 1e-6) continue;
+        Object.assign(c0, { jump_tick: null, drop_through_id: null });
+      }
+      this.supportActor(c);
+    }
+    for (const u of s.temporary_units) if (u.role === 'CRS' && !u.expired) this.supportActor(u);
+    // Ultimes qui filent au ras du sol (vague, bulle) : ils suivent la pente, en montée comme en descente.
+    for (const p of s.projectiles) if (p.surface_height != null) p.surface_height = this.surfaceAt(p.x);
+  }
+  /** Hauteur du sol du perron sous x (pente ou palier ; 0 sur le gravier). */
+  surfaceAt(x) {
+    return this.state.platforms.filter(p => Math.abs(x - p.x) <= p.half_width).reduce((h, p) => Math.max(h, p.height), 0);
+  }
   idleStep() {
     const s = this.state;
     for (const c of s.candidates) { c.axis = 0; c.moving = false; }
     for (const u of s.temporary_units) if (u.role === 'CRS' && !u.expired) { u.ready_tick = Math.max(u.ready_tick ?? 0, s.tick + 2); u.moving = false; u.combat.attack_id = null; }
+    const grounded = this.groundedOnPerron();
     new DebateSimulation(this.config, s).step();
+    // Sans cela, les CRS de la nouvelle ligne seraient dessinés au pied de la pente pendant l’attente.
+    this.perronFooting(grounded);
     s.eliminated_faction = null;
   }
 
@@ -541,8 +622,8 @@ export class BossMatch {
         out.push({ type: 'SetCampaignActive', candidateId: c.id, active: true }, { type: 'Move', candidateId: c.id, axis });
         continue;
       }
-      // Les renforts se battent moins bien que Macron (réglage sbire_ai) : ils gênent plus qu’ils n’achèvent.
-      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands({ ...s, ai_difficulty: this.rules.sbire_ai }, this.baseConfig, c.id))); continue; }
+      // Attal et Retailleau se battent comme dans la campagne (même IA, même difficulté que la partie).
+      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands(s, this.baseConfig, c.id))); continue; }
       if (c.id === BOSS_IDS.macron && s.stage === 'perron') { out.push(...this.macronPerronCommands(c, player)); continue; }
       // Palais : Macron et son double se battent au corps à corps.
       out.push(...this.spaced(c, player, fighters, aiCombatCommands(s, this.config, c, player, this.rules.melee_tempo.palais).filter(cmd => cmd.type !== 'Dash')));
@@ -559,12 +640,12 @@ export class BossMatch {
     const axis = closest < gap * 0.6 ? side : 0;
     return commands.map(cmd => cmd.type === 'Move' && cmd.axis === -side ? { ...cmd, axis } : cmd);
   }
-  /** Phase 1 : au corps à corps si le joueur l’a rejoint, sinon il revient à son poste (une marche par vague) pour viser. */
+  /** Phase 1 : au corps à corps si le joueur l’a rejoint, sinon il revient à son poste (plus haut à chaque vague) pour viser. */
   macronPerronCommands(macron, player) {
     const s = this.state, post = PERRON_POSTS[Math.min(s.boss.wave, PERRON_POSTS.length - 1)];
-    const step = s.platforms.find(p => p.id === post.platform);
+    const step = post;
     const near = Math.abs(player.x - macron.x) < 2.4 && Math.abs((player.combat.height || 0) - (macron.combat.height || 0)) < 0.45;
-    // Il ne quitte pas sa marche (s’il en a été poussé, il peut y remonter).
+    // Il ne quitte pas sa zone (s’il en a été poussé, il peut y remonter).
     const keep = cmds => cmds.filter(cmd => !['Jump', 'Dash'].includes(cmd.type)).map(cmd => {
       if (cmd.type !== 'Move' || !cmd.axis) return cmd;
       const next = macron.x + cmd.axis * 0.3, from = Math.abs(macron.x - step.x), to = Math.abs(next - step.x);
@@ -609,8 +690,23 @@ export class BossMatch {
     const s = this.state, player = this.playerFighter, macron = this.find(BOSS_IDS.macron);
     if (!player || player.is_ko) return;
     if (s.stage === 'perron' && macron && !macron.is_ko) this.updateGun(macron, player);
+    if (s.stage === 'perron') this.chaseWithCrs(player);
     if (s.stage === 'palais') { this.updateSplit(macron, player); }
     if (s.stage === 'brigitte') this.updateBrigitte(sim, player);
+  }
+  /** Phase 1 : une ligne de CRS franchie ne laisse pas filer le joueur. Les CRS dépassés se retournent et le
+   * poursuivent vers le haut du perron, un peu moins vite que lui (crs_chase_speed), en file derrière lui.
+   * S’il redescend devant leur poste, ils y retournent. */
+  chaseWithCrs(player) {
+    const s = this.state, step = (this.rules.crs_chase_speed ?? 3.4) / this.hz;
+    const crs = s.temporary_units.filter(u => u.role === 'CRS' && !u.expired && !u.boss_leaving && !u.script_to && u.post_x != null && s.tick >= (u.ready_tick || 0));
+    const passed = crs.filter(u => player.x > u.post_x + 0.2).sort((a, b) => b.x - a.x);
+    for (const u of crs) {
+      const rank = passed.indexOf(u);
+      const goal = rank < 0 ? u.post_x : Math.max(u.post_x, player.x - 1.1 - rank * 0.55);
+      u.hold_x = u.x + Math.max(-step, Math.min(step, goal - u.x));
+      u.hold_facing = rank < 0 ? -1 : 1;
+    }
   }
   /** « En même temps » en plein combat : deux Macron de part et d’autre du joueur ; le vrai est celui de droite. */
   updateSplit(macron, player) {
@@ -628,17 +724,17 @@ export class BossMatch {
     Object.assign(macron.combat, { knockback_velocity: 0, attack_id: null });
     // Le double sort du vrai Macron (fondu), puis chacun file à sa place : le vrai toujours à droite.
     const double = this.bossFighter(BOSS_IDS.double, 'macron', macron.x, 1);
-    // Les renforts et le double frappent moins fort que Macron (sbire_damage_ratio) : tous se battent, sans écraser le joueur.
+    // Le double frappe moins fort que Macron (sbire_damage_ratio) : c’est une illusion, il disparaît au premier coup.
     Object.assign(double, { boss_double: true, facing: 1, boss_alpha: 0, debate_damage_multiplier: this.rules.sbire_damage_ratio ?? 1 });
     s.candidates.push(double);
     b.splits++; b.next_split_tick = null; b.split_tick = s.tick;
     // Premier dédoublement : il appelle ses renforts, Attal par la porte de gauche, Retailleau par celle de droite.
     const helpers = b.splits === 1;
     if (helpers) {
-      const hp = this.rules.sbire_hp;
+      // Autant de vie que leur candidat dans la campagne, et les mêmes coups (choix de Théo : tous ensemble, à pleine force).
+      const hp = this.baseConfig.balance.candidate_combat.resistance_max;
       const attal = this.bossFighter(BOSS_IDS.attal, 'attal', PALAIS_DOORS.left, hp), retailleau = this.bossFighter(BOSS_IDS.retailleau, 'retailleau', PALAIS_DOORS.right, hp);
-      const ratio = this.rules.sbire_damage_ratio ?? 1;
-      Object.assign(attal, { facing: 1, boss_alpha: 0, debate_damage_multiplier: ratio }); Object.assign(retailleau, { facing: -1, boss_alpha: 0, debate_damage_multiplier: ratio });
+      Object.assign(attal, { facing: 1, boss_alpha: 0 }); Object.assign(retailleau, { facing: -1, boss_alpha: 0 });
       s.candidates.push(attal, retailleau);
     }
     b.split_plan = { left, right, helpers, helper_left: Math.max(bounds.min, left - HELPER_GAP), helper_right: Math.min(bounds.max, right + HELPER_GAP) };
@@ -716,15 +812,7 @@ export class BossMatch {
   afterStep(sim) {
     const s = this.state, b = s.boss, player = this.playerFighter;
     s.eliminated_faction = null;
-    // Escalier du perron : les marches sont pleines et basses, elles se montent en marchant, sans sauter.
-    if (s.stage === 'perron') for (const c of s.candidates) {
-      if (c.is_ko || airborne(c) && (c.combat.height || 0) > 0.02) continue;
-      const here = c.combat.height || 0;
-      const step = s.platforms.filter(p => Math.abs(c.x - p.x) <= p.half_width && p.height > here + 1e-6)
-        .sort((a, b) => b.height - a.height)[0];
-      if (step) { c.platform_id = step.id; c.combat.height = step.height; }
-    }
-    if (s.stage === 'perron') for (const u of s.temporary_units) if (u.role === 'CRS' && !u.expired) this.supportActor(u);
+    this.perronFooting(this.grounded);
     // Dash dans la ligne de CRS : on glisse entre les boucliers jusqu’à en être sorti (jamais coincé au milieu).
     if (player.dash_active && s.temporary_units.some(u => u.dash_through && !u.expired && Math.abs(u.x - player.x) < 0.75)) {
       player.dash_until_tick = Math.max(player.dash_until_tick, s.tick + 1);
@@ -806,6 +894,9 @@ export class BossMatch {
     s.boss.heli = { start: s.tick + this.secondsToTicks(1), takeoff: s.tick + this.secondsToTicks(6.2), x: BOSS_HELI_X };
     s.projectiles = []; s.attacks = []; s.boss.slap = null;
     if (macron) Object.assign(macron, { boss_hidden: true, boss_fleeing: true, x: BOSS_HIDE_X, facing: -1, is_ko: false, boss_alpha: 1 });
+    // L’hélicoptère se pose là où était le joueur ? Il recule pour lui laisser la place.
+    const p = this.playerFighter;
+    if (p && !p.is_ko && p.x > HELI_CLEAR_X) this.walk(p, HELI_CLEAR_X, { speed: 3, backwards: true, face: 1 });
   }
   /** Abandon depuis la pause : défaite immédiate (Macron n'est pas débloqué, l'élection reste gagnée). */
   abandon() {

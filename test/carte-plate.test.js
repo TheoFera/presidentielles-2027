@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { config } from '../scripts/game-config.mjs';
 import { GameSimulation } from '../src/simulation/game-simulation.js';
 import { ringDelta } from '../src/simulation/world.js';
-import { plateSignFrame, deferredPlateTiles, plateAssetIds } from '../src/presentation/carte/carte-plate.js';
+import { plateSignFrame, deferredPlateTiles, plateAssetIds, platePreviewIds, plateAssets, platePreviewAssets, drawPlateWorld } from '../src/presentation/carte/carte-plate.js';
 import { readPng } from '../scripts/lib/png.mjs';
 
 test('Les textes des devantures restaurées restent dans leurs panneaux peints, au zoom et sur la boucle', () => {
@@ -69,4 +69,28 @@ test('Au lancement, seules les tuiles du départ et de ses voisines sont attendu
   // Bord de la boucle : la dernière sous-zone a pour voisines les premières.
   const end = deferredPlateTiles(world, world.length - 0.1);
   for (const id of ['plate-16', 'plate-17', 'plate-18', 'plate-01', 'plate-02']) assert.ok(!end.includes(id));
+});
+
+test('Chaque tuile a son aperçu flou, attendu par l’écran de chargement', () => {
+  const { world } = new GameSimulation(structuredClone(config), 42).state;
+  const later = deferredPlateTiles(world, world.subzones[0].center);
+  plateAssetIds().forEach((id, index) => {
+    const preview = platePreviewIds()[index];
+    assert.equal(platePreviewAssets[preview].file.split('/').at(-1).replace('apercu-', 'tuile-'), plateAssets[id].file.split('/').at(-1));
+    const image = readPng(new URL(platePreviewAssets[preview].file));
+    assert.deepEqual([image.width, image.height], [160, 90]);
+    assert.ok(!later.includes(preview));
+  });
+});
+
+test('Une tuile absente est remplacée par son aperçu et redemandée ; ses voisines restent nettes', () => {
+  const { state } = new GameSimulation(structuredClone(config), 42), zone = state.world.subzones[4];
+  const drawn = [], asked = [];
+  const ctx = { save() {}, restore() {}, fillRect() {}, drawImage(image) { drawn.push(`${image.id}:${this.imageSmoothingEnabled}`); } };
+  const renderer = { ctx, width: 1000, height: 1080, cameraX: zone.start,
+    metrics: { anchorX: 500, groundY: 1004, pixelsPerUnit: 80 },
+    assets: { get: id => id === 'plate-05' ? null : { id, width: 160, height: 90 }, load: async id => { asked.push(id); } } };
+  drawPlateWorld(renderer, state);
+  assert.deepEqual([...new Set(drawn)], ['plate-04:false', 'plate-preview-05:true']);
+  assert.deepEqual(asked, ['plate-05']);
 });

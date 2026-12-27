@@ -1,19 +1,27 @@
 // Presentation-only image cache. Missing images always leave the existing renderer usable.
+
+// Une image en échec peut être redemandée après ce délai, doublé à chaque nouvel échec : une coupure de réseau
+// ne prive plus d'une image jusqu'à la fin de la partie, sans relancer une requête à chaque image dessinée.
+const RETRY_FIRST_MS = 2000, RETRY_MAX_MS = 30000;
+
 export class VisualAssets {
   // loadImage remplace les images ordinaires ; prepareImage peut rendre les repères d'une planche libérée.
-  constructor(manifest = {}, { createImage = () => new Image(), limit = 64, concurrency = 8, prepareImage = null, loadImage = null } = {}) {
+  constructor(manifest = {}, { createImage = () => new Image(), limit = 64, concurrency = 8, prepareImage = null, loadImage = null, now = () => performance.now() } = {}) {
     this.manifest = manifest;
     this.createImage = createImage;
     this.loadImage = loadImage;
     this.limit = limit;
     this.cache = new Map();
-    this.failures = new Set();
+    // Échecs : identifiant → { retryAt, delay }.
+    this.failures = new Map();
+    this.now = now;
     this.protectedIds = new Set();
     this.concurrency = Math.max(1, concurrency);
     this.prepareImage = prepareImage;
     this.queue = [];
     // Images chargées en avance (pendant l'avertissement) : elles passent après les demandes du jeu.
     this.backgroundQueue = [];
+    this.backgroundPaused = false;
     this.deferred = new Set();
     this.active = 0;
   }
@@ -33,7 +41,7 @@ export class VisualAssets {
   async loadRequired(ids, onProgress = () => {}) {
     const required = [...new Set(ids)];
     // Only an explicit loading-screen attempt retries failures. Draw calls keep
-    // their non-retrying fallback, avoiding a network loop during gameplay.
+    // their fallback and only retry after a delay, avoiding a network loop during gameplay.
     for (const id of required) this.failures.delete(id);
     let completed = 0;
     await Promise.all(required.map(async id => {
@@ -60,26 +68,43 @@ export class VisualAssets {
   /** Charge des images en avance, sans ralentir celles que le jeu demande, et les garde en mémoire. */
   warmUp(ids) {
     for (const id of new Set(ids)) {
-      if (!this.manifest[id] || this.failures.has(id)) continue;
+      if (!this.manifest[id] || this.blocked(id)) continue;
       this.protectedIds.add(id);
       if (!this.cache.has(id)) this.backgroundQueue.push(this.task(id));
     }
     this.pump();
   }
 
+  /** En échec, et pas encore l'heure de réessayer. */
+  blocked(id) {
+    const failure = this.failures.get(id);
+    return !!failure && this.now() < failure.retryAt;
+  }
+
   task(id) {
     const source = this.manifest[id];
-    if (!source || this.failures.has(id)) return null;
+    if (!source || this.blocked(id)) return null;
     const entry = { image: null, ready: false, promise: null, resolve: null };
     entry.promise = new Promise(resolve => { entry.resolve = resolve; });
     this.cache.set(id, entry);
     return { id, source, entry };
   }
 
+  /** Met en attente les images préparées en avance (ex. celles de la campagne pendant le boss final) : leur
+   * décodage et leur découpe occupent le fil principal et feraient saccader une scène animée.
+   * Utile surtout pour l’essai direct `?boss`, lancé pendant le préchargement de la campagne. */
+  setBackgroundPaused(paused) {
+    this.backgroundPaused = !!paused;
+    // Les demandes déjà en file (préchargement de la campagne) attendent aussi ; les nouvelles passent.
+    if (paused) { this.held = [...(this.held || []), ...this.queue]; this.queue = []; return; }
+    this.queue = [...(this.held || []), ...this.queue]; this.held = [];
+    this.pump();
+  }
+
   pump() {
     // L'arrière-plan n'occupe que la moitié des téléchargements simultanés.
     const backgroundSlots = Math.max(1, Math.floor(this.concurrency / 2));
-    while (this.active < this.concurrency && (this.queue.length || this.backgroundQueue.length && this.active < backgroundSlots)) {
+    while (this.active < this.concurrency && (this.queue.length || this.backgroundQueue.length && !this.backgroundPaused && this.active < backgroundSlots)) {
       const { id, source, entry } = this.queue.length ? this.queue.shift() : this.backgroundQueue.shift();
       this.active++;
       let finished = false;
@@ -87,10 +112,11 @@ export class VisualAssets {
         if (finished) return;
         finished = true;
         if (failed) {
-          this.failures.add(id);
+          const delay = Math.min(RETRY_MAX_MS, (this.failures.get(id)?.delay || RETRY_FIRST_MS / 2) * 2);
+          this.failures.set(id, { delay, retryAt: this.now() + delay });
           this.cache.delete(id);
-          console.warn(`Visuel indisponible : ${id}. Rendu de secours conservé.`);
-        } else entry.ready = true;
+          console.warn(`Visuel indisponible : ${id}. Nouvel essai plus tard.`);
+        } else { entry.ready = true; this.failures.delete(id); }
         entry.resolve(failed ? null : entry.image);
         this.active--;
         this.trim();
@@ -161,7 +187,7 @@ export class VisualAssets {
   status() {
     return { loaded: [...this.cache.values()].filter(e => e.ready).length,
       pending: [...this.cache.values()].filter(e => !e.ready).length,
-      failed: [...this.failures] };
+      failed: [...this.failures.keys()] };
   }
 }
 

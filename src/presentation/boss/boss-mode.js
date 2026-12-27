@@ -57,7 +57,8 @@ function lanceurFrame(state) {
   const gun = state.boss.gun;
   if (!gun || state.stage !== 'perron' || state.phase !== 'FIGHT') return null;
   if (gun.reload_until != null && state.tick < gun.reload_until) return 4 + Math.floor(state.tick / 6) % 3;
-  if (gun.firing) return gun.lock_tick != null && state.tick >= gun.lock_tick ? 1 : 0;
+  // Il ne tient le lanceur qu’en visée (épaulé) : pas de pose « arme à la hanche ».
+  if (gun.firing) return 1;
   // Juste après un tir : flamme, puis recul.
   if (gun.last_shot_tick != null && state.tick - gun.last_shot_tick < 10) return state.tick - gun.last_shot_tick < 4 ? 2 : 3;
   return null;
@@ -286,7 +287,7 @@ export class BossModeDisplay {
   creditsShowing() { return !this.credits.hidden; }
   /** Affiche le bouton pause quand la pause est possible et pas déjà ouverte. */
   setPauseAvailable(on) { setHidden(this.pauseButton, !on); }
-  hide() { this.reset(); this.credits.hidden = true; this.layer.classList.remove('credits-only'); }
+  hide() { this.reset(); clearTimeout(this.creditsTimer); this.creditsDone = null; this.credits.hidden = true; this.layer.classList.remove('credits-only'); }
   buildPlayer(state) {
     const fighter = state.candidates.find(c => c.id === state.local_candidate_id);
     const faction = this.config.prototype.presentation.factions[fighter.faction_id];
@@ -299,6 +300,8 @@ export class BossModeDisplay {
     const hz = this.config.balance.simulation_architecture.fixed_tick_hz, b = state.boss;
     if (this.signature !== state.seed) { this.reset(); this.signature = state.seed; this.buildPlayer(state); this.title.textContent = ""; }
     setHidden(this.layer, false);
+    // Macron coupe le générique au moment précis où il lance « … Pas si vite. ».
+    if (this.creditsDone && b.scene?.id === 'intro' && b.scene.lines[0] && state.tick >= b.scene.lines[0].from) this.interruptCredits();
     for (const [i, key] of ['perron', 'palais', 'brigitte'].entries()) setStyle(this.segments[i], 'width', `${Math.max(0, b.segments[key]) * 100}%`);
     const brigitte = state.stage === 'brigitte' && state.phase !== 'OVER' && !b.heli;
     if (this.title.textContent !== (brigitte ? NAMES.brigitte : NAMES.macron)) {
@@ -347,17 +350,27 @@ export class BossModeDisplay {
     this.result.replaceChildren(panel); this.result.hidden = false;
     panel.querySelector('button').focus({ preventScroll: true });
   }
-  /** Fausse fin : le générique défile par-dessus la cour de l’Élysée… puis se fige quand Macron sort (4,3 s). */
+  /** Fausse fin : le générique défile par-dessus la cour de l’Élysée, jusqu’à ce que Macron le coupe en plein défilement
+   * avec « … Pas si vite. » (interruptCredits, appelé par update au début de cette réplique). */
   fakeEnding() {
     const credits = this.credits;
     this.layer.hidden = false;
     this.layer.classList.add('credits-only');
     credits.innerHTML = `<div class="boss-credits-roll"><h2>FIN</h2><p>Présidentielle 2027</p><p>Merci d’avoir joué !</p><p class="small">Le nouveau président entre à l’Élysée…</p></div>`;
+    credits.classList.remove('stopped');
     credits.hidden = false;
-    const quick = reducedMotion();
     return new Promise(resolve => {
-      setTimeout(() => credits.classList.add('stopped'), quick ? 200 : 4300);
-      setTimeout(() => { credits.hidden = true; credits.classList.remove('stopped'); this.layer.classList.remove('credits-only'); resolve(); }, quick ? 900 : 5400);
+      this.creditsDone = resolve;
+      // Filet de sécurité si la réplique n’arrive jamais (onglet en arrière-plan…).
+      this.creditsTimer = setTimeout(() => this.interruptCredits(), 9000);
     });
+  }
+  /** « … Pas si vite. » : le générique se fige d’un coup, se brouille, puis disparaît. */
+  interruptCredits() {
+    if (!this.creditsDone) return;
+    const credits = this.credits, done = this.creditsDone;
+    this.creditsDone = null; clearTimeout(this.creditsTimer);
+    credits.classList.add('stopped');
+    setTimeout(() => { credits.hidden = true; credits.classList.remove('stopped'); this.layer.classList.remove('credits-only'); done(); }, reducedMotion() ? 150 : 450);
   }
 }

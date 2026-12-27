@@ -111,7 +111,9 @@ export function drawMelenchonCombat(renderer, entity, x, state) {
   renderer.combatPoseTracker ??= new CombatPoseTracker();
   // Un hologramme se met en garde en même temps que Mélenchon.
   const owner = entity.role === 'HOLOGRAMME' && state.candidates.find(c => c.id === entity.owner_id);
-  const guard = renderer.combatPoseTracker.active(owner || entity, state, renderer.config) || scarfWeapon;
+  // Marche scriptée d’une scène du boss (entrée, sortie) : vraie marche jusqu’à l’arrêt, pas quelques pas de garde
+  // au moment où l’adversaire arrive à portée.
+  const guard = renderer.combatPoseTracker.active(owner || entity, state, renderer.config) && !(entity.script_to && entity.moving) || scarfWeapon;
   let extra=null;
   if(extraAtlasesFor(entity)) {
     renderer.melenchonMotionTracker ??= new MelenchonMotionTracker();

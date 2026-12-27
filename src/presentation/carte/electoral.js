@@ -229,67 +229,7 @@ export function drawTerritoryFlags(renderer, state) {
   }
 }
 
-export function drawElectoralBuilding(renderer, state, building) {
-  if (building.type === 'meeting') { drawMeetingPodium(renderer, state, building); return; }
-  const { ctx, metrics: m, config, p, height, width } = renderer;
-  const x = renderer.screenX(building.x);
-  if (x < -70 || x > width + 70) return;
-  const ground = m.groundY;
-  const color = p.factions[building.owner_id || building.meeting_faction_id]?.color || '#758477';
-  const active = building.state === 'ACTIVE';
-  const labels = { tour_communication: 'COMM.', institut_sondage: 'SONDAGE', meeting: 'MEETING' };
-  ctx.save(); ctx.textAlign = 'center'; ctx.lineWidth = 2;
-  ctx.strokeStyle = active ? '#617064' : '#878d84'; ctx.fillStyle = '#c0c8ba';
-  if (building.type === 'tour_communication') {
-    const top = ground - height * 0.54;
-    ctx.beginPath(); ctx.moveTo(x - 20, ground); ctx.lineTo(x, top); ctx.lineTo(x + 20, ground); ctx.stroke();
-    for (let i = 0; i < 6; i++) {
-      const y = top + (i + 1) * (ground - top) / 6;
-      ctx.beginPath(); ctx.moveTo(x - i * 3, y - 30); ctx.lineTo(x + (i + 1) * 3, y); ctx.lineTo(x - (i + 1) * 3, y); ctx.stroke();
-    }
-    ctx.fillStyle = active ? color : '#878d84'; ctx.fillRect(x - 6, top - 10, 12, 19);
-    if (active) {
-      const pulse = (state.tick % 75) / 75;
-      ctx.globalAlpha = 0.6 * (1 - pulse); ctx.strokeStyle = color;
-      for (const direction of [-1, 1]) { ctx.beginPath(); ctx.arc(x, top, 11 + pulse * 20, direction < 0 ? 2.35 : -0.8, direction < 0 ? 3.95 : 0.8); ctx.stroke(); }
-      ctx.globalAlpha = 1;
-    }
-  } else if (building.type === 'institut_sondage') {
-    const top = ground - height * 0.3;
-    ctx.fillRect(x - 29, top, 58, ground - top); ctx.strokeRect(x - 29, top, 58, ground - top);
-    ctx.fillStyle = active ? color : '#878d84'; ctx.fillRect(x - 31, top - 4, 62, 6);
-    ctx.fillStyle = '#e8eadf'; ctx.fillRect(x - 22, top + 19, 44, 35);
-    ctx.fillStyle = '#667a69'; for (let i = 0; i < 3; i++) ctx.fillRect(x - 15 + i * 11, top + 46 - i * 6, 7, 4 + i * 6);
-    ctx.fillStyle = '#728172'; ctx.fillRect(x - 12, ground - 60, 24, 60);
-  } else {
-    const running = active && building.meeting_until_tick > state.tick;
-    const visualLevel = running ? building.meeting_level : 1;
-    ctx.fillStyle = '#778474'; ctx.fillRect(x - 40, ground - 17, 80, 17);
-    ctx.fillStyle = '#c0c8ba'; ctx.fillRect(x - 13, ground - 58, 26, 41);
-    ctx.fillStyle = active ? color : '#878d84'; ctx.fillRect(x - 14, ground - 59, 28, 7);
-    ctx.strokeStyle = active ? color : '#878d84'; ctx.beginPath(); ctx.moveTo(x + 4, ground - 59); ctx.lineTo(x + 4, ground - 73); ctx.lineTo(x - 2, ground - 76); ctx.stroke();
-    ctx.fillStyle = running ? color : '#8a9788';
-    for (const side of [-1, 1]) { ctx.fillRect(x + side * 35 - 2, ground - 130, 3, 113); ctx.fillRect(x + side * 35, ground - 129, side * 22, 18); }
-    if (running) {
-      const phase = (state.tick - building.meeting_started_tick) / config.balance.simulation_architecture.fixed_tick_hz;
-      ctx.strokeStyle = color; ctx.globalAlpha = 0.65 * (1 - phase % 1);
-      ctx.beginPath(); ctx.arc(x, ground - 56, 22 + (phase % 1) * 58, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.globalAlpha = 1;
-      ctx.font = 'bold 17px system-ui'; ctx.fillText('✦', x - 28, ground - 145 - Math.sin(phase * 4) * 4); ctx.fillText('✦', x + 30, ground - 158 + Math.sin(phase * 4) * 4);
-      if (visualLevel >= 2) { ctx.fillStyle = color; ctx.fillRect(x - 58, ground - 112, 20, 12); ctx.fillRect(x + 38, ground - 123, 20, 12); }
-      if (visualLevel >= 3) { ctx.fillStyle = '#f1d66c'; ctx.font = 'bold 20px system-ui'; ctx.fillText('★', x, ground - 168); }
-    }
-  }
-  ctx.fillStyle = '#e7e9e0'; ctx.fillRect(x - 31, ground - 34, 62, 17);
-  ctx.fillStyle = active ? '#435444' : '#68726d'; ctx.font = '600 9px system-ui'; ctx.fillText(active ? labels[building.type] : 'NEUTRE', x, ground - 22);
-  const displayedLevel = building.type === 'meeting' && building.meeting_until_tick > state.tick ? building.meeting_level : building.level;
-  for (let i = 0; i < displayedLevel; i++) { ctx.fillStyle = color; ctx.fillRect(x - 10 + i * 8, ground - 12, 5, 3); }
-  if (building.level >= 2 && building.type === 'tour_communication') { ctx.fillStyle = color; ctx.fillRect(x + 12, ground - height * 0.43, 7, 18); }
-  if (building.level >= 3 && building.type === 'tour_communication') { ctx.fillStyle = color; ctx.fillRect(x - 20, ground - height * 0.36, 7, 22); }
-  if (building.closure_progress > 0) { ctx.fillStyle = `rgba(120,126,123,${Math.min(0.82, building.closure_progress * 0.82)})`; ctx.fillRect(x - 43, ground - height * 0.56, 86, height * 0.56); }
-  ctx.restore();
-}
-
-function drawMeetingPodium(renderer, state, building) {
+export function drawMeetingPodium(renderer, state, building) {
   const { ctx, metrics: m, config, width } = renderer;
   const x = meetingScreenX(renderer, state, building);
   if (x < -m.characterHeight || x > width + m.characterHeight) return;

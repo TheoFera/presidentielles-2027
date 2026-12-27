@@ -8,7 +8,7 @@ export { cleanGeneratedPixels };
 
 /**
  * Décor de la carte : la « carte plate », une fresque peinte d'un seul plan en 18 tuiles (carte-plate.js).
- * Tant qu'une tuile visible n'est pas chargée, le moteur garde son rendu de secours dessiné par le code (renderer.js).
+ * Tant qu'une tuile visible n'est pas chargée, son aperçu flou la remplace.
  */
 const imageWidth = image => image.naturalWidth || image.width;
 const imageHeight = image => image.naturalHeight || image.height;
@@ -37,7 +37,7 @@ export function prepareGeneratedImage(image, id = '') {
 // Pas d'effet de saison à l'écran pour l'instant (choix du 09/10/2026) : les tuiles gardent leurs couleurs d'origine.
 export function drawFixedWorld(renderer, state) {
   renderer.fixedWorldState = state;
-  return drawPlateWorld(renderer, state);
+  drawPlateWorld(renderer, state);
 }
 
 /* ---------- Enseignes des bâtiments intégrés ---------- */
@@ -78,14 +78,14 @@ function signLabel(text, size, maxWidth, scale) {
 export function drawIntegratedBuilding(renderer, state, building) {
   // Bâtiment loin de l'écran : rien à calculer (son enseigne reste dans sa tuile, à moins d'une tuile de lui).
   const screen = renderer.screenX(building.x);
-  if (renderer.fixedWorldActive && (screen < -renderer.width || screen > 2 * renderer.width)) return true;
+  if (renderer.fixedWorldActive && (screen < -renderer.width || screen > 2 * renderer.width)) return;
   const sign = buildingSignFrame(renderer, building);
-  if (!sign) return false;
+  if (!sign) return;
   const { ctx } = renderer, { x, y, w, h } = sign;
-  if (x + w < 0 || x - w > renderer.width) return true;
+  if (x + w < 0 || x - w > renderer.width) return;
   const faction = renderer.p.factions[building.owner_id];
   // Atelier visuel : compare les propositions avec le vrai rendu, sans changer la partie normale.
-  if (renderer.buildingAppearancePreview?.(renderer, state, building, sign, faction)) return true;
+  if (renderer.buildingAppearancePreview?.(renderer, state, building, sign, faction)) return;
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const label = building.headquarters ? 'QG · PERMANENCE' : buildingLabel(building).toUpperCase();
   // Enseigne déjà peinte sur la devanture : seul le texte est ajouté.
@@ -112,5 +112,5 @@ export function drawIntegratedBuilding(renderer, state, building) {
     ctx.fillStyle = '#263b35'; ctx.fillRect(x - w / 2, y + h / 2 + 5, w, 19);
     ctx.fillStyle = '#ffedba'; ctx.font = '700 10px system-ui'; ctx.fillText(`Cagnotte : ${formatEuros(building.stored_money_cents)}`, x, y + h / 2 + 15, w - 4);
   }
-  ctx.restore(); return true;
+  ctx.restore();
 }

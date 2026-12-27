@@ -119,7 +119,7 @@ function render(nextMode = mode, tick = Math.floor(clock * hz), camp = faction, 
     const shift = mode === 'defense' ? direction * 1.5 * Math.max(0, Math.min(1, (seconds - 7.5) / 1.5, (16 - seconds) / 2))
       : Math.sign(away) * Math.max(0, Math.abs(away) - 3);
     renderer.cameraX = building.x + shift; renderer.screenX = x => 600 + ringDelta(renderer.cameraX, x, state.world.length) * 90;
-    renderer.fixedWorldActive = drawFixedWorld(renderer, state); renderer.buildingShutterTick = state.tick;
+    drawFixedWorld(renderer, state); renderer.fixedWorldActive = true; renderer.buildingShutterTick = state.tick;
     drawBuildingShutters(renderer, state);
     if (mode === 'defense') drawInfrastructure(renderer, state);
     for (const actor of state.npcs) {
