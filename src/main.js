@@ -122,7 +122,7 @@ async function start() {
   for (const type of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(type, () => audio.unlock(), { capture: true, passive: true });
   guardGameZoom();
   document.addEventListener('click', event => { if (event.target.closest?.('#start-menu button, #results button, #campaign-styles button, .unlock-choice button')) audio.play('ui'); }, true);
-  const sounds = new SoundDirector(audio, config.balance.simulation_architecture.fixed_tick_hz);
+  const sounds = new SoundDirector(audio, config.balance.simulation_architecture.fixed_tick_hz, { screenUnits: config.prototype.world.units_per_screen / config.balance.camera.default_zoom });
   // Pub plein écran au clic de fin de partie, en solo seulement (voir docs/publicites.md).
   const ads = new InterstitialAds({ audio });
   // Même détection que la garde dessinée à l'écran, pour passer à la musique de combat.
@@ -144,7 +144,7 @@ async function start() {
   renderer.drawBoss = (...args) => drawBossMode(renderer, ...args);
   ensureBossFactions(config);
   // `?perf` : mesures de fluidité à l'écran (téléphones), chargées seulement sur demande.
-  if (perfWanted()) import('./presentation/debogage/perf-overlay.js').then(module => module.installPerfOverlay(renderer)).catch(() => {});
+  if (perfWanted()) import('./presentation/debogage/perf-overlay.js').then(module => module.installPerfOverlay(renderer, audio)).catch(() => {});
   // Pendant l'avertissement, les images de la campagne se chargent déjà en arrière-plan.
   // Tous les candidats qui peuvent être tirés pour la campagne (le tirage des remplaçants change à chaque partie),
   // mais pas Macron (Débat télé) ni Brigitte (boss) ; au lancement, keep() libère les remplaçants non tirés.
