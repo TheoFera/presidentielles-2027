@@ -31,7 +31,7 @@ export const BOSS_FACTIONS = Object.freeze({
 /** Perron : une pente douce et régulière monte du gravier (from) au palier (to, hauteur height).
  * Le moteur du débat ne connaît que des plateformes plates : la pente est découpée en fines tranches
  * (moins de 3 pixels de haut chacune), et les pieds suivent la tranche sous eux (voir perronFooting). */
-export const PERRON_RAMP = Object.freeze({ from: 7.54, to: 16.66, height: 0.75, slices: 36 });
+export const PERRON_RAMP = Object.freeze({ from: 7.45, to: 16.75, height: 0.75, slices: 36 });
 const rampPlatforms = ({ from, to, height, slices }) => Array.from({ length: slices }, (_, i) => {
   const w = (to - from) / slices;
   return { id: `pente-${i}`, x: from + (i + 0.5) * w, half_width: w / 2, height: +(height * (i + 0.5) / slices).toFixed(4) };
