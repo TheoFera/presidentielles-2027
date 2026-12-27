@@ -44,7 +44,7 @@ const mayHitPress = actor => actor.role === 'CANDIDAT' || actor.role === 'HOLOGR
 export const enemies = (a, b) => a.id !== b.id && canBeHit(a) && targetable(b) && team(a) !== team(b) && (!isPress(b) || mayHitPress(a));
 export const europeActive = (state, c) => c.ultimate_effect?.kind === 'EUROPE' && c.ultimate_effect.expires_tick > state.tick;
 export const interrupted = actor => actor.combat && (charging(actor) || actor.dash_active || actor.combat.stun_ticks > 0 || actor.combat.hitstop_ticks > 0 || !!actor.combat.attack_id);
-export const movementBlocked = actor => actor.combat && (actor.combat.charge_active || actor.dash_active || actor.combat.stun_ticks > 0 || actor.combat.hitstop_ticks > 0 || !!actor.combat.attack_id && actor.combat.jump_tick == null || actor.combat.dive_tick != null);
+export const movementBlocked = actor => actor.combat && (actor.combat.rooted || actor.combat.charge_active || actor.dash_active || actor.combat.stun_ticks > 0 || actor.combat.hitstop_ticks > 0 || !!actor.combat.attack_id && actor.combat.jump_tick == null || actor.combat.dive_tick != null);
 // Un coup léger bloque les pas, mais laisse choisir de quel côté regarder.
 export const canTurnDuringLightStun = (actor, tick) => actor.combat?.stun_ticks > 0 && actor.combat.last_hit?.strong === false
   && (actor.combat.knockdown_tick == null || tick >= actor.combat.invulnerable_until_tick) && !actor.combat.hitstop_ticks && !actor.combat.charge_active

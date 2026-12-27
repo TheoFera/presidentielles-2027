@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { GameSimulation } from '../src/simulation/game-simulation.js';
 import { activateUltimate, beginCombatTick, updateCombat, requestAttack, cancelCurrentAttack, wallBlockedPosition, ultimateBlockedReason, separateCandidates } from '../src/simulation/combat.js';
-import { nearestEnemy, hit, combatState } from '../src/simulation/combat-state.js';
+import { nearestEnemy, hit, combatState, movementBlocked } from '../src/simulation/combat-state.js';
+import { candidateTravelSpeed } from '../src/simulation/vehicles.js';
 import { MINOR_ULTIMATES, pendingSatchel } from '../src/simulation/minor-ultimate-catalog.js';
 import { barrierBlockedPosition } from '../src/simulation/minor-ultimates.js';
 import { aiCombatCommands } from '../src/simulation/ai-combat.js';
@@ -434,7 +435,7 @@ test('Sauvegarde de cartable malformée : rejet atomique', () => {
   assert.equal(sim.exportSnapshot(), before);
 });
 
-test('Durif : la flûte change l’adversaire touché en lézard, plus lent et sans coups, puis il redevient humain', () => {
+test('Durif : la flûte change l’adversaire touché en lézard, sans coups, puis il redevient humain', () => {
   const { sim, owner, target } = setup('durif');
   const before = target.resistance;
   activateUltimate(sim, owner);
@@ -447,6 +448,20 @@ test('Durif : la flûte change l’adversaire touché en lézard, plus lent et s
   assert.match(ultimateBlockedReason(sim, target) || '', /lézard/);
   tick(sim, Math.ceil(sim.hz * special.lizard_seconds) + 1);
   assert.equal(target.combat.lizard, false);
+});
+
+test('Durif reste planté pendant qu’il joue, et le lézard avance aussi vite qu’un candidat', () => {
+  const { sim, owner, target } = setup('durif');
+  const special = sim.config.balance.minor_ultimates.flute;
+  activateUltimate(sim, owner);
+  assert.equal(movementBlocked(owner), true, 'arrêté dès le lancement');
+  tick(sim, Math.ceil(sim.hz * (special.play_seconds + special.lower_seconds)) - 1);
+  assert.equal(movementBlocked(owner), true, 'toujours arrêté jusqu’à la flûte abaissée');
+  tick(sim, 2);
+  assert.equal(movementBlocked(owner), false);
+  for (let n = 0; n < sim.hz * 2 && !target.combat.lizard; n++) tick(sim);
+  assert.equal(target.combat.lizard, true);
+  assert.equal(candidateTravelSpeed(sim.config, target), sim.config.prototype.movement.candidate_speed_units_per_second);
 });
 
 test('Riner : en kimono, la prochaine prise réussie est un ippon : l’adversaire passe par-dessus lui, K.-O.', () => {
