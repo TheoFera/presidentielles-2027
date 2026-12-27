@@ -185,6 +185,8 @@ test('Phase 2 : le joueur au centre, deux Macron de part et d’autre (le vrai �
   run(match, 1);
   assert.equal(find(match, BOSS_IDS.double), undefined);
   assert.ok(match.state.events.some(e => e.type === 'BossDoublePopped'));
+  // (Le joueur, immobile ici, ne doit pas tomber K.-O. sous les coups d’Attal et Retailleau pendant l’attente.)
+  me(match).combat.invulnerable_until_tick = 1e9;
   run(match, Math.ceil(config.balance.boss_macron.resplit_seconds * hz) + 2);
   assert.ok(find(match, BOSS_IDS.double) || match.state.stage !== 'palais', 'nouveau dédoublement');
 });

@@ -125,8 +125,8 @@ const SCENES = {
       const macron = m.macron; macron.boss_hidden = false;
       m.place(macron, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); m.fade(macron, 1, 0.2, 0.4); m.walk(macron, BOSS_HIDE_X, { speed: 6, delay: 0.4, hide: true });
       m.place(m.playerFighter, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); }],
-    // Le joueur sort à son tour et recule face à Brigitte, qui avance : joueur à gauche, Brigitte au milieu, Macron caché à droite.
-    [1.6, m => { m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 11, { speed: 2.6, backwards: true, face: 1 }); }],
+    // Le joueur sort à son tour et s’éloigne de Brigitte en marchant, puis se retourne vers elle : joueur à gauche, Brigitte au milieu, Macron caché à droite.
+    [1.6, m => { m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 11, { speed: 3.2, face: 1 }); }],
     [2.4, m => m.walk(m.brigitte, 14.4, { speed: 3.2, face: -1 })],
   ], next: 'fight' },
   // Brigitte battue : l’hélicoptère se pose, Macron sort de sa cachette, court, monte à bord et s’envole.
