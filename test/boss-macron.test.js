@@ -54,6 +54,12 @@ test('Phase 1 : perron en pente douce, les pieds la suivent en montée, en desce
   for (const axis of [1, -1]) for (let i = 0; i < hz * 4; i++) { run(match, 1, () => [{ type: 'Move', candidateId: p.id, axis }]); check(); }
   p.x = 17;
   for (let i = 0; i < hz; i++) { run(match, 1, () => i === 0 ? [{ type: 'Dash', candidateId: p.id, direction: -1 }] : []); check(); }
+  // Une vague (ultime au ras du sol) suit la pente elle aussi.
+  for (const x of [6, 10, 14, 18, 22]) {
+    match.state.projectiles = [{ kind: 'WAVE', x, surface_height: 0 }];
+    match.perronFooting();
+    assert.ok(Math.abs(match.state.projectiles[0].surface_height - slope(x)) < 0.03, `vague à ${x}`);
+  }
 });
 
 test('Phase 1 : à la fin du générique, le candidat attend au pied du perron ; la relève le repousse hors de portée', () => {

@@ -21,6 +21,7 @@ export class VisualAssets {
     this.queue = [];
     // Images chargées en avance (pendant l'avertissement) : elles passent après les demandes du jeu.
     this.backgroundQueue = [];
+    this.backgroundPaused = false;
     this.deferred = new Set();
     this.active = 0;
   }
@@ -89,10 +90,21 @@ export class VisualAssets {
     return { id, source, entry };
   }
 
+  /** Met en attente les images préparées en avance (ex. celles de la campagne pendant le boss final) : leur
+   * décodage et leur découpe occupent le fil principal et feraient saccader une scène animée.
+   * Utile surtout pour l’essai direct `?boss`, lancé pendant le préchargement de la campagne. */
+  setBackgroundPaused(paused) {
+    this.backgroundPaused = !!paused;
+    // Les demandes déjà en file (préchargement de la campagne) attendent aussi ; les nouvelles passent.
+    if (paused) { this.held = [...(this.held || []), ...this.queue]; this.queue = []; return; }
+    this.queue = [...(this.held || []), ...this.queue]; this.held = [];
+    this.pump();
+  }
+
   pump() {
     // L'arrière-plan n'occupe que la moitié des téléchargements simultanés.
     const backgroundSlots = Math.max(1, Math.floor(this.concurrency / 2));
-    while (this.active < this.concurrency && (this.queue.length || this.backgroundQueue.length && this.active < backgroundSlots)) {
+    while (this.active < this.concurrency && (this.queue.length || this.backgroundQueue.length && !this.backgroundPaused && this.active < backgroundSlots)) {
       const { id, source, entry } = this.queue.length ? this.queue.shift() : this.backgroundQueue.shift();
       this.active++;
       let finished = false;

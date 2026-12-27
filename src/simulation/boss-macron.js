@@ -31,7 +31,7 @@ export const BOSS_FACTIONS = Object.freeze({
 /** Perron : une pente douce et régulière monte du gravier (from) au palier (to, hauteur height).
  * Le moteur du débat ne connaît que des plateformes plates : la pente est découpée en fines tranches
  * (moins de 3 pixels de haut chacune), et les pieds suivent la tranche sous eux (voir perronFooting). */
-export const PERRON_RAMP = Object.freeze({ from: 7.45, to: 16.75, height: 0.75, slices: 36 });
+export const PERRON_RAMP = Object.freeze({ from: 5.61, to: 18.59, height: 0.75, slices: 48 });
 const rampPlatforms = ({ from, to, height, slices }) => Array.from({ length: slices }, (_, i) => {
   const w = (to - from) / slices;
   return { id: `pente-${i}`, x: from + (i + 0.5) * w, half_width: w / 2, height: +(height * (i + 0.5) / slices).toFixed(4) };
@@ -72,7 +72,7 @@ const SCENES = {
     ['macron', 'Tu croyais que j’allais laisser l’Élysée comme ça ?', 6.3, 3],
     ['macron', 'CRS ! Ne le laissez pas franchir ce perron.', 9.3, 2.2],
   ], cues: [
-    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 5.2, { speed: 2.4, delay: 0.6 });
+    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 3.8, { speed: 2.4, delay: 0.6 });
       m.place(m.macron, BOSS_DOOR_X.perron, { alpha: 0, facing: -1 }); }],
     [4.5, m => { m.fade(m.macron, 1, 0.4); m.walk(m.macron, PERRON_POSTS[0].x, { delay: 0.2, face: -1 }); }],
     [9.3, m => m.regroupCrs(0)],
@@ -556,6 +556,12 @@ export class BossMatch {
       this.supportActor(c);
     }
     for (const u of s.temporary_units) if (u.role === 'CRS' && !u.expired) this.supportActor(u);
+    // Ultimes qui filent au ras du sol (vague, bulle) : ils suivent la pente, en montée comme en descente.
+    for (const p of s.projectiles) if (p.surface_height != null) p.surface_height = this.surfaceAt(p.x);
+  }
+  /** Hauteur du sol du perron sous x (pente ou palier ; 0 sur le gravier). */
+  surfaceAt(x) {
+    return this.state.platforms.filter(p => Math.abs(x - p.x) <= p.half_width).reduce((h, p) => Math.max(h, p.height), 0);
   }
   idleStep() {
     const s = this.state;
