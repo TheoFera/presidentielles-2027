@@ -91,6 +91,14 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
     assert.equal(match.state.boss.wave, wave);
     assert.equal(match.state.boss.scene?.id, 'vague');
     assert.ok(macron().debate_hp > 0);
+    let guard = 0;
+    while (match.state.phase !== 'FIGHT' && guard++ < hz * 20) match.step();
+    // Pendant l’attente du premier geste, chaque CRS reste sur la marche sous ses pieds.
+    run(match, hz);
+    for (const u of match.state.temporary_units.filter(c => c.role === 'CRS' && !c.expired)) {
+      const top = match.state.platforms.filter(p => Math.abs(u.x - p.x) <= p.half_width).sort((a, b) => b.height - a.height)[0];
+      assert.equal(u.combat.height || 0, top?.height ?? 0, `CRS en ${u.x} sur la mauvaise marche`);
+    }
     untilFight(match);
     const crs = match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired);
     assert.equal(crs.length, waves[wave]);
@@ -194,6 +202,18 @@ test('Abandon depuis la pause : défaite immédiate, Macron non débloqué', () 
   const tick = match.state.tick; match.abandon(); run(match, 3);
   assert.equal(match.state.boss.outcome, 'LOST');
   assert.equal(match.state.tick, tick + 3);
+});
+
+test('Phase 3 : joueur à gauche, Brigitte au milieu, Macron caché à droite ; une charge en cours ne reste pas bloquée', () => {
+  const match = new BossMatch(config, player, { seed: 4, startAt: 'brigitte' });
+  me(match).combat.charge_active = true; me(match).combat.press_tick = match.state.tick;
+  match.startScene('brigitte');
+  assert.equal(me(match).combat.charge_active, false, 'la scène annule la charge');
+  untilFight(match);
+  const p = me(match), brigitte = find(match, BOSS_IDS.brigitte), macron = find(match, BOSS_IDS.macron);
+  assert.ok(p.x < brigitte.x && brigitte.x < macron.x, `ordre ${p.x} < ${brigitte.x} < ${macron.x}`);
+  assert.ok(macron.boss_hidden);
+  assert.equal(p.facing, 1);
 });
 
 test('Boss proposé seulement après une élection gagnée en solo', () => {
