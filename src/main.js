@@ -471,6 +471,8 @@ async function start() {
   /** Fausse fin (générique qui se fige), puis le boss final. `after` rouvre le bilan à la fin. */
   async function startBoss(after, player = null, startAt = null) {
     bossPlayedFor = simulation; bossAfter = after; bossStarting = true;
+    // Le boss n'a pas besoin des images de la campagne restées en attente : on les prépare après, sans saccade.
+    renderer.assets.setBackgroundPaused?.(true);
     input.clear(); human.reset();
     if (!player) {
       const local = state.candidates.find(c => c.id === state.local_candidate_id);
@@ -481,6 +483,8 @@ async function start() {
       await loading;
       bossMatch = new BossMatch(config, player, { seed: Math.floor(Math.random() * 2 ** 31) || 1, difficulty: state?.ai_difficulty, startAt });
     } catch (error) { bossStarting = false; showError(error); return; }
+    // Ce que le décor de la carte a demandé pendant le chargement attend aussi la fin du boss.
+    renderer.assets.setBackgroundPaused?.(true);
     bossState = bossMatch.getState(); bossPrevious = bossState;
     document.body.classList.add('debate-mode', 'boss-mode');
     bossStarting = false; paused = false; clock.reset(); input.clear(); human.reset(); canvas.focus();
@@ -507,6 +511,7 @@ async function start() {
     paused = false; input.clear(); human.reset(); clock.reset(); previousTime = performance.now(); canvas.focus();
   }
   function stopBoss() {
+    renderer.assets.setBackgroundPaused?.(false);
     bossMatch = null; bossState = null; bossPrevious = null; bossStarting = false;
     bossDisplay.hide(); document.body.classList.remove('debate-mode', 'boss-mode'); renderer.resetCamera(); input.clear(); human.reset();
   }
