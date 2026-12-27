@@ -53,9 +53,9 @@ test('Sons du monde : arène du débat, tout s’entend, placé par rapport au c
 });
 
 function recorder() {
-  const log = { music: [], jingle: [], play: [], intensity: [], ambience: [], prepare: [] };
+  const log = { music: [], jingle: [], play: [], intensity: [], prepare: [] };
   return { log, audio: { duck() {}, music: name => log.music.push(name), jingle: (...a) => log.jingle.push(a), play: (...a) => log.play.push(a),
-    intensity: v => log.intensity.push(v), ambience: v => log.ambience.push(v), prepare: g => log.prepare.push(g) } };
+    intensity: v => log.intensity.push(v), prepare: g => log.prepare.push(g) } };
 }
 
 test('Chef d’orchestre : boss par phase, tension et jingle de fin', () => {
@@ -73,14 +73,13 @@ test('Chef d’orchestre : boss par phase, tension et jingle de fin', () => {
   assert.deepEqual(log.jingle.at(-1), ['victory', 0.4]);
 });
 
-test('Chef d’orchestre : soirée électorale en musique jusqu’au jingle, applaudissements près d’un meeting', () => {
+test('Chef d’orchestre : soirée électorale en musique jusqu’au jingle', () => {
   const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
   const state = campaign([]);
-  state.days_remaining = 30; state.buildings[0].meeting_candidate_id = 'proche';
+  state.days_remaining = 30;
   director.update(state);
   assert.equal(log.music.at(-1), 'campaign');
   assert.equal(log.intensity.at(-1), 1);
-  assert.deepEqual(log.ambience.at(-1), { meeting: 1 });
   director.update({ ...state, phase: 'FIRST_ROUND_RESULTS', first_round_result: { ranking: ['a', 'b'] } });
   assert.equal(log.music.at(-1), 'results');
   assert.equal(log.jingle.at(-1)[0], 'qualified');
@@ -108,7 +107,7 @@ test('Bruitages du joueur : gestes, militants, véhicules, persuasion', () => {
     ev(8, 'DashStarted', { candidate_id: 'moi' }),
   ];
   assert.deepEqual(soundCues(events, 0, 'moi', 'a').cues, ['swing', 'swing-heavy', 'hit-heavy', 'rally', 'bell', 'scooter', 'dash']);
-  for (const cue of ['swing', 'swing-heavy', 'hit-heavy', 'rally', 'bell', 'scooter', 'dash', 'talk', 'applause', 'scuffle']) assert.ok(CUES.includes(cue), cue);
+  for (const cue of ['swing', 'swing-heavy', 'hit-heavy', 'rally', 'bell', 'scooter', 'dash', 'talk', 'scuffle']) assert.ok(CUES.includes(cue), cue);
   const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
   const state = campaign([]); state.candidates[0].persuasion_target_ids = ['habitant'];
   director.update(state);

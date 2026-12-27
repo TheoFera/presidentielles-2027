@@ -1,4 +1,4 @@
-/* Son du jeu : musiques, bruitages et ambiances entièrement synthétisés (Web Audio), sans fichier audio.
+/* Son du jeu : musiques et bruitages entièrement synthétisés (Web Audio), sans fichier audio.
    Le navigateur n'autorise le son qu'après un premier geste (clic, toucher, touche) : unlock() s'en charge.
    Pour rester léger sur téléphone, presque tout est calculé une seule fois (OfflineAudioContext, hors du
    fil du jeu) puis rejoué comme un enregistrement : un lecteur par son au lieu de plusieurs générateurs.
@@ -159,46 +159,6 @@ async function renderTrack(track, sampleRate, noise, part = 'base') {
   return foldLoop(ctx, await ctx.startRendering(), loopLength);
 }
 
-/*
- * Applaudissements : une salle de 40 personnes qui tapent chacune dans leurs mains à leur propre rythme
- * (4 à 5 fois par seconde), avec des mains plus ou moins sonores, sur un léger fond de salle. Des claquements
- * nombreux, mats et assez graves : trop rares ou trop aigus, ils sonnent comme de la pluie sur une vitre.
- * level(t) donne le volume de la salle à l'instant t (0 à 1).
- */
-function clapCrowd(v, bus, start, seconds, level = () => 1, people = 40) {
-  const claps = [];
-  for (let person = 0; person < people; person++) {
-    const period = 0.19 + Math.random() * 0.09, hz = 550 + Math.random() * 800, loudness = 0.03 + Math.random() * 0.04;
-    for (let t = Math.random() * period; t < seconds; t += period * (0.94 + Math.random() * 0.12)) {
-      const volume = loudness * (0.7 + Math.random() * 0.3) * level(t);
-      if (volume >= 0.002) claps.push([t, hz, volume]);
-    }
-  }
-  claps.sort((a, b) => a[0] - b[0]);
-  const draw = (from, to) => {
-    for (const [t, hz, volume] of claps) if (t >= from && t < to) v.burst(start + t, 0.05, volume, bus, 'bandpass', hz, 0.0015);
-    // Fond de salle : souffle continu dans le médium, sous les claquements.
-    for (let t = Math.ceil(from / 0.3) * 0.3; t < to && t < seconds; t += 0.3) if (level(t) > 0.05) v.burst(start + t, 0.9, 0.035 * level(t), bus, 'bandpass', 1000, 0.3);
-  };
-  return { draw, claps };
-}
-const AMBIENCES = {
-  // Calcul par tranches d'une demi-seconde : des milliers de claquements créés d'un coup ralentiraient beaucoup le calcul.
-  meeting: { seconds: 6, chunk: 0.5, draw(v, bus, seconds) { return clapCrowd(v, bus, 0, seconds).draw; } },
-};
-// Applaudissements sans très hauts aigus : calculés à 22 kHz, deux fois moins de mémoire, sans différence audible.
-const AMBIENCE_RATE = 22050;
-async function renderAmbience(name, noise) {
-  const ambience = AMBIENCES[name], sampleRate = AMBIENCE_RATE, loopLength = Math.round(ambience.seconds * sampleRate);
-  const ctx = offlineContext(loopLength + Math.round(sampleRate * 1), sampleRate);
-  const draw = ambience.draw(offlineVoice(ctx, noise), ctx.destination, ambience.seconds), step = ambience.chunk;
-  if (typeof ctx.suspend === 'function') {
-    draw(0, step);
-    for (let from = step; from < ambience.seconds; from += step) ctx.suspend(from - step / 2).then(() => { draw(from, from + step); return ctx.resume(); });
-  } else draw(0, ambience.seconds);
-  return foldLoop(ctx, await ctx.startRendering(), loopLength);
-}
-
 const JINGLES = {
   victory: { bpm: 150, melody: 'G4 . C5 . E5 . G5 - - - E5 . G5 - - - - - - - - - - -', bass: ['C', 'C', 'G', 'C'] },
   qualified: { bpm: 150, melody: 'E5 . G5 . C6 - - - D6 . E6 - - - - -', bass: ['C', 'G'] },
@@ -294,16 +254,14 @@ function playCue(v, name, t, bus) {
     case 'press': [0, 0.12, 0.2].forEach(d => { v.burst(t + d, 0.025, 0.12, bus, 'highpass', 5200); v.burst(t + d + 0.04, 0.04, 0.06, bus, 'bandpass', 2400); }); break;
     case 'respawn': ['C5', 'G5', 'C6'].forEach((note, i) => v.tone(f(n(note)), t + i * 0.08, 0.2, 'triangle', 0.12, bus)); break;
     case 'special': v.tone(500, t, 0.3, 'triangle', 0.08, bus, 0, 1500); v.burst(t, 0.3, 0.06, bus, 'highpass', 5000, 0.05); break;
-    // Applaudissements du public du débat.
-    case 'applause': clapCrowd(v, bus, t, 1.4, d => Math.min(1, d / 0.08) * (1 - d / 1.4), 24).draw(0, 1.4); break;
     default: break;
   }
 }
 // Durée à calculer pour chaque bruitage (la fin silencieuse est retirée).
-const CUE_SECONDS = { applause: 1.4, rotor: 2.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8 };
+const CUE_SECONDS = { rotor: 2.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8 };
 export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'hit', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
   'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
-  'swing', 'swing-heavy', 'swing-small', 'hit-heavy', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', 'applause', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
+  'swing', 'swing-heavy', 'swing-small', 'hit-heavy', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
 function cueSeconds(name) {
   if (!name.startsWith('jingle:')) return CUE_SECONDS[name] ?? 0.6;
   const jingle = JINGLES[name.slice(7)], last = jingle.notes.at(-1);
@@ -360,7 +318,7 @@ export function soundCues(events = [], since, localId, faction) {
     else if (event.type === 'CandidateRespawned' && mine) cues.push('respawn');
     else if (event.type === 'SpecialTriggered' && mine) cues.push('special');
     else if (event.type === 'CandidateKO' && mine) cues.push('ko');
-    else if (event.type === 'DebateKnockout') cues.push('ko', 'applause');
+    else if (event.type === 'DebateKnockout') cues.push('ko', 'cheer');
     else if (event.type === 'DebateFightStarted') cues.push('tick-final');
     // Boss final : l’hélicoptère de Macron arrive, puis repart.
     else if (event.type === 'BossHelicopter') cues.push('rotor');
@@ -429,12 +387,12 @@ const ringDistance = (from, to, length) => length ? ringDelta(from, to, length) 
 
 // Au-delà, les bruitages lointains sont ignorés ; au-delà du maximum, plus aucun (garde-fou téléphone).
 const MAX_VOICES = 16, MAX_DISTANT_VOICES = 10;
-const MUSIC_LEVEL = 0.24, MUSIC_DUCKED = 0.09, AMBIENCE_LEVEL = 1;
+const MUSIC_LEVEL = 0.24, MUSIC_DUCKED = 0.09;
 
 export class GameAudio {
   constructor(storage = globalThis.localStorage) {
     this.storage = storage; this.ctx = null; this.track = null; this.wanted = null; this.ducked = false; this.lastPlayed = new Map();
-    this.voices = 0; this.renderMs = 0; this.level = 0; this.queue = []; this.ambienceWanted = { meeting: 0 }; this.ambiencePlayers = new Map();
+    this.voices = 0; this.renderMs = 0; this.level = 0; this.queue = [];
     try { this.muted = !!JSON.parse(storage?.getItem(SOUND_KEY) || '{}').muted; } catch { this.muted = false; }
   }
   /** À appeler lors d'un geste de l'utilisateur. */
@@ -446,7 +404,6 @@ export class GameAudio {
       this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(this.ctx.destination);
       this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = this.ducked ? MUSIC_DUCKED : MUSIC_LEVEL; this.musicBus.connect(this.master);
       this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = 0.55; this.sfxBus.connect(this.master);
-      this.ambienceBus = this.ctx.createGain(); this.ambienceBus.gain.value = AMBIENCE_LEVEL * (this.ducked ? 0.35 : 1); this.ambienceBus.connect(this.master);
       const length = this.ctx.sampleRate; this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
       const data = this.noise.getChannelData(0); for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
       this.timer = setInterval(() => this.schedule(), 25);
@@ -469,13 +426,12 @@ export class GameAudio {
     if (this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.8, this.ctx.currentTime, 0.03);
   }
   toggle() { this.setMuted(!this.muted); return this.muted; }
-  /** Musique et ambiance plus discrètes pendant la pause. */
+  /** Musique plus discrète pendant la pause. */
   duck(ducked) {
     if (this.ducked === ducked) return;
     this.ducked = ducked;
     if (!this.ctx) return;
     this.musicBus.gain.setTargetAtTime(ducked ? MUSIC_DUCKED : MUSIC_LEVEL, this.ctx.currentTime, 0.2);
-    this.ambienceBus.gain.setTargetAtTime(AMBIENCE_LEVEL * (ducked ? 0.35 : 1), this.ctx.currentTime, 0.2);
   }
   /** Change de morceau : un nom de TRACKS, ou null pour le silence. Fondu enchaîné entre deux morceaux. */
   music(name, force = false) {
@@ -497,16 +453,6 @@ export class GameAudio {
     this.level = level;
     if (this.player?.layer) this.player.layer.gain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.8);
   }
-  /** Volume de chaque ambiance (0 à 1), par exemple { meeting: 0.4 }. */
-  ambience(levels) {
-    for (const name of Object.keys(AMBIENCES)) {
-      const level = Math.max(0, Math.min(1, levels[name] || 0));
-      if (Math.abs(level - this.ambienceWanted[name]) < 0.02) continue;
-      this.ambienceWanted[name] = level;
-      const player = this.ambiencePlayers.get(name);
-      if (player) player.gain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.6);
-    }
-  }
   /** Calcule à l'avance les morceaux d'un mode ('debate', 'boss') et libère ceux d'un autre mode. */
   prepare(group) {
     for (const [name, track] of Object.entries(TRACKS)) {
@@ -519,13 +465,13 @@ export class GameAudio {
     if (first) this.queue.unshift(name); else this.queue.push(name);
     if (this.loops && !this.rendering) void this.drain();
   }
-  /** Calcule morceaux, bruitages et ambiances un par un, le morceau demandé d'abord (synthèse en direct en attendant). */
+  /** Calcule morceaux et bruitages un par un, le morceau demandé d'abord (synthèse en direct en attendant). */
   async prepareLoops() {
     const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
     if (!Offline || this.loops) return;
     this.loops = new Map(); this.layers = new Map();
     const core = Object.keys(TRACKS).filter(name => !TRACKS[name].group);
-    this.queue = [...new Set([this.wanted, ...this.queue, 'cues', 'ambience', 'campaign', 'combat', 'results', 'sprint', ...core].filter(name => name && (TRACKS[name] || name === 'cues' || name === 'ambience')))];
+    this.queue = [...new Set([this.wanted, ...this.queue, 'cues', 'campaign', 'combat', 'results', 'sprint', ...core].filter(name => name && (TRACKS[name] || name === 'cues')))];
     await this.drain();
   }
   async drain() {
@@ -535,7 +481,6 @@ export class GameAudio {
       while (this.queue.length) {
         const name = this.queue.shift(), start = performance.now(), rate = this.ctx.sampleRate;
         if (name === 'cues') this.cues = await renderCues(rate, this.noise);
-        else if (name === 'ambience') { for (const kind of Object.keys(AMBIENCES)) this.startAmbience(kind, await renderAmbience(kind, this.noise)); }
         else {
           const track = TRACKS[name];
           const buffer = await renderTrack(track, rate, this.noise);
@@ -579,13 +524,6 @@ export class GameAudio {
     this.player.source.stop(time + 0.7);
     this.player.layer?.source.stop(time + 0.7);
     this.player = null;
-  }
-  startAmbience(name, buffer) {
-    const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
-    source.buffer = buffer; source.loop = true; gain.gain.value = this.ambienceWanted[name];
-    source.connect(gain); gain.connect(this.ambienceBus);
-    source.start(this.ctx.currentTime, Math.random() * buffer.duration);
-    this.ambiencePlayers.set(name, { source, gain, buffer });
   }
   schedule() {
     if (!this.track || this.ctx.state !== 'running') return;
@@ -663,7 +601,6 @@ export class GameAudio {
   stats() {
     let samples = 0;
     for (const map of [this.loops, this.layers, this.cues]) for (const buffer of map?.values() ?? []) samples += buffer.length;
-    for (const player of this.ambiencePlayers.values()) samples += player.buffer.length;
     return { voices: this.voices, mebibytes: samples * 4 / 1048576, renderMs: this.renderMs, ready: !!this.cues };
   }
 }
@@ -689,7 +626,7 @@ export class SoundDirector {
   /** combat : notre candidat est en position de combat (même détection que l'animation de garde). */
   update(state, { menu = false, paused = false, combat = false } = {}) {
     const audio = this.audio;
-    if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); audio.ambience?.({}); if (this.mode) audio.prepare?.(null); this.reset(); return; }
+    if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); if (this.mode) audio.prepare?.(null); this.reset(); return; }
     const boss = state.mode === 'BOSS', debate = state.mode === 'DEBATE';
     if (state.mode !== this.mode) { this.mode = state.mode; audio.prepare?.(boss ? 'boss' : debate ? 'debate' : null); }
     audio.duck(paused || !!state.campaign_style_selection || (boss && state.phase !== 'FIGHT' && state.phase !== 'OVER'));
@@ -750,7 +687,7 @@ export class SoundDirector {
       this.second = second;
     }
   }
-  /** Tension de la musique, applaudissements des meetings proches et voix du candidat qui convainc, quelques fois par seconde. */
+  /** Tension de la musique et voix du candidat qui convainc. */
   atmosphere(state, local, { boss, debate }, paused) {
     if (!this.audio.intensity) return;
     const audio = this.audio, now = performance.now();
@@ -762,16 +699,5 @@ export class SoundDirector {
     else if (debate) audio.intensity((0.6 - Math.min(1, ...state.candidates.filter(c => !c.is_ko).map(hpRatio))) / 0.4);
     // La tension monte sur les trois derniers mois de campagne.
     else audio.intensity(state.phase === 'CAMPAIGN' ? (90 - (state.days_remaining ?? 365)) / 60 : 0);
-    let meeting = 0;
-    if (!boss && !debate && (state.phase === 'CAMPAIGN' || state.phase === 'SECOND_ROUND_SPRINT') && local?.x != null) {
-      // Meetings en cours à portée d'oreille : la salle applaudit, plus fort en s'approchant.
-      const half = this.screenUnits / 2;
-      for (const building of state.buildings || []) {
-        if (!building.meeting_candidate_id) continue;
-        const distance = Math.abs(ringDistance(local.x, building.x, state.world?.length));
-        meeting = Math.max(meeting, Math.min(1, (2.5 * half - distance) / (1.5 * half)));
-      }
-    }
-    audio.ambience({ meeting });
   }
 }
