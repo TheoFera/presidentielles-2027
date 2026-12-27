@@ -90,9 +90,8 @@ export function drawMinorUltimateCandidate(renderer, entity, x, state) {
     // Une fois l'adversaire chargé, Riner s'est retourné : il projette vers l'autre côté.
     return body(renderer, throwing ? { ...entity, facing: -attack.direction } : entity, x, minorUltimateAtlases.ippon, index);
   }
-  // Dès l'activation, Riner est en kimono : le nuage d'habillage (dessiné par-dessus) cache le changement de tenue.
-  if (entity.ultimate_effect?.kind === 'IPPON' && entity.ultimate_effect.expires_tick > state.tick && (!attack || attack.kind === 'SPECIAL')
-    && !entity.dash_active && entity.combat.jump_tick == null) return body(renderer, entity, x, minorUltimateAtlases.kimono, 0);
+  // Le reste du temps, Riner garde ses gestes ordinaires, dessinés en kimono (minorSheetFaction) ;
+  // le nuage d'habillage (dessiné par-dessus) cache le changement de tenue.
   if (attack?.kind === 'SPECIAL' && power?.kind === 'BARRIER') {
     const atlas = minorCombatAtlases[entity.faction_id];
     return body(renderer, entity, x, atlas, attack.elapsed_ticks < attack.windup_ticks ? 2 : 3);

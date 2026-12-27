@@ -139,7 +139,7 @@ test('Pas de garde, esquive, réception, persuasion et relevé partagent les pri
     actor.dash_active = true; actor.dash_direction = -1; actor.dash_until_tick = state.tick+Math.ceil(config.balance.dash.duration_seconds*config.balance.simulation_architecture.fixed_tick_hz);
     assert.equal(pose().sheet,'movement'); assert.equal(pose().frame,8); assert.equal(pose().direction,-1);
     actor.dash_active = false; actor.is_ko = true; actor.ko_started_tick = state.tick;
-    const chutes = ['attal', 'durif', 'riner', 'edouard_philippe', 'macron', 'brigitte'].includes(faction);
+    const chutes = ['attal', 'durif', 'riner', 'riner_kimono', 'edouard_philippe', 'macron', 'brigitte'].includes(faction);
     assert.equal(pose().frame,chutes?1:8); actor.ko_started_tick -= 60; assert.equal(pose().frame,chutes?4:11);
     actor.is_ko = false; actor.combat.knockdown_tick = state.tick;
     assert.equal(pose().frame,chutes?1:8);
@@ -241,4 +241,20 @@ test('Glucksmann : le visage conserve son gabarit entre la pose droite, la garde
    assert.ok(atlas.frames[0][3] * characterFrameScale(atlas,0,height) < CHARACTER_HEIGHT_RATIO * height, 'Les genoux fléchis abaissent le personnage.');
   }
  }
+});
+
+test('Riner garde son kimono dans tous ses gestes tant que dure l’Ippon', async () => {
+  const { minorSheetFaction, minorCombatAtlases, minorExtraAtlases } = await import('../src/presentation/personnages/minor-animation-sprites.js');
+  const { combatAtlasFor } = await import('../src/presentation/personnages/melenchon-combat.js');
+  const { extraAtlasesFor } = await import('../src/presentation/personnages/candidate-extra-poses.js');
+  const riner = { faction_id: 'riner', role: 'CANDIDAT', minor: true };
+  assert.equal(minorSheetFaction(riner), 'riner');
+  assert.equal(combatAtlasFor(riner), minorCombatAtlases.riner);
+  riner.ultimate_effect = { kind: 'IPPON', expires_tick: 999 };
+  assert.equal(minorSheetFaction(riner), 'riner_kimono');
+  assert.equal(combatAtlasFor(riner).sprite, minorCombatAtlases.riner_kimono.sprite);
+  for (const sheet of ['movement', 'actions', 'guardIdle', 'guardWalk', 'knockout'])
+    assert.equal(extraAtlasesFor(riner)[sheet].sprite, minorExtraAtlases.riner_kimono[sheet].sprite, sheet);
+  // Mêmes poses que ses planches en costume : autant de figures sur chaque planche.
+  for (const sheet of ['movement', 'actions', 'knockout']) assert.equal(minorExtraAtlases.riner_kimono[sheet].frames.length, minorExtraAtlases.riner[sheet].frames.length);
 });

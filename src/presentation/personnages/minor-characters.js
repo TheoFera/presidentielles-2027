@@ -3,7 +3,7 @@ import { MINOR_SHEET, minorSheetCell } from './minor-sprites.js';
 import { cleanGeneratedImage } from '../carte/fixed-world.js';
 import { MINOR_ATLASES } from './minor-sprite-atlases.js';
 import { prepareMinorFrames, prepareAtlasFrames } from './minor-sprite-images.js';
-import { minorExtraAtlases, minorStandingAtlases } from './minor-animation-sprites.js';
+import { minorExtraAtlases, minorStandingAtlases, minorSheetFaction } from './minor-animation-sprites.js';
 import { drawCandidateCombat } from './melenchon-combat.js';
 import { standingSpriteMotion } from './standing-sprite-motion.js';
 import { characterFrameScale } from './character-scale.js';
@@ -133,10 +133,10 @@ export function drawMinorCandidate(renderer, entity, x, state) {
   ctx.fillStyle = '#26313230'; ctx.beginPath(); ctx.ellipse(x, groundY, height * 0.22, 3, 0, 0, Math.PI * 2); ctx.fill();
   ctx.translate(x, feetY); ctx.scale(entity.facing < 0 ? -1 : 1, 1);
   if (entity.combat?.charge_active) { ctx.shadowColor = renderer.p.factions[entity.faction_id].color; ctx.shadowBlur = 14; }
-  const standing = minorStandingAtlases[entity.faction_id];
+  const sheets = minorSheetFaction(entity), standing = minorStandingAtlases[sheets];
   const assetId = standing?.sprite || `minor-${entity.faction_id}`;
   const airborne = (entity.combat?.height || 0) > 0.02;
-  const listening = animation === 'persuade_listen' ? minorExtraAtlases[entity.faction_id]?.actions : null;
+  const listening = animation === 'persuade_listen' ? minorExtraAtlases[sheets]?.actions : null;
   const listenSheet = listening ? renderer.assets.get(listening.sprite) : null;
   if (listening && !listenSheet) void renderer.assets.load(listening.sprite);
   const sheet = listenSheet || renderer.assets.get(assetId);

@@ -33,7 +33,7 @@ export function usesCandidateCombat(entity, state) {
   const atlas = combatAtlases[entity.faction_id];
   return !!atlas && (entity.role === 'CANDIDAT' || entity.role === 'HOLOGRAMME' && entity.faction_id === 'melenchon') && !entity.bardella_form && !entity.presentation_name
     && (!entity.current_campaign_style || entity.current_campaign_style === atlas.style || !!skinAnimationFor(entity))
-    && !(entity.ultimate_effect && !['SCARF', 'INVISIBLE', 'TOOLS'].includes(entity.ultimate_effect.kind) && entity.ultimate_effect.expires_tick > state.tick);
+    && !(entity.ultimate_effect && !['SCARF', 'INVISIBLE', 'TOOLS', 'IPPON'].includes(entity.ultimate_effect.kind) && entity.ultimate_effect.expires_tick > state.tick);
 }
 export const usesMelenchonCombat = (entity,state) => entity.faction_id === 'melenchon' && usesCandidateCombat(entity,state);
 

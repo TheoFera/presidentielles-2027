@@ -12,7 +12,6 @@ export const minorUltimateAssets = {
   'ultimate-minor-lezard': { file: new URL('../../../assets/images/pouvoirs/durif-lezard-v1.png', import.meta.url).href },
   'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v3.png', import.meta.url).href },
   'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v3.png', import.meta.url).href },
-  'ultimate-minor-riner-kimono': { file: new URL('../../../assets/images/pouvoirs/riner-kimono-v3.png', import.meta.url).href },
 };
 
 // Rectangles mesurés dans les PNG originaux, conservés sans retouche.
@@ -47,7 +46,6 @@ export const minorUltimateAtlases = {
   ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657 * .8, // même tête qu'en costume
     frames: [[14,127,450,657,207.5,784],[432,146,378,641,602.5,787],[828,168,533,619,1031,787],[1295,307,479,481,1482,788]] },
   // Kimono : même carrure que la garde en costume et que la prise.
-  kimono: { sprite: 'ultimate-minor-riner-kimono', standingHeight: 1373 * .855, frames: [[38,20,1025,1373,509,1393]] },
 };
 
 // Lézard de la flûte de Durif : repos, deux pas, surprise. Découpes mesurées, appui au centre du corps.

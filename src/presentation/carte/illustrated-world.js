@@ -1,5 +1,6 @@
 import { plateAssetIds, platePreviewIds } from './carte-plate.js';
 import { MINOR_FACTIONS } from '../../simulation/world.js';
+import { MINOR_SHEET_OWNERS } from '../personnages/minor-animation-sprites.js';
 import { skinAtlasData } from '../personnages/skin-animation-data.js';
 
 // Planches de costume de chaque style de campagne (tenue, déplacements, coups).
@@ -23,14 +24,15 @@ export function unusedSkinIds(state) {
 const MINOR_ONLY_ASSETS = {
   attal: ['ultimate-minor-attal-lancer'],
   durif: ['ultimate-minor-lezard', 'ultimate-minor-durif-flute'],
-  riner: ['ultimate-minor-riner-ippon', 'ultimate-minor-riner-kimono'],
+  riner: ['ultimate-minor-riner-ippon'],
 };
 const OPTIONAL_FACTIONS = [...MINOR_FACTIONS, 'brigitte'];
 
 /** Petit candidat (ou Brigitte) à qui l'image appartient seule, sinon null (image commune à tous). */
 export function minorAssetOwner(id) {
   const match = /^(?:character-)?minor-([a-z_]+?)(?:-|$)/.exec(id);
-  if (match && OPTIONAL_FACTIONS.includes(match[1])) return match[1];
+  const owner = match && (MINOR_SHEET_OWNERS[match[1]] ?? match[1]);
+  if (owner && OPTIONAL_FACTIONS.includes(owner)) return owner;
   return Object.keys(MINOR_ONLY_ASSETS).find(f => MINOR_ONLY_ASSETS[f].includes(id)) || null;
 }
 
