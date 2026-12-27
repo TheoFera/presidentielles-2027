@@ -312,3 +312,22 @@ test('Phase 1 : frappé dans le dos, le candidat se tourne vers son agresseur ; 
   assert.ok(p.is_ko);
   assert.ok(Math.abs((p.combat.height || 0) - match.surfaceAt(p.x)) < 0.02, `corps à ${p.combat.height} pour un sol à ${match.surfaceAt(p.x)}`);
 });
+
+test('Fin de la phase 1 : les CRS restent figés, et un joueur déjà près de la porte entre après Macron', () => {
+  const match = new BossMatch(config, player, { seed: 3 });
+  untilFight(match);
+  const p = me(match), macron = find(match, BOSS_IDS.macron), s = match.state;
+  s.boss.wave = config.balance.boss_macron.crs_waves.length - 1; s.boss.gun = null;
+  p.x = 23; p.debate_hp = 999; macron.debate_hp = 0;
+  const crs = s.temporary_units.filter(u => u.role === 'CRS');
+  let macronGone = null, playerGone = null, start = null;
+  for (let i = 0; i < hz * 6 && s.stage === 'perron'; i++) {
+    match.step();
+    if (s.boss.scene?.id !== 'vers_palais') continue;
+    start ??= crs.map(u => u.x);
+    assert.deepEqual(crs.map(u => u.x), start);
+    if (macronGone == null && (macron.boss_alpha ?? 1) < 0.05) macronGone = i;
+    if (playerGone == null && (p.boss_alpha ?? 1) < 0.05) playerGone = i;
+  }
+  assert.ok(macronGone != null && playerGone != null && playerGone > macronGone, `Macron ${macronGone}, joueur ${playerGone}`);
+});
