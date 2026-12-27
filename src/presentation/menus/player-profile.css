@@ -1,5 +1,12 @@
 /* En-tête des menus : profil à gauche de l'accueil, son et plein écran à droite. */
 .menu-tools { display: flex; gap: 8px; align-items: center; }
+#start-menu #menu-mix { width: 44px; padding: 4px; display: grid; place-items: center; }
+#sound-levels { margin: auto; width: min(320px, 85vw); max-height: 92dvh; padding: 16px 22px; background: #101b40; color: white; border: 2px solid #63edff; border-radius: 18px; text-align: center; }
+#sound-levels::backdrop { background: #060c22bd; }
+#sound-levels h2 { margin: 0 0 12px; font-size: 21px; }
+#sound-levels label { display: block; text-align: left; font-weight: bold; }
+#sound-levels output { float: right; color: #63edff; }
+#sound-levels input { display: block; width: 100%; height: 34px; margin: 0 0 10px; accent-color: #63edff; }
 #start-menu #menu-sound { width: 48px; padding: 5px; display: grid; place-items: center; }
 #start-menu #menu-sound svg { width: 26px; height: 26px; fill: currentColor; }
 #start-menu #menu-sound .wave { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
