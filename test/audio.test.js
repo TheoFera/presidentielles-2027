@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRACKS, CUES, spatialCues, soundCues, SoundDirector } from '../src/presentation/interface/audio.js';
+import { GameAudio, TRACKS, CUES, spatialCues, soundCues, SoundDirector } from '../src/presentation/interface/audio.js';
 
 test('Musiques : chaque mesure fait 16 doubles croches et la mélodie tient dans la grille d’accords', () => {
   for (const [name, track] of Object.entries(TRACKS)) {
@@ -123,4 +123,78 @@ test('Sons du monde : militants qui se battent, plus discrets que les candidats'
   const events = [{ id: 'event:1', type: 'HitResolved', source_id: 'm1', target_id: 'm2', x: 104 }, { id: 'event:2', type: 'AttackStarted', actor_id: 'm1', kind: 'NPC' }];
   const state = { ...campaign(events), npcs: [{ id: 'm1', x: 104 }] };
   assert.deepEqual(spatialCues(events, 0, state, { listenerX: 100 }).map(s => [s.cue, s.volume]), [['scuffle', 0.4], ['swing-small', 0.25]]);
+});
+
+test('Combat : enchaînement, saut, charge et actions proches se distinguent', () => {
+  const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
+  const player = { id: 'moi', x: 100, combat: {} };
+  const state = { ...campaign([]), candidates: [player], tick: 0, attacks: [{ id: 'b', step: 2 }, { id: 'micro', kind: 'MICROPHONE' }] };
+  director.update(state);
+  state.events = [
+    { type: 'HitResolved', source_id: 'moi', attack_id: 'a' },
+    { type: 'HitResolved', source_id: 'moi', attack_id: 'b' },
+    { type: 'HitResolved', source_id: 'moi', strong: true },
+    { type: 'DashEvadedHit', candidate_id: 'moi' },
+    { type: 'HitResolved', x: 200 }, { type: 'HitResolved', x: 96 },
+  ].map((e, i) => ({ ...e, id: `event:${i + 1}` }));
+  player.combat.jump_tick = 1;
+  director.update(state); director.update(state);
+  player.combat = { charge_active: true, press_tick: 3 };
+  state.tick = 10; director.update(state);
+  state.tick = 33; director.update(state);
+  assert.deepEqual(log.play.map(a => a[0]), ['jump', 'hit', 'hit-second', 'hit-heavy', 'dodge', 'scuffle', 'land', 'charge', 'ready']);
+  assert.ok(log.play[5][1].pan < 0);
+  // Un événement survenu pendant la pause n'est pas rejoué ensuite.
+  state.events.push({ id: 'event:7', type: 'DashStarted', candidate_id: 'moi' });
+  director.update(state, { paused: true }); director.update(state);
+  assert.equal(log.play.length, 9);
+});
+
+test('Cris : la voix suit la forme du personnage et la silhouette du garde', () => {
+  const local = { id: 'moi', faction_id: 'le_pen', x: 2 };
+  const state = { local_candidate_id: 'moi', candidates: [local], npcs: [{ id: 'garde', x: 3, so_assignment: { gender: 'f' } }] };
+  const events = [
+    { id: 'event:1', type: 'AttackStarted', actor_id: 'moi', combo_step: 3 },
+    { id: 'event:2', type: 'HitResolved', source_id: 'moi', target_id: 'garde', strong: true },
+    { id: 'event:3', type: 'HitResolved', target_id: 'moi', strong: true },
+  ];
+  assert.deepEqual(soundCues(events, 0, 'moi', 'le_pen', state).cues, ['swing-heavy', 'effort-f', 'hit-heavy', 'hurt', 'pain-f']);
+  assert.deepEqual(spatialCues(events, 0, state, { listenerX: 2 }).map(s => s.cue), ['pain-f']);
+  local.bardella_form = true;
+  assert.deepEqual(soundCues(events, 0, 'moi', 'le_pen', state).cues, ['swing-heavy', 'effort-h', 'hit-heavy', 'hurt', 'pain-h']);
+});
+
+test('Local fermé : un seul rideau, entendu de loin quand il est à nous', () => {
+  const events = [{ id: 'event:1', type: 'BuildingClosed', target_id: 'local', owner_id: 'a' }];
+  assert.deepEqual(soundCues(events, 0, 'moi', 'a').cues, ['slam']);
+  assert.deepEqual(spatialCues(events, 0, campaign(events), { listenerX: 100 }), []);
+  const other = [{ ...events[0], owner_id: 'b' }];
+  assert.deepEqual(soundCues(other, 0, 'moi', 'a').cues, []);
+  assert.deepEqual(spatialCues(other, 0, campaign(other), { listenerX: 100 }).map(s => s.cue), ['slam']);
+});
+
+test('Volumes : musique et bruitages conservés indépendamment du bouton muet', () => {
+  let saved = '{"muted":true}';
+  const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
+  const audio = new GameAudio(storage);
+  assert.ok(audio.muted);
+  audio.setLevels(0.25, 0.75); audio.toggle();
+  const restored = new GameAudio(storage);
+  assert.deepEqual([restored.musicLevel, restored.effectsLevel, restored.muted], [0.25, 0.75, false]);
+});
+
+test('Lecteur : places réservées aux sons importants, cris espacés, silence si les bruitages sont à zéro', () => {
+  const node = () => ({ connect() {}, start() {}, gain: { setTargetAtTime() {}, cancelScheduledValues() {} }, playbackRate: {}, pan: {} });
+  const audio = new GameAudio(null);
+  let started = 0;
+  audio.ctx = { state: 'running', currentTime: 1, createGain: node, createStereoPanner: node, createBufferSource: () => { started++; return node(); } };
+  audio.cues = new Map(CUES.map(name => [name, {}])); audio.impactBus = node();
+  const plays = (name, options) => { const before = started; audio.play(name, options); return started > before; };
+  assert.ok(plays('effort-f')); assert.ok(!plays('pain-f'));
+  audio.voices = 12;
+  assert.ok(!plays('coin')); assert.ok(plays('hurt')); assert.ok(!plays('hit', { distant: true }));
+  audio.voices = 16;
+  assert.ok(!plays('hit-heavy')); assert.ok(plays('jingle:victory'));
+  audio.voices = 0; audio.effectsLevel = 0;
+  assert.ok(!plays('ui')); assert.ok(plays('jingle:defeat'));
 });

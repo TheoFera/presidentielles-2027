@@ -4,6 +4,8 @@
    fil du jeu) puis rejoué comme un enregistrement : un lecteur par son au lieu de plusieurs générateurs.
    Le son ne lit que l'état affiché : il ne change jamais la simulation. */
 import { ringDelta } from '../../simulation/world.js';
+import { npcGender } from '../../simulation/npc-appearance.js';
+import { serviceOrderPose } from '../personnages/service-order-sprites.js';
 
 export const SOUND_KEY = 'presidentielles2027:sound:v1';
 
@@ -190,11 +192,10 @@ function playCue(v, name, t, bus) {
     case 'purchase': v.tone(f(n('C5')), t, 0.06, 'square', 0.07, bus, 3000); v.tone(f(n('G5')), t + 0.06, 0.12, 'square', 0.07, bus, 3000); break;
     case 'poll': v.tone(f(n('E5')), t, 0.3, 'sine', 0.2, bus); v.tone(f(n('C5')), t + 0.22, 0.45, 'sine', 0.2, bus); break;
     case 'cheer': v.burst(t, 0.9, 0.12, bus, 'bandpass', 1300, 0.15); ['G4', 'C5', 'E5'].forEach((note, i) => v.tone(f(n(note)), t + i * 0.09, 0.25, 'square', 0.06, bus, 2800)); break;
-    case 'hit': v.burst(t, 0.07, 0.25, bus, 'bandpass', 900); v.tone(220, t, 0.08, 'square', 0.06, bus, 1500, 110); break;
-    case 'hurt': v.tone(330, t, 0.2, 'square', 0.1, bus, 1600, 90); v.burst(t, 0.1, 0.18, bus, 'lowpass', 700); break;
+    case 'hit': case 'hit-second': case 'hit-heavy': case 'hurt': v.impact(name, t, bus); break;
+    case 'ko': v.impact('hit-heavy', t, bus); v.tone(440, t + 0.05, 0.65, 'sawtooth', 0.09, bus, 1800, 55); break;
     // Dash sans charge : petit bruit sourd et descendant, « à vide ».
     case 'dash-empty': v.tone(160, t, 0.09, 'square', 0.06, bus, 900, 90); break;
-    case 'ko': v.tone(440, t, 0.7, 'sawtooth', 0.09, bus, 1800, 55); break;
     case 'ultimate': v.tone(200, t, 0.4, 'sawtooth', 0.08, bus, 2500, 1200); v.burst(t + 0.1, 0.4, 0.12, bus, 'highpass', 3000, 0.1); break;
     // Ultime débloqué : montée d'énergie, arpège éclatant puis accord scintillant, pour ne pas passer à côté.
     case 'ultimate-ready':
@@ -231,10 +232,22 @@ function playCue(v, name, t, bus) {
     case 'pop': v.tone(600, t, 0.07, 'sine', 0.15, bus, 0, 1400); v.burst(t, 0.05, 0.1, bus, 'bandpass', 2000); break;
     case 'shockwave': v.tone(70, t, 0.6, 'sine', 0.5, bus, 0, 35); v.burst(t, 0.7, 0.3, bus, 'lowpass', 250, 0.02); break;
     // Coups des candidats : souffle du geste, plus grave et plus long pour un coup fort.
-    case 'swing': v.sweep(t, 0.12, 0.12, bus, 'bandpass', 900, 2600, 0.03); break;
+    case 'swing': v.burst(t, 0.12, 0.31, bus, 'bandpass', 1650, 0.041); v.tone(420, t, 0.1, 'triangle', 0.11, bus, 0, 120); break;
     case 'swing-heavy': v.sweep(t, 0.22, 0.16, bus, 'bandpass', 500, 1800, 0.06); v.tone(140, t + 0.04, 0.12, 'sine', 0.12, bus, 0, 70); break;
     case 'swing-small': v.sweep(t, 0.09, 0.07, bus, 'bandpass', 1200, 3000, 0.02); break;
-    case 'hit-heavy': v.kick(t, bus, 0.45); v.burst(t, 0.12, 0.3, bus, 'bandpass', 700); v.tone(180, t, 0.14, 'square', 0.07, bus, 1200, 70); break;
+    case 'dive': v.burst(t, 0.24, 0.24, bus, 'bandpass', 1200, 0.09); v.tone(540, t, 0.23, 'triangle', 0.13, bus, 0, 105); break;
+    // Charge : pulsations qui montent, puis note claire à pleine puissance.
+    case 'charge': for (let i = 0; i < 10; i++) v.tone(145 + 5 * i * i, t + 0.11 * i - 0.0037 * i * i, 0.11, 'triangle', 0.08 + 0.011 * i, bus); break;
+    case 'ready': v.tone(1175, t, 0.19, 'triangle', 0.17, bus, 0, 1520); break;
+    case 'dodge': v.tone(820, t, 0.17, 'sine', 0.14, bus, 0, 1940); break;
+    case 'jump': v.tone(165, t, 0.14, 'triangle', 0.12, bus, 0, 450); break;
+    case 'land': v.kick(t, bus, 0.27); v.burst(t, 0.1, 0.32, bus, 'lowpass', 1250); v.burst(t + 0.044, 0.09, 0.12, bus, 'bandpass', 2100); break;
+    case 'fall': v.tone(850, t, 0.43, 'triangle', 0.18, bus, 0, 80); break;
+    // Bouclier, garde qui s'équipe, coup de micro : choc métallique. Descente de véhicule : froissement. Alerte : deux notes montantes.
+    case 'clank': for (const hz of [432, 977, 2115]) v.tone(hz, t, 0.28, 'sine', 0.09, bus); break;
+    case 'rustle': for (const d of [0, 0.09]) v.burst(t + d, 0.12, 0.09, bus, 'highpass', 2900, 0.034); break;
+    case 'warning': for (const d of [0, 0.15]) v.tone(590, t + d, 0.14, 'square', 0.08, bus, 1900, 890); break;
+    case 'effort-h': case 'effort-f': case 'pain-h': case 'pain-f': v.shout(t, bus, name.endsWith('-f'), name.startsWith('pain')); break;
     // Échauffourée entre militants : coups sourds et brefs.
     case 'scuffle': v.burst(t, 0.06, 0.18, bus, 'lowpass', 500); v.burst(t + 0.07, 0.05, 0.12, bus, 'bandpass', 800); break;
     case 'thud': v.tone(110, t, 0.2, 'sine', 0.4, bus, 0, 50); v.burst(t, 0.15, 0.2, bus, 'lowpass', 350); break;
@@ -258,10 +271,10 @@ function playCue(v, name, t, bus) {
   }
 }
 // Durée à calculer pour chaque bruitage (la fin silencieuse est retirée).
-const CUE_SECONDS = { rotor: 2.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8 };
-export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'hit', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
+const CUE_SECONDS = { rotor: 2.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8, charge: 0.9 };
+export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'hit', 'hit-second', 'hit-heavy', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
   'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
-  'swing', 'swing-heavy', 'swing-small', 'hit-heavy', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
+  'swing', 'swing-heavy', 'swing-small', 'dive', 'charge', 'ready', 'dodge', 'jump', 'land', 'fall', 'clank', 'rustle', 'warning', 'effort-h', 'effort-f', 'pain-h', 'pain-f', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
 function cueSeconds(name) {
   if (!name.startsWith('jingle:')) return CUE_SECONDS[name] ?? 0.6;
   const jingle = JINGLES[name.slice(7)], last = jingle.notes.at(-1);
@@ -272,7 +285,12 @@ async function renderCues(sampleRate, noise) {
   const starts = []; let length = 0;
   for (const name of CUES) { starts.push(length); length += Math.round((cueSeconds(name) + 0.05) * sampleRate); }
   const ctx = offlineContext(length, sampleRate), voice = offlineVoice(ctx, noise);
-  CUES.forEach((name, i) => playCue(voice, name, starts[i] / sampleRate, ctx.destination));
+  // Quelques bruitages à la fois, pour ne pas créer tous les générateurs d'un coup au premier toucher.
+  const batch = 5, schedule = from => { for (let i = from; i < Math.min(from + batch, CUES.length); i++) playCue(voice, CUES[i], starts[i] / sampleRate, ctx.destination); };
+  for (let from = 0; from < CUES.length; from += batch) {
+    if (!from || typeof ctx.suspend !== 'function') schedule(from);
+    else ctx.suspend(starts[from] / sampleRate - 0.04).then(() => { schedule(from); return ctx.resume(); });
+  }
   const rendered = (await ctx.startRendering()).getChannelData(0), buffers = new Map();
   CUES.forEach((name, i) => {
     const from = starts[i], to = i + 1 < CUES.length ? starts[i + 1] : length;
@@ -287,15 +305,31 @@ async function renderCues(sampleRate, noise) {
 const PARTISAN_EVENTS = new Set(['NpcConverted']);
 const HEAVY_ATTACKS = new Set(['CHARGED', 'DIVE']);
 const eventNumber = event => Number(String(event.id).slice(6));
-// Traduit les nouveaux événements de la simulation en bruitages pour le joueur local.
-export function soundCues(events = [], since, localId, faction) {
+// Événements du joueur local traduits directement en un bruitage (les autres cas sont dans soundCues).
+const OWN_CUES = {
+  DashStarted: 'dash', DashEvadedHit: 'dodge', CandidateKnockedDown: 'thud', CandidateRespawned: 'respawn', DonationDropped: 'coin-drop', SpecialTriggered: 'special',
+  PressTeamWarning: 'warning', PressTeamArrived: 'press', MeetingValidated: 'cheer', MeetingCancelled: 'dash-empty', UltimateDecayStarted: 'dash-empty',
+  BardellaGuardianTriggered: 'clank', CandidateTeleported: 'split',
+};
+// Ultimes qui ont leur propre bruitage ; les autres gardent le son commun.
+const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', BARDELLA: 'clank', BARRIER: 'clank' };
+// Registre de la voix synthétique : il suit la silhouette affichée, transformation comprise.
+const fighterVoice = actor => !actor.bardella_form && ['le_pen', 'arthaud', 'brigitte'].includes(actor.faction_id) ? 'f' : 'h';
+/**
+ * Traduit les nouveaux événements de la simulation en bruitages pour le joueur local.
+ * state (facultatif) ajoute les cris et distingue le deuxième coup d'un enchaînement.
+ */
+export function soundCues(events = [], since, localId, faction, state = null) {
   const cues = []; let last = since;
+  const shout = type => { const actor = state?.candidates.find(c => c.id === localId); if (actor) cues.push(`${type}-${fighterVoice(actor)}`); };
+  const attack = event => state?.attacks?.find(a => a.id === event.attack_id);
   for (const event of events) {
     const number = eventNumber(event);
     if (!(number > since)) continue;
     last = Math.max(last, number);
     const mine = event.candidate_id === localId;
     if (event.type === 'MoneyPickedUp' && mine) cues.push('coin');
+    else if (mine && OWN_CUES[event.type]) cues.push(OWN_CUES[event.type]);
     else if (event.type === 'FundingCollected' && mine) cues.push('cash');
     else if (PARTISAN_EVENTS.has(event.type) && event.faction_id === faction) cues.push('recruit');
     else if (['SiteCaptured', 'HeadquartersEstablished'].includes(event.type) && mine) cues.push('build');
@@ -304,26 +338,32 @@ export function soundCues(events = [], since, localId, faction) {
     else if (event.type === 'MeetingStarted' && mine) cues.push('cheer');
     // Coup d'annonce de la scène d'ouverture : la foule acclame, les journalistes détalent.
     else if (event.type === 'CampaignIntroStrike' && mine) cues.push('hit', 'cheer');
-    else if (event.type === 'HitResolved' && event.source_id === localId) cues.push(event.strong ? 'hit-heavy' : 'hit');
-    else if (event.type === 'HitResolved' && event.target_id === localId) cues.push('hurt');
+    else if (event.type === 'HitResolved' && event.source_id === localId) cues.push(event.strong ? 'hit-heavy' : attack(event)?.step === 2 ? 'hit-second' : 'hit');
+    else if (event.type === 'HitResolved' && event.target_id === localId) {
+      cues.push('hurt');
+      if (event.strong) shout('pain');
+      if (attack(event)?.kind === 'MICROPHONE') cues.push('clank');
+    }
     else if (event.type === 'DashUnavailable' && mine) cues.push('dash-empty');
-    else if (event.type === 'AttackStarted' && event.actor_id === localId) cues.push(HEAVY_ATTACKS.has(event.kind) || event.combo_step >= 3 ? 'swing-heavy' : 'swing');
-    else if (event.type === 'DashStarted' && mine) cues.push('dash');
-    else if (event.type === 'CandidateKnockedDown' && mine) cues.push('thud');
+    else if (event.type === 'AttackStarted' && event.actor_id === localId) {
+      const heavy = HEAVY_ATTACKS.has(event.kind) || event.combo_step >= 3;
+      cues.push(event.kind === 'DIVE' ? 'dive' : heavy ? 'swing-heavy' : 'swing');
+      if (heavy) shout('effort');
+    }
+    // Pertes de notre camp : entendues même de loin.
+    else if (event.type === 'BuildingClosed' && event.owner_id === faction) cues.push('slam');
+    else if (event.type === 'SiteNeutralized' && event.previous_owner_id === faction) cues.push('dash-empty');
+    else if (event.type === 'NpcNeutralized' && event.previous_faction_id === faction) cues.push('dash-empty');
     else if (event.type === 'MilitantGroupFormed' && event.faction_id === faction) cues.push('rally');
     else if (event.type === 'MilitantEquipped' && event.faction_id === faction) cues.push('equip');
-    else if (event.type === 'DonationDropped' && mine) cues.push('coin-drop');
-    else if (event.type === 'VehicleMounted' && mine) cues.push(event.vehicle_type === 'scooter' ? 'scooter' : 'bell');
-    else if (event.type === 'PressTeamArrived' && mine) cues.push('press');
-    else if (event.type === 'CandidateRespawned' && mine) cues.push('respawn');
-    else if (event.type === 'SpecialTriggered' && mine) cues.push('special');
+    else if (event.type === 'VehicleMounted' && mine) cues.push(event.vehicle_type === 'velo' ? 'bell' : 'scooter');
     else if (event.type === 'CandidateKO' && mine) cues.push('ko');
     else if (event.type === 'DebateKnockout') cues.push('ko', 'cheer');
     else if (event.type === 'DebateFightStarted') cues.push('tick-final');
     // Boss final : l’hélicoptère de Macron arrive, puis repart.
     else if (event.type === 'BossHelicopter') cues.push('rotor');
     else if (event.type === 'DebateRoundStarted') cues.push('news');
-    else if (event.type === 'UltimateActivated' && mine) cues.push('ultimate');
+    else if (event.type === 'UltimateActivated' && mine) cues.push(POWER_CUES[event.kind] ?? 'ultimate');
     else if (event.type === 'UltimateReady' && mine) cues.push('ultimate-ready');
     else if (event.type === 'StartCampaignEvent') cues.push('news');
     else if (event.type === 'DayChanged' && event.days_remaining > 0 && event.days_remaining <= 5) cues.push('tick');
@@ -331,7 +371,7 @@ export function soundCues(events = [], since, localId, faction) {
   return { cues, last };
 }
 
-const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSlap: 'slap', BossSplit: 'split', BossDoublePopped: 'pop', BossShockwave: 'shockwave', BossCrsWave: 'siren', BossReinforcements: 'whistle' };
+const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSlap: 'slap', BossSplit: 'split', BossDoublePopped: 'pop', BossShockwave: 'shockwave', BossCrsWave: 'siren', BossReinforcements: 'whistle', BossContinue: 'ready' };
 /**
  * Bruitages du monde autour du joueur (combats des autres, sirènes, meetings adverses, ultimes, boss),
  * placés à gauche ou à droite selon leur position et plus faibles au loin. Hors de portée : ignorés.
@@ -342,6 +382,12 @@ export function spatialCues(events = [], since, state, { listenerX = 0, screenUn
   const candidate = id => state.candidates.find(c => c.id === id);
   const building = id => state.buildings?.find(b => b.id === id);
   const bounds = state.debate_bounds, half = bounds ? Math.max(1, (bounds.max - bounds.min) / 2) : screenUnits / 2;
+  const faction = candidate(localId)?.faction_id;
+  // Cri d'un personnage touché, dans le registre de sa silhouette.
+  const pain = id => {
+    const fighter = candidate(id), npc = fighter ? null : state.npcs?.find(n => n.id === id);
+    if (fighter || npc) place(`pain-${fighter ? fighterVoice(fighter) : npc.so_assignment?.gender ?? npcGender(npc, state)}`, (fighter ?? npc).x, 0.5);
+  };
   const place = (cue, x, volume = 1) => {
     if (x == null || !Number.isFinite(x)) { out.push({ cue, pan: 0, volume }); return; }
     // Arène du débat ou du boss : tout s'entend, placé par rapport au centre. Campagne : par rapport au joueur.
@@ -355,6 +401,7 @@ export function spatialCues(events = [], since, state, { listenerX = 0, screenUn
     const mine = event.candidate_id === localId;
     switch (event.type) {
       case 'HitResolved': {
+        if (event.source_id === localId && event.strong) pain(event.target_id);
         if (event.source_id === localId || event.target_id === localId) break;
         if (candidate(event.source_id) || candidate(event.target_id)) place(event.strong ? 'hit-heavy' : 'hit', event.x, 0.7);
         else place('scuffle', event.x, 0.4);
@@ -368,13 +415,16 @@ export function spatialCues(events = [], since, state, { listenerX = 0, screenUn
         break;
       }
       case 'CandidateKnockedDown': if (!mine) place('thud', candidate(event.candidate_id)?.x, 0.7); break;
-      case 'SiteNeutralized': place('pop', building(event.target_id)?.x, 0.6); break;
+      case 'NpcDemobilized': pain(event.npc_id); break;
+      case 'GuardEquipped': place('clank', state.npcs?.find(npc => npc.id === event.npc_id)?.x, 0.4); break;
+      case 'DebateFall': place('fall', candidate(event.candidate_id)?.x, 0.8); break;
+      case 'SiteNeutralized': if (event.previous_owner_id !== faction) place('pop', building(event.target_id)?.x, 0.6); break;
       case 'CandidateKO': if (!mine && !bounds) place('ko', candidate(event.candidate_id)?.x, 0.8); break;
       case 'MeetingStarted': if (!mine) place('cheer', building(event.target_id)?.x, 0.6); break;
-      case 'UltimateActivated': if (!mine) place('ultimate', candidate(event.candidate_id)?.x, 0.7); break;
+      case 'UltimateActivated': if (!mine) place(POWER_CUES[event.kind] ?? 'ultimate', candidate(event.candidate_id)?.x, 0.7); break;
       case 'ClosureSquadSent': place('siren', building(event.target_id)?.x, 0.9); break;
       case 'RaidStarted': place('whistle', building(event.target_id)?.x, 0.8); break;
-      case 'BuildingClosed': place('slam', building(event.target_id)?.x, 0.8); break;
+      case 'BuildingClosed': if (event.owner_id !== faction) place('slam', building(event.target_id)?.x, 0.8); break;
       case 'SatchelDetonated': place('explosion', candidate(event.candidate_id)?.x); break;
       case 'Ippon': place('ippon', candidate(event.candidate_id)?.x); break;
       case 'LizardTransformed': place('lizard', (candidate(event.target_id) ?? state.npcs?.find(npc => npc.id === event.target_id) ?? candidate(event.candidate_id))?.x, 0.9); break;
@@ -386,14 +436,24 @@ export function spatialCues(events = [], since, state, { listenerX = 0, screenUn
 const ringDistance = (from, to, length) => length ? ringDelta(from, to, length) : to - from;
 
 // Au-delà, les bruitages lointains sont ignorés ; au-delà du maximum, plus aucun (garde-fou téléphone).
-const MAX_VOICES = 16, MAX_DISTANT_VOICES = 10;
-const MUSIC_LEVEL = 0.24, MUSIC_DUCKED = 0.09;
+// Quatre places restent réservées aux sons importants pour jouer (coups, alertes, pouvoirs).
+const MAX_VOICES = 16, MAX_COMMON_VOICES = 12, MAX_DISTANT_VOICES = 10;
+const PRIORITY = new Set(['hit', 'hit-second', 'hit-heavy', 'hurt', 'ko', 'dodge', 'ready', 'warning', 'ultimate', 'ultimate-ready', 'slap', 'windup', 'explosion', 'shockwave', 'tick-final']);
+// Délai minimal (s) avant de rejouer le même son ; 0,07 s pour les autres. Les cris partagent leur délai.
+const INTERVALS = { recruit: 0.32, rustle: 0.35, cheer: 0.8, clank: 0.18, land: 0.15, swing: 0.12, 'dash-empty': 0.2 };
+const isVoice = name => name.startsWith('effort-') || name.startsWith('pain-');
+const MUSIC_LEVEL = 0.24, MUSIC_DUCKED = 0.09, SFX_LEVEL = 0.55;
 
 export class GameAudio {
   constructor(storage = globalThis.localStorage) {
     this.storage = storage; this.ctx = null; this.track = null; this.wanted = null; this.ducked = false; this.lastPlayed = new Map();
     this.voices = 0; this.renderMs = 0; this.level = 0; this.queue = [];
-    try { this.muted = !!JSON.parse(storage?.getItem(SOUND_KEY) || '{}').muted; } catch { this.muted = false; }
+    this.muted = false; this.musicLevel = 1; this.effectsLevel = 1;
+    try {
+      const saved = JSON.parse(storage?.getItem(SOUND_KEY) || '{}');
+      this.muted = !!saved.muted;
+      for (const key of ['musicLevel', 'effectsLevel']) if (Number.isFinite(saved[key])) this[key] = Math.max(0, Math.min(1, saved[key]));
+    } catch { /* Réglages par défaut. */ }
   }
   /** À appeler lors d'un geste de l'utilisateur. */
   unlock() {
@@ -402,8 +462,12 @@ export class GameAudio {
     if (!this.ctx) {
       try { this.ctx = new Context(); } catch { return; }
       this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(this.ctx.destination);
-      this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = this.ducked ? MUSIC_DUCKED : MUSIC_LEVEL; this.musicBus.connect(this.master);
-      this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = 0.55; this.sfxBus.connect(this.master);
+      // impactBus : baisse très brève de la musique sous les gros coups (accent).
+      this.impactBus = this.ctx.createGain(); this.impactBus.connect(this.master);
+      this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = this.musicGain(); this.musicBus.connect(this.impactBus);
+      this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = this.effectsLevel * SFX_LEVEL; this.sfxBus.connect(this.master);
+      // Les jingles de fin sont de la musique : ils suivent son réglage.
+      this.jingleBus = this.ctx.createGain(); this.jingleBus.gain.value = this.musicLevel * SFX_LEVEL; this.jingleBus.connect(this.master);
       const length = this.ctx.sampleRate; this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
       const data = this.noise.getChannelData(0); for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
       this.timer = setInterval(() => this.schedule(), 25);
@@ -420,9 +484,22 @@ export class GameAudio {
     if (held) void this.ctx.suspend();
     else if (!document.hidden) void this.ctx.resume();
   }
+  musicGain() { return this.musicLevel * (this.ducked ? MUSIC_DUCKED : MUSIC_LEVEL); }
+  /** Volumes choisis par le joueur, de 0 à 1 (enregistrés par saveLevels). */
+  setLevels(music, effects) {
+    this.musicLevel = music; this.effectsLevel = effects;
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.musicBus.gain.setTargetAtTime(this.musicGain(), now, 0.03);
+    this.jingleBus.gain.setTargetAtTime(music * SFX_LEVEL, now, 0.03);
+    this.sfxBus.gain.setTargetAtTime(effects * SFX_LEVEL, now, 0.03);
+  }
+  saveLevels() {
+    const { muted, musicLevel, effectsLevel } = this;
+    try { this.storage?.setItem(SOUND_KEY, JSON.stringify({ muted, musicLevel, effectsLevel })); } catch { /* Stockage indisponible : réglage pour cette session seulement. */ }
+  }
   setMuted(muted) {
-    this.muted = muted;
-    try { this.storage?.setItem(SOUND_KEY, JSON.stringify({ muted })); } catch { /* Stockage indisponible : réglage pour cette session seulement. */ }
+    this.muted = muted; this.saveLevels();
     if (this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.8, this.ctx.currentTime, 0.03);
   }
   toggle() { this.setMuted(!this.muted); return this.muted; }
@@ -431,7 +508,7 @@ export class GameAudio {
     if (this.ducked === ducked) return;
     this.ducked = ducked;
     if (!this.ctx) return;
-    this.musicBus.gain.setTargetAtTime(ducked ? MUSIC_DUCKED : MUSIC_LEVEL, this.ctx.currentTime, 0.2);
+    this.musicBus.gain.setTargetAtTime(this.musicGain(), this.ctx.currentTime, 0.2);
   }
   /** Change de morceau : un nom de TRACKS, ou null pour le silence. Fondu enchaîné entre deux morceaux. */
   music(name, force = false) {
@@ -553,6 +630,8 @@ export class GameAudio {
     const ctx = this.ctx, source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     source.buffer = this.noise; filter.type = type; filter.frequency.setValueAtTime(freq, time);
     if (sweepTo) filter.frequency.exponentialRampToValueAtTime(sweepTo, time + duration);
+    // Muet dès la création : sinon le premier échantillon peut passer à plein volume (petit claquement).
+    gain.gain.value = 0.0001;
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(volume, time + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
@@ -564,6 +643,47 @@ export class GameAudio {
   kick(time, destination, volume) { this.tone(150, time, 0.14, 'sine', volume, destination, 0, 42); }
   snare(time, destination, volume) { this.burst(time, 0.12, volume, destination, 'bandpass', 1800); this.tone(190, time, 0.06, 'triangle', volume * 0.5, destination); }
   hat(time, destination, volume) { this.burst(time, 0.035, volume, destination, 'highpass', 7000); }
+
+  /** Coup : claquement, corps dans les médiums, puis percussion descendante ; plus long et plus grave s'il est fort. */
+  impact(name, t, bus) {
+    const heavy = name === 'hit-heavy', second = name === 'hit-second', hurt = name === 'hurt';
+    this.burst(t, 0.058, 0.52, bus, 'bandpass', second ? 3350 : 2150);
+    this.burst(t + 0.009, heavy ? 0.19 : 0.092, 0.49, bus, 'bandpass', hurt ? 690 : 1060, 0.006);
+    this.tone(second ? 510 : 375, t, 0.09, 'triangle', 0.25, bus, 0, 145);
+    this.tone(heavy ? 194 : 230, t + 0.008, heavy ? 0.27 : 0.107, 'sine', heavy ? 0.56 : 0.38, bus, 0, heavy ? 64 : 102);
+    if (heavy) { this.burst(t + 0.035, 0.12, 0.39, bus, 'highpass', 2400); this.tone(288, t + 0.047, 0.2, 'triangle', 0.27, bus, 0, 86); }
+    if (hurt) this.tone(310, t + 0.018, 0.19, 'square', 0.085, bus, 1500, 85);
+  }
+  /** Cri synthétique : une source vocale et trois résonances de voyelle, plus sombre en fin de cri quand le personnage est touché. */
+  shout(t, bus, female, pain) {
+    const ctx = this.ctx, osc = ctx.createOscillator(), envelope = ctx.createGain();
+    const pitch = female ? 272 : 158, end = t + (pain ? 0.192 : 0.152);
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(pitch * (pain ? 1.28 : 0.82), t);
+    osc.frequency.linearRampToValueAtTime(pitch * (pain ? 1.06 : 1.29), t + 0.045);
+    osc.frequency.exponentialRampToValueAtTime(pitch * (pain ? 0.56 : 0.92), end);
+    envelope.gain.setValueAtTime(0, t);
+    envelope.gain.linearRampToValueAtTime(0.64, t + (pain ? 0.008 : 0.026));
+    envelope.gain.linearRampToValueAtTime(0.43, t + 0.08);
+    envelope.gain.exponentialRampToValueAtTime(0.001, end);
+    envelope.connect(bus);
+    for (const hz of pain ? [540, 980, 2490] : [770, 1280, 2660]) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass'; filter.Q.value = 5;
+      filter.frequency.setValueAtTime(hz * (female ? 1.17 : 1), t);
+      filter.frequency.linearRampToValueAtTime(hz * (female ? 1.04 : 0.88), end);
+      osc.connect(filter); filter.connect(envelope);
+    }
+    this.burst(t, 0.105, 0.21, bus, 'bandpass', female ? 2350 : 1620, 0.012);
+    osc.start(t); osc.stop(end);
+  }
+  /** Réduction très brève de la musique, indépendante du volume choisi et de la pause. */
+  accent(ko) {
+    const gain = this.impactBus.gain, t = this.ctx.currentTime;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(ko ? 0.22 : 0.54, t, 0.006);
+    gain.setTargetAtTime(1, t + (ko ? 0.14 : 0.055), ko ? 0.055 : 0.032);
+  }
 
   /** Petite musique de fin (victoire, qualification, défaite, élimination), après un délai en secondes ; la musique s'arrête à ce moment. */
   jingle(name, delay = 0) {
@@ -577,25 +697,38 @@ export class GameAudio {
    * Un même son répété trop vite est ignoré pour ne pas saturer.
    */
   play(name, { pan = 0, volume = 1, distant = false, at = null } = {}) {
-    if (!this.ctx || this.ctx.state !== 'running') return;
-    if (this.voices >= (distant ? MAX_DISTANT_VOICES : MAX_VOICES)) return;
-    const now = this.ctx.currentTime, key = distant ? `~${name}` : name, previous = this.lastPlayed.get(key) ?? -1;
-    if (at == null && now - previous < 0.07) return;
+    const jingle = name.startsWith('jingle:');
+    if (this.muted || this.held || this.ctx?.state !== 'running' || !(jingle ? this.musicLevel : this.effectsLevel)) return;
+    if (!jingle && this.voices >= (distant ? MAX_DISTANT_VOICES : PRIORITY.has(name) ? MAX_VOICES : MAX_COMMON_VOICES)) return;
+    const now = this.ctx.currentTime, voice = isVoice(name), base = voice ? 'voice' : name, key = distant ? `~${base}` : base;
+    const interval = voice ? distant ? 0.65 : 0.24 : INTERVALS[name] ?? 0.07;
+    if (at == null && now - (this.lastPlayed.get(key) ?? -1) < interval) return;
     this.lastPlayed.set(key, now);
     const t = at ?? now + 0.005;
-    let destination = this.sfxBus;
+    if (!distant && (name === 'hit-heavy' || name === 'ko' || name === 'explosion')) this.accent(name === 'ko');
+    let destination = jingle ? this.jingleBus : this.sfxBus;
     if (pan && this.ctx.createStereoPanner) { const panner = this.ctx.createStereoPanner(); panner.pan.value = pan; panner.connect(destination); destination = panner; }
-    if (volume !== 1) { const gain = this.ctx.createGain(); gain.gain.value = volume; gain.connect(destination); destination = gain; }
+    // La charge garde son volume à portée de main : elle s'arrête dès que le bouton est relâché.
+    if (volume !== 1 || name === 'charge') {
+      const gain = this.ctx.createGain(); gain.gain.value = volume; gain.connect(destination); destination = gain;
+      if (name === 'charge') this.chargeGain = gain;
+    }
     const buffer = this.cues?.get(name);
     if (!buffer) { playCue(this, name, t, destination); return; }
     // Bruitage précalculé : un seul lecteur, avec une légère variation de hauteur pour éviter la répétition.
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     if (name === 'talk') source.playbackRate.value = 0.85 + Math.random() * 0.3;
-    else if (!name.startsWith('jingle:') && name !== 'tick' && name !== 'tick-final') source.playbackRate.value = 1 + (Math.random() - 0.5) * 0.06;
+    else if (voice) source.playbackRate.value = 0.92 + Math.random() * 0.16;
+    else if (!jingle && name !== 'tick' && name !== 'tick-final') source.playbackRate.value = 1 + (Math.random() - 0.5) * 0.06;
     source.connect(destination);
     this.voices++; source.onended = () => { this.voices--; };
     source.start(t);
+  }
+  /** Coupe net le son de charge (coup lâché, pleine puissance atteinte ou pause). */
+  stopCharge() {
+    if (!this.chargeGain) return;
+    this.chargeGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.004); this.chargeGain = null;
   }
   /** Mesures pour l'affichage `?perf` : voix en cours, mémoire des sons calculés, temps de calcul. */
   stats() {
@@ -606,12 +739,16 @@ export class GameAudio {
 }
 
 // Sons de nos propres gestes, joués dès la prédiction chez un invité.
-const EARLY_CUES = new Set(['hit', 'hit-heavy', 'swing', 'swing-heavy', 'dash', 'ultimate', 'dash-empty']);
+const EARLY_CUES = new Set(['hit', 'hit-second', 'hit-heavy', 'swing', 'swing-heavy', 'dive', 'dash', 'dodge', 'effort-h', 'effort-f', 'ultimate', ...Object.values(POWER_CUES), 'dash-empty']);
 
 /* Choisit la musique, sa tension et l'ambiance selon l'écran et la phase, et déclenche bruitages et jingles. */
 export class SoundDirector {
-  constructor(audio, hz, { screenUnits = 24 } = {}) { this.audio = audio; this.hz = hz; this.screenUnits = screenUnits; this.reset(); }
-  reset() { this.lastEvent = null; this.phase = null; this.second = null; this.combatUntil = -1; this.early = []; this.mode = null; this.crowd = 0; this.frame = 0; }
+  constructor(audio, hz, { screenUnits = 24, readySeconds = 1 } = {}) { this.audio = audio; this.hz = hz; this.screenUnits = screenUnits; this.readyTicks = Math.ceil(readySeconds * hz); this.reset(); }
+  reset() {
+    this.lastEvent = null; this.phase = null; this.second = null; this.combatUntil = -1; this.early = []; this.mode = null; this.frame = 0;
+    if (this.charging) this.audio.stopCharge?.();
+    this.actor = null; this.charging = false; this.lastRaidTick = -Infinity;
+  }
   /**
    * Invité en débat : les sons de nos propres gestes (coup porté, ultime, saut rapide indisponible)
    * partent dès la prédiction, sans attendre l'hôte. Le même son confirmé par l'hôte dans les
@@ -620,7 +757,7 @@ export class SoundDirector {
   predicted(events, state, { now = performance.now() } = {}) {
     if (!events?.length) return;
     const faction = state.candidates.find(c => c.id === state.local_candidate_id)?.faction_id;
-    const { cues } = soundCues(events, -1, state.local_candidate_id, faction);
+    const { cues } = soundCues(events, -1, state.local_candidate_id, faction, state);
     for (const cue of cues) if (EARLY_CUES.has(cue)) { this.audio.play(cue); this.early.push({ cue, at: now }); }
   }
   /** combat : notre candidat est en position de combat (même détection que l'animation de garde). */
@@ -659,22 +796,27 @@ export class SoundDirector {
       audio.music(state.tick <= this.combatUntil ? 'combat' : 'campaign');
     }
     this.atmosphere(state, local, { boss, debate }, paused);
-    const newest = Math.max(0, ...(state.events || []).map(e => eventNumber(e) || 0));
+    const silent = paused || !!audio.muted || audio.effectsLevel === 0;
+    this.movement(state, local, silent);
+    if (!silent && !boss && !debate && state.phase === 'CAMPAIGN' && local && state.next_raid_id > 1) this.facade(state, local);
+    // Le journal est chronologique : le dernier événement porte le plus grand numéro.
+    const events = state.events || [], newest = eventNumber(events.at(-1) ?? {}) || 0;
     // Nouvelle partie ou premier affichage : on ne rejoue pas les anciens événements.
     if (this.lastEvent === null || newest < this.lastEvent) this.lastEvent = newest;
-    const since = this.lastEvent;
-    const { cues, last } = soundCues(state.events, since, state.local_candidate_id, faction);
-    this.lastEvent = last;
-    const now = performance.now();
-    this.early = this.early.filter(e => now - e.at < 800);
-    if (!paused) {
-      for (const cue of cues) {
+    const since = this.lastEvent, now = performance.now();
+    this.lastEvent = newest;
+    if (this.early.length) this.early = this.early.filter(e => now - e.at < 800);
+    if (!silent && newest > since) {
+      let first = events.length;
+      while (first && eventNumber(events[first - 1]) > since) first--;
+      const fresh = events.slice(first);
+      for (const cue of soundCues(fresh, since, state.local_candidate_id, faction, state).cues) {
         // Déjà joué par la prédiction : pas de doublon.
         const early = this.early.findIndex(e => e.cue === cue);
         if (early >= 0) { this.early.splice(early, 1); continue; }
         audio.play(cue);
       }
-      for (const sound of spatialCues(state.events, since, state, { listenerX: local?.x ?? 0, screenUnits: this.screenUnits })) {
+      for (const sound of spatialCues(fresh, since, state, { listenerX: local?.x ?? 0, screenUnits: this.screenUnits })) {
         audio.play(sound.cue, { pan: sound.pan, volume: sound.volume, distant: true });
       }
     }
@@ -688,6 +830,32 @@ export class SoundDirector {
       const second = Math.ceil((state.sprint_remaining_ticks || 0) / this.hz);
       if (second !== this.second && second > 0 && second <= 10) audio.play(second <= 3 ? 'tick-final' : 'tick');
       this.second = second;
+    }
+  }
+  /** Saut, réception, charge et descente de véhicule du joueur : lus dans son état, sans événement. */
+  movement(state, local, silent) {
+    const c = local?.combat, jumping = c?.jump_tick != null, charging = !!c?.charge_active;
+    const ready = charging && state.tick - c.press_tick - (c.press_delay_ticks || 0) >= this.readyTicks;
+    if (this.charging && (!charging || silent || (ready && !this.ready))) this.audio.stopCharge?.();
+    if (!silent && local && local.id === this.actor) {
+      if (jumping !== this.jumping && !local.is_ko) this.audio.play(jumping ? 'jump' : 'land');
+      if (ready && !this.ready) this.audio.play('ready');
+      else if (charging && !this.charging) this.audio.play('charge');
+      if (this.vehicle && !local.vehicle) this.audio.play('rustle');
+    }
+    this.actor = local?.id; this.jumping = jumping; this.charging = charging; this.ready = ready; this.vehicle = !!local?.vehicle;
+  }
+  /** Coups des raideurs contre une façade proche, calés sur la pose de l'animation (au plus 8 contrôles par seconde). */
+  facade(state, local) {
+    const elapsed = state.tick - this.lastRaidTick;
+    if (elapsed >= 0 && elapsed < Math.ceil(this.hz / 8)) return;
+    this.lastRaidTick = state.tick;
+    for (const npc of state.npcs || []) {
+      if (!npc.raid || !npc.pressure_target_id) continue;
+      const delta = ringDistance(local.x, npc.x, state.world?.length);
+      if (Math.abs(delta) >= 10) continue;
+      const age = serviceOrderPose(npc, state, this.hz).impactAge;
+      if (age >= 0 && age < Math.min(0.18, elapsed / this.hz)) { this.audio.play('hit-heavy', { pan: delta * 0.075, volume: 0.55 - 0.045 * Math.abs(delta), distant: true }); break; }
     }
   }
   /** Tension de la musique et voix du candidat qui convainc. */
