@@ -31,7 +31,7 @@ export const BOSS_FACTIONS = Object.freeze({
 /** Perron : une pente douce et régulière monte du gravier (from) au palier (to, hauteur height).
  * Le moteur du débat ne connaît que des plateformes plates : la pente est découpée en fines tranches
  * (moins de 3 pixels de haut chacune), et les pieds suivent la tranche sous eux (voir perronFooting). */
-export const PERRON_RAMP = Object.freeze({ from: 7.45, to: 16.75, height: 0.75, slices: 36 });
+export const PERRON_RAMP = Object.freeze({ from: 5.61, to: 18.59, height: 0.75, slices: 48 });
 const rampPlatforms = ({ from, to, height, slices }) => Array.from({ length: slices }, (_, i) => {
   const w = (to - from) / slices;
   return { id: `pente-${i}`, x: from + (i + 0.5) * w, half_width: w / 2, height: +(height * (i + 0.5) / slices).toFixed(4) };
@@ -72,7 +72,7 @@ const SCENES = {
     ['macron', 'Tu croyais que j’allais laisser l’Élysée comme ça ?', 6.3, 3],
     ['macron', 'CRS ! Ne le laissez pas franchir ce perron.', 9.3, 2.2],
   ], cues: [
-    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 5.2, { speed: 2.4, delay: 0.6 });
+    [0, m => { m.place(m.playerFighter, -1.2, { facing: 1 }); m.walk(m.playerFighter, 3.8, { speed: 2.4, delay: 0.6 });
       m.place(m.macron, BOSS_DOOR_X.perron, { alpha: 0, facing: -1 }); }],
     [4.5, m => { m.fade(m.macron, 1, 0.4); m.walk(m.macron, PERRON_POSTS[0].x, { delay: 0.2, face: -1 }); }],
     [9.3, m => m.regroupCrs(0)],
@@ -285,7 +285,7 @@ export class BossMatch {
       const unit = { id: `temporary:${s.next_temporary_id++}`, power_id: null, owner_id: macron.id, role: 'CRS', faction_id: 'macron', team_id: BOSS_TEAM,
         temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
         x: from, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(delay + Math.abs(from - x) / r.crs_run_speed),
-        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
+        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, attack_range: r.crs_attack_range, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
       this.fade(unit, 1, 0.3, delay);
       this.walk(unit, x, { speed: r.crs_run_speed, delay, face: -1 });
       s.temporary_units.push(unit);
@@ -422,6 +422,10 @@ export class BossMatch {
   skipLine() {
     const s = this.state, scene = s.boss.scene;
     if (!scene || scene.id === 'vague' || scene.id === 'intro' && s.tick - scene.started_tick < this.secondsToTicks(5.4)) return;
+    // Le coup qui gagne une phase est souvent suivi d’autres frappes : la première seconde d’une scène ne se passe pas.
+    if (s.tick - scene.started_tick < this.secondsToTicks(1)) return;
+    // Ni pendant une marche ou un fondu : avancer d’un coup ferait disparaître tout le monde sans transition.
+    if ([...s.candidates, ...s.temporary_units].some(a => a.script_to && !a.boss_hidden || a.boss_fade) || s.tick < (s.boss.fade?.end ?? -1)) return;
     const line = scene.lines.find(l => s.tick >= l.from && s.tick < l.to);
     if (!line) return;
     let guard = this.secondsToTicks(6);
@@ -441,9 +445,12 @@ export class BossMatch {
     const held = a => a.script_to || a.role === 'CANDIDAT' && Math.abs(a.combat.knockback_velocity) <= 0.02 && !airborne(a);
     const scripted = [...s.candidates, ...s.temporary_units].filter(held).map(a => [a, a.x]);
     for (const c of s.candidates) if (!c.is_ko && !c.script_to) { c.axis = 0; c.moving = false; }
+    const grounded = this.groundedOnPerron();
     new DebateSimulation(this.config, s).step();
     s.eliminated_faction = null;
     for (const [a, x] of scripted) { a.x = x; a.axis = 0; }
+    // Un corps K.-O. qui glisse sur la pente reste posé dessus (il ne « tombe » pas de la rampe).
+    this.perronFooting(grounded);
     this.updateScripts();
     this.pushPlayerByCrs();
     if (s.tick < scene.end_tick) return;
@@ -527,7 +534,20 @@ export class BossMatch {
     this.updateBossScript(sim);
     this.grounded = this.groundedOnPerron();
     sim.step();
+    this.faceBackHits();
     this.afterStep(sim);
+  }
+  /** Frappé dans le dos (souvent par un CRS dépassé) : le candidat se retourne vers celui qui le frappe, sinon
+   * l’image de recul le montrerait penché vers l’arrière… tout en glissant vers l’avant. */
+  faceBackHits() {
+    const s = this.state;
+    for (const c of s.candidates) {
+      const h = c.combat?.last_hit;
+      if (h?.tick === s.tick && h.target_id === c.id && h.direction === c.facing && c.combat.stun_ticks > 0) c.boss_turned = -h.direction;
+      // Tant qu’il encaisse (étourdi ou repoussé), il reste tourné ainsi, même si le joueur tient une direction.
+      if (c.boss_turned && (c.combat.stun_ticks > 0 || Math.abs(c.combat.knockback_velocity) > 0.02)) c.facing = c.boss_turned;
+      else c.boss_turned = null;
+    }
   }
 
   /** Attente du premier geste : personne n’attaque ni ne bouge, mais le moteur tourne pour que chacun garde
@@ -545,6 +565,13 @@ export class BossMatch {
     const s = this.state;
     if (s.stage !== 'perron') return;
     for (const c of s.candidates) {
+      // Corps K.-O. : il retombe sur la pente et y reste (le moteur le ferait passer à travers les tranches).
+      if (c.is_ko && !c.disappeared) {
+        const top = this.surfaceAt(c.x);
+        if (airborne(c) && (c.combat.height || 0) > top + 1e-3) continue;
+        Object.assign(c.combat, { height: top, jump_tick: null, dive_tick: null, drop_through_id: null });
+        continue;
+      }
       if (diving(c)) continue;
       const c0 = c.combat;
       if (airborne(c)) {
@@ -556,6 +583,12 @@ export class BossMatch {
       this.supportActor(c);
     }
     for (const u of s.temporary_units) if (u.role === 'CRS' && !u.expired) this.supportActor(u);
+    // Ultimes qui filent au ras du sol (vague, bulle) : ils suivent la pente, en montée comme en descente.
+    for (const p of s.projectiles) if (p.surface_height != null) p.surface_height = this.surfaceAt(p.x);
+  }
+  /** Hauteur du sol du perron sous x (pente ou palier ; 0 sur le gravier). */
+  surfaceAt(x) {
+    return this.state.platforms.filter(p => Math.abs(x - p.x) <= p.half_width).reduce((h, p) => Math.max(h, p.height), 0);
   }
   idleStep() {
     const s = this.state;

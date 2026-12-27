@@ -79,18 +79,6 @@ export class CampaignDisplay {
  }
  }
 }
-export function drawCampaignScenery(renderer,state){
- const {ctx,metrics:m}=renderer,p=state.campaign_progress_01||0,season=seasonAt(p),colors=[[115,188,220],[184,159,124],[160,181,199],[151,208,218]],a=colors[season.index],b=colors[(season.index+1)%4];
- ctx.fillStyle=`rgba(${a.map((v,i)=>Math.round(v+(b[i]-v)*season.blend)).join(',')},0.26)`;ctx.fillRect(0,0,renderer.width,m.groundY);
- for(const z of state.world.subzones)for(let i=0;i<4;i++){
- const x=renderer.screenX(z.start+z.width*(i+0.35)/4);if(x<-100||x>renderer.width+100)continue;
- const h=48+(z.index*17+i*11)%35,y=m.groundY+2;
- ctx.strokeStyle='#665245';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-h);ctx.moveTo(x,y-h*0.55);ctx.lineTo(x-18,y-h*0.8);ctx.moveTo(x,y-h*0.65);ctx.lineTo(x+19,y-h*0.95);ctx.stroke();
- const local=seasonAt(Math.min(1,p+(i-1.5)*0.007));const leaf=[1,0.9,0,0.55],alpha=leaf[local.index]+(leaf[(local.index+1)%4]-leaf[local.index])*local.blend;
- const c=[[58,130,65],[188,103,42],[150,118,69],[116,176,91]],ca=c[local.index],cb=c[(local.index+1)%4];ctx.fillStyle=`rgba(${ca.map((v,i)=>Math.round(v+(cb[i]-v)*local.blend)).join(',')},${alpha})`;
- for(const [dx,dy,r]of [[0,0,23],[-18,14,18],[18,10,19]]){ctx.beginPath();ctx.arc(x+dx,y-h+dy,r,0,Math.PI*2);ctx.fill();}
- }
-}
 const MARKED_FAMILIES=new Set(['MEETING_DE_CRISE','DEBAT_THEMATIQUE','FERMETURE_BATIMENT','CANDIDAT_FRAGILISE']);
 export function drawCampaignMarkers(renderer,state){
  // Cas courant : aucun évènement à signaler sur la carte, rien à préparer (ni police, ni sauvegarde du dessin).

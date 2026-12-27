@@ -8,7 +8,7 @@ import { minorAssetOwner, unusedSkinIds, worldAssetIds, preloadWorld } from '../
 import { buildingGeometry, buildingAssetId } from '../src/presentation/carte/illustrated-buildings.js';
 import { GameSimulation } from '../src/simulation/game-simulation.js';
 import { campaignConfig } from '../scripts/validate-campaign.mjs';
-import { plateAssetIds } from '../src/presentation/carte/carte-plate.js';
+import { plateAssetIds, platePreviewIds } from '../src/presentation/carte/carte-plate.js';
 import { visualManifest } from '../src/presentation/rendu/visual-manifest.js';
 import { access, readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
@@ -205,6 +205,20 @@ test('Le démarrage refuse une image absente et Réessayer relance uniquement le
   await assert.rejects(cache.loadRequired(['non-déclarée']), /images/);
 });
 
+test('Une image en échec est redemandée après un délai qui double, puis oubliée une fois chargée', async () => {
+  const images = []; let time = 0;
+  const cache = new VisualAssets({ tuile: { file: 'tuile' } }, { now: () => time,
+    createImage: () => { const image = {}; images.push(image); return image; } });
+  const fail = async () => { const pending = cache.load('tuile'); images.at(-1).onerror(); assert.equal(await pending, null); };
+  await fail();
+  time = 1999; assert.equal(await cache.load('tuile'), null); assert.equal(images.length, 1, 'Pas de requête à chaque image dessinée');
+  time = 2000; await fail(); assert.equal(images.length, 2);
+  time = 5999; await cache.load('tuile'); assert.equal(images.length, 2, 'Deuxième délai doublé');
+  time = 6000; const retry = cache.load('tuile'); assert.equal(images.length, 3);
+  await images[2].onload(); assert.equal(await retry, images[2]);
+  assert.deepEqual(cache.status().failed, []);
+});
+
 test('Le chargement complet et les changements de zone conservent tous les sprites de la carte', async () => {
   const state = new GameSimulation(campaignConfig()).getState();
   let created = 0;
@@ -217,6 +231,8 @@ test('Le chargement complet et les changements de zone conservent tous les sprit
   const renderer = { assets }, ids = worldAssetIds(visualManifest, state);
   for (const id of plateAssetIds()) assert.ok(ids.includes(id) && visualManifest[id], id);
   assert.equal(plateAssetIds().length, 18);
+  assert.equal(platePreviewIds().length, 18);
+  for (const id of platePreviewIds()) assert.ok(ids.includes(id) && visualManifest[id], id);
   assert.ok(!ids.some(id => /^(distant|landscape|street)-(bobo|banlieue|periurbain|campagne|retraites|riches)$/.test(id)), 'L’ancien décor « biomes » n’est plus chargé');
   for (const building of state.buildings.filter(b => b.type === 'meeting')) assert.ok(ids.includes(buildingAssetId(building, state.world)), building.site_id);
   for (const id of ['riders-melenchon', 'riders-le_pen', 'riders-philippe', 'riders-bardella', 'vehicles']) assert.ok(ids.includes(id), id);

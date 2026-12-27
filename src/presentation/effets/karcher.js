@@ -1,3 +1,5 @@
+import { ultimateCharacterScale } from './ultimate-character-scale.js';
+
 // Kärcher de Lisnard (style « Libéral ») : planche de 4 gestes et jet d'eau dessiné par le jeu.
 // 0 masque et lance épaulée ; 1 et 2 arrose (alternés) ; 3 abaisse la lance.
 export const KARCHER_SPRITE = 'ultimate-karcher-v1';
@@ -13,17 +15,20 @@ export function karcherPose(power, state, hz) {
   return 1 + Math.floor((state.tick - power.spray_tick) / Math.max(1, Math.round(hz * .09))) % 2;
 }
 
-// Bout de la lance (en hauteurs de personnage, devant et au-dessus des pieds) pour les gestes qui arrosent.
-const NOZZLES = { 1: [.55, .76], 2: [.52, .6] };
+// Bout de la lance mesuré sur la planche (pixels devant et au-dessus du point d'ancrage des pieds),
+// pour les gestes qui arrosent : le jet part exactement de la buse dessinée.
+export const KARCHER_NOZZLES = { 1: [342, 389], 2: [304, 506] };
 
 /** Jet : un faisceau bleu clair qui ondule, avec des gouttes et une gerbe d'éclaboussures au bout. */
 export function drawKarcherJet(renderer, owner, power, state) {
   const { ctx, metrics: m, config } = renderer, hz = config.balance.simulation_architecture.fixed_tick_hz;
   const pose = karcherPose(power, state, hz);
-  if (!NOZZLES[pose] || state.tick >= power.expires_tick || owner.is_ko) return;
-  const s = config.balance.specials.karcher, dir = power.direction || 1, h = m.characterHeight, [ahead, up] = NOZZLES[pose];
-  const startX = renderer.screenX(owner.x) + dir * h * ahead, y = m.groundY + h * .06 - (owner.combat?.height || 0) * h - h * up;
-  const length = s.range * m.pixelsPerUnit - h * ahead, age = (state.tick - power.spray_tick) / hz;
+  if (!KARCHER_NOZZLES[pose] || state.tick >= power.expires_tick || owner.is_ko) return;
+  const s = config.balance.specials.karcher, dir = power.direction || 1, h = m.characterHeight;
+  // Même échelle et même sol que la planche dessinée par drawUltimateCharacter.
+  const scale = ultimateCharacterScale(karcherAtlas, pose, h, 'karcher'), [ahead, up] = KARCHER_NOZZLES[pose].map(v => v * scale);
+  const startX = renderer.screenX(owner.x) + dir * ahead, y = m.groundY + h * (m.groundOffsetRatio ?? .06) - (owner.combat?.height || 0) * h - up;
+  const length = Math.max(0, s.range * m.pixelsPerUnit - ahead), age = (state.tick - power.spray_tick) / hz;
   ctx.save();
   ctx.lineCap = 'round';
   for (const [width, color] of [[h * .1, '#bfe8ff88'], [h * .055, '#e9f8ffdd'], [h * .02, '#ffffff']]) {

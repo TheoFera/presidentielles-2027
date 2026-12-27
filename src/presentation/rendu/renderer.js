@@ -1,6 +1,6 @@
 import { drawFixedWorld } from '../carte/fixed-world.js';
 import { prepareVehicleAtlas, drawVehiclePrompts } from '../carte/vehicles.js';
-import { drawCampaignScenery, drawCampaignMarkers } from '../interface/campaign.js';
+import { drawCampaignMarkers } from '../interface/campaign.js';
 import { ringDelta, wrap, zoneAt } from '../../simulation/world.js';
 import { interpolatedPlayerX } from './player-position.js';
 import { drawInfrastructure, drawBanknote, drawSiteRequirements } from '../carte/infrastructure.js';
@@ -16,7 +16,6 @@ import { APP_BUILD } from '../../app-build.js';
 import { visualManifest } from './visual-manifest.js';
 import { drawIllustratedCharacter, meetingCrowdRow } from '../personnages/illustrated-characters.js';
 import { preloadWorld } from '../carte/illustrated-world.js';
-import { prepareBuildingImage } from '../carte/illustrated-buildings.js';
 import { drawMoneyPickups, drawMoneyFeedback } from '../carte/money.js';
 import { CrowdSpacing } from './crowd-spacing.js';
 import { npcEntryProgress, entryPath } from '../personnages/npc-entry.js';
@@ -65,7 +64,6 @@ async function prepareImage(id, image, bitmaps = true) {
     if (jobs.length && (await Promise.all(jobs)).every(Boolean)) preparedOnly = true;
   }
   if (id.startsWith('riders-') || id === 'vehicles') prepareVehicleAtlas(id, image);
-  if (id.startsWith('building-')) prepareBuildingImage(image);
   return preparedOnly && bitmaps ? releasePreparedAtlasSource(image) : image;
 }
 
@@ -155,40 +153,15 @@ export class WorldRenderer {
     ctx.imageSmoothingEnabled = false;
     const zone = zoneAt(state.world, playerX);
     preloadWorld(this, state, zone);
-    const palette = this.p.biome_palettes[zone.biome_id];
-    // Les tuiles couvrent tout l'écran, bord à bord et prolongées en haut et en bas : le ciel n'est peint
-    // que pour le décor de secours (une surface plein écran en moins par image pour la carte graphique).
-    // drawFixedWorld ne dessine rien quand il renvoie false.
-    this.fixedWorldActive = drawFixedWorld(this, state);
-    // Tant qu'une tuile de la carte n'est pas chargée : décor de secours dessiné par le code.
-    if (!this.fixedWorldActive) {
-      ctx.fillStyle = palette.sky;
-      ctx.fillRect(0, 0, this.width, this.height);
-      this.drawFarScenery(state, palette);
-      for (const subzone of state.world.subzones) {
-        const left = this.screenX(subzone.start);
-        const span = subzone.width * m.pixelsPerUnit;
-        if (left - span * 0.2 > this.width || left + span * 1.2 < 0) continue;
-        this.drawZone(subzone, left, this.p.biome_palettes[subzone.biome_id], state);
-      }
-      drawCampaignScenery(this, state);
-    }
-    if (!this.fixedWorldActive) drawInfrastructure(this, state);
+    // Les tuiles couvrent tout l'écran, bord à bord et prolongées en haut et en bas ; un aperçu flou remplace
+    // une tuile qui n'est pas encore arrivée (carte-plate.js).
+    drawFixedWorld(this, state);
+    this.fixedWorldActive = true;
     this.buildingShutterTick = previous.tick + (state.tick - previous.tick) * alpha;
     drawBuildingShutters(this, state);
     drawTractPiles(this, state);
-    // Sur la fresque, les panneaux d'information passent devant le coffre du rideau.
-    if (this.fixedWorldActive) drawInfrastructure(this, state);
-    // La carte fixe dessine elle-même trottoir et chaussée.
-    if (!this.fixedWorldActive) {
-      ctx.fillStyle = this.p.ground_edge;
-      ctx.fillRect(0, m.groundY, this.width, 2);
-      ctx.fillStyle = this.p.ground_tone;
-      ctx.fillRect(0, m.groundY + 2, this.width, m.groundThickness - 2);
-      // The final margin shares the sky colour: no road, water or decorative foreground.
-      ctx.fillStyle = palette.sky;
-      ctx.fillRect(0, m.groundY + m.groundThickness, this.width, this.height);
-    }
+    // Les panneaux d'information passent devant le coffre du rideau.
+    drawInfrastructure(this, state);
     // Anciennes positions par identifiant : refaites seulement quand l'état précédent change (à chaque pas).
     if (this.oldPositionsOf !== previous) {
       this.oldPositionsOf = previous;
@@ -264,96 +237,6 @@ export class WorldRenderer {
     if (debug) this.drawDebug(state, candidate);
   }
 
-  drawFarScenery(state, palette) {
-    const ctx = this.ctx;
-    const ground = this.metrics.groundY;
-    ctx.fillStyle = palette.far;
-    // Repeating distant blocks use a world-periodic coordinate, so the seam never pops.
-    const spacing = this.width / 8;
-    const phase = this.cameraX / state.world.length * Math.PI * 2;
-    const offset = Math.sin(phase) * this.width * this.p.background_parallax_ratio;
-    for (let i = -3; i < 12; i++) {
-      const h = 70 + ((i + 24) % 4) * 23;
-      ctx.fillRect(i * spacing - offset, ground - h - 50, spacing - 15, h + 50);
-    }
-    ctx.globalAlpha = 0.3;
-    ctx.fillStyle = palette.accent;
-    ctx.fillRect(0, ground - 77, this.width, 77);
-    ctx.globalAlpha = 1;
-  }
-
-  drawZone(zone, left, palette, state) {
-    const ctx = this.ctx;
-    const m = this.metrics;
-    const width = zone.width * m.pixelsPerUnit;
-    // Ordinary architecture, never the seven future gameplay buildings.
-    for (const block of state.world.scenery.filter(s => s.subzone_id === zone.id)) {
-      const x = left + (block.x - zone.start) * m.pixelsPerUnit;
-      const h = this.p.building_height_ratios[block.variant] * this.height;
-      const w = this.p.building_width_ratios[block.variant] * width;
-      const top = m.groundY - h;
-      const rural = ['campagne', 'retraites'].includes(zone.biome_id);
-      ctx.fillStyle = this.p.building_edge;
-      ctx.fillRect(x - 3, top - 4, w + 6, h + 4);
-      ctx.fillStyle = this.p.building_tone;
-      ctx.fillRect(x, top, w, h);
-      if (rural) {
-        ctx.fillStyle = palette.accent;
-        ctx.beginPath(); ctx.moveTo(x - 10, top + 8); ctx.lineTo(x + w / 2, top - 24); ctx.lineTo(x + w + 10, top + 8); ctx.fill();
-      } else {
-        ctx.fillStyle = palette.accent; ctx.fillRect(x - 4, top - 4, w + 8, 10);
-      }
-      ctx.fillStyle = this.p.window_tone;
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
-          ctx.fillRect(x + 18 + col * (w - 36) / 3, top + 29 + row * (h - 96) / 3, (w - 60) / 3, 26);
-        }
-      }
-      ctx.fillStyle = this.p.building_edge;
-      ctx.fillRect(x + w * 0.36, m.groundY - 58, w * 0.28, 58);
-      ctx.fillStyle = palette.sky;
-      ctx.fillRect(x + w * 0.48, m.groundY - 35, 3, 5);
-      if (zone.biome_id === 'periurbain_usine') {
-        ctx.fillStyle = this.p.building_edge; ctx.fillRect(x + w * 0.72, top - 51, 21, 47);
-      }
-    }
-    // One low-detail meeting place around each social point.
-    const center = left + width * 0.5;
-    if (zone.biome_id === 'banlieue' && zone.local_index === 1) {
-      ctx.fillStyle = this.p.building_edge;
-      ctx.fillRect(center - 90, m.groundY - 132, 5, 130); ctx.fillRect(center + 85, m.groundY - 132, 5, 130);
-      ctx.fillStyle = palette.accent; ctx.fillRect(center - 101, m.groundY - 139, 202, 15);
-      ctx.fillStyle = this.p.building_tone; ctx.fillRect(center - 91, m.groundY - 52, 182, 35);
-    } else {
-      this.drawTree(left + width * 0.37, m.groundY, palette);
-      ctx.fillStyle = this.p.building_edge;
-      ctx.fillRect(center + 30, m.groundY - 26, 55, 7); ctx.fillRect(center + 34, m.groundY - 19, 5, 19); ctx.fillRect(center + 75, m.groundY - 19, 5, 19);
-    }
-    // Discreet diegetic zone sign, well above the people. No HUD banner.
-    // The new neutral service occupies this space; lift only the obscured street sign.
-    const hasPrinter = state.buildings.some(b => b.type === 'imprimerie' && b.subzone_id === zone.id);
-    const labelGroundOffset = hasPrinter ? this.p.infrastructure.height_ratio * this.height + 56 : 210;
-    ctx.textAlign = 'center';
-    ctx.font = '600 13px system-ui'; ctx.fillStyle = '#56665e';
-    ctx.fillText(zone.biome_name.toLocaleUpperCase('fr-FR'), center, m.groundY - labelGroundOffset);
-    ctx.font = '11px system-ui';
-    ctx.fillText(zone.concept, center, m.groundY - labelGroundOffset + 19);
-    if (zone.local_index === 1) {
-      ctx.font = '10px system-ui'; ctx.fillStyle = palette.accent;
-      ctx.fillText(palette.landmark, center, m.groundY - labelGroundOffset + 40);
-    }
-  }
-
-  drawTree(x, ground, palette) {
-    const ctx = this.ctx;
-    ctx.fillStyle = this.p.building_edge;
-    ctx.fillRect(x - 5, ground - 113, 10, 113);
-    ctx.fillStyle = palette.accent;
-    ctx.fillRect(x - 34, ground - 148, 68, 42);
-    ctx.fillRect(x - 22, ground - 170, 46, 28);
-    ctx.fillRect(x - 43, ground - 134, 86, 21);
-  }
-
   drawPerson(entity, x, state) {
     // Ippon (seoi-nage) : l'adversaire, chargé sur le dos de Riner, bascule par-dessus son épaule,
     // jambes en l'air, et retombe à plat dos de l'autre côté. Ensuite, la pose au sol du K.-O. prend le relais.
@@ -384,79 +267,18 @@ export class WorldRenderer {
 
   drawVisiblePerson(entity, x, state) {
     if (drawIllustratedCharacter(this, entity, x, state)) return;
-    const ctx = this.ctx;
-    const candidate = entity.role === 'CANDIDAT';
-    const height = this.metrics.characterHeight * (candidate ? 1 : this.p.npc_height_multiplier);
-    const pixel = height / 27;
-    const ground = this.metrics.groundY - (entity.combat?.height || 0) * this.metrics.characterHeight;
-    const faction = entity.presentation_name === 'Journaliste' ? { color: '#566477', symbol: 'TV' } : this.p.factions[entity.faction_id];
-    const recentlyHit = state.tick - (entity.combat?.last_hit?.tick ?? -100) < 3 && entity.combat?.last_hit?.target_id === entity.id;
-    const tone = recentlyHit ? '#eee5c8' : entity.role === 'CRS' ? '#394b61' : faction?.color || this.p.neutral_tone;
-    const time = state.tick / this.config.balance.simulation_architecture.fixed_tick_hz;
-    const walk = entity.moving ? Math.sin(time * this.p.animation_walk_hz * Math.PI * 2) : 0;
-    const swing = Math.round(walk * 2);
-    const persuading = entity.persuasion_target_ids?.length > 0;
-    const celebrating = ['SYMPATHISANT', 'MILITANT'].includes(entity.role) && !entity.combat?.engaged && state.buildings.some(b => b.type === 'meeting'
-      && b.state === 'ACTIVE' && b.owner_id === entity.faction_id && b.subzone_id === zoneAt(state.world, entity.x).id && b.meeting_until_tick > state.tick);
+    // Planche pas encore arrivée (elle est redemandée) : une silhouette sombre et douce, pour que personne ne soit invisible.
+    const { ctx, metrics: m } = this;
+    const height = m.characterHeight * (entity.role === 'CANDIDAT' ? 1 : this.p.npc_height_multiplier);
+    const feetY = m.groundY + m.characterHeight * ((m.groundOffsetRatio ?? .06) - (entity.combat?.height || 0));
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(ground));
-    ctx.globalAlpha = entity.role === 'DEMOBILISE' ? 0.55 : entity.role === 'HOLOGRAMME' ? 0.48 : 1;
-    ctx.fillStyle = '#32403a25';
-    ctx.fillRect(-8 * pixel, (entity.combat?.height || 0) * this.metrics.characterHeight - pixel, 16 * pixel, pixel);
-    ctx.scale(pixel, pixel);
-    const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-    const outline = this.p.outline_tone;
-    const attack = state.attacks.find(a => a.owner_id === entity.id);
-    const windup = attack && attack.elapsed_ticks < attack.windup_ticks;
-    if (entity.combat?.stun_ticks > 0) ctx.transform(1, 0, -(entity.combat.knockback_velocity > 0 ? 0.12 : -0.12), 1, 0, 0);
-    // Two legs, shoes, two arms, torso and a stepped pixel head.
-    rect(-4 - Math.max(0, swing), -10, 4, 10 - Math.max(0, -swing), outline);
-    rect(1 + Math.max(0, swing), -10, 4, 10 - Math.max(0, swing), outline);
-    rect(-5 - Math.max(0, swing), -2 - Math.max(0, -swing), 5, 2, outline);
-    rect(1 + Math.max(0, swing), -2 - Math.max(0, swing), 5, 2, outline);
-    rect(-5, -20, 11, 12, outline);
-    rect(-4, -19, 9, 10, tone);
-    rect(-8, -19 + swing, 3, 10, outline);
-    rect(-7, -18 + swing, 2, 6, tone);
-    rect(-7, -12 + swing, 2, 3, this.p.skin_tone);
-    const raised = celebrating ? -5 + Math.round(Math.sin(time * 7)) : persuading || entity.task?.phase === 'PICKUP'
-      || entity.handoff_until_tick > state.tick ? -3 : -swing;
-    rect(6, -19 + raised, 3, 10, outline);
-    rect(6, -18 + raised, 2, 6, tone);
-    rect(6, -12 + raised, 2, 3, this.p.skin_tone);
-    rect(-4, -26, 9, 7, outline);
-    rect(-3, -27, 7, 1, outline);
-    rect(-3, -25, 7, 5, this.p.skin_tone);
-    rect(-3, -26, 7, 2, candidate ? '#bbbdb6' : outline);
-    rect(entity.facing > 0 ? 2 : -3, -23, 1, 1, outline);
-    rect(entity.facing > 0 ? 4 : -4, -23, 1, 2, this.p.skin_tone);
-    if (candidate || ['SYMPATHISANT', 'MILITANT', 'SERVICE_D_ORDRE', 'HOLOGRAMME', 'CRS'].includes(entity.role)) {
-      ctx.fillStyle = '#fff9e9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `bold ${candidate ? 6 : 5}px monospace`;
-      const symbol = { MILITANT: 'M', SYMPATHISANT: 'S', SERVICE_D_ORDRE: 'SO', HOLOGRAMME: 'M', CRS: 'CRS' };
-      ctx.font = `bold ${entity.role === 'CRS' ? 3.7 : entity.role === 'SERVICE_D_ORDRE' ? 4.3 : candidate ? 6 : 5}px monospace`;
-      ctx.fillText(candidate ? faction.symbol : symbol[entity.role], 0.5, -14);
-    }
-    if (entity.role === 'MILITANT' || entity.task?.phase === 'PICKUP') {
-      rect(7, -16, 4, 6, this.p.infrastructure.paper_tone);
-      rect(8, -15, 2, 1, tone); rect(8, -13, 2, 1, tone);
-    }
-    if (entity.role === 'SERVICE_D_ORDRE') {
-      rect(entity.facing > 0 ? 10 : -11, -24, 2, 16, '#595143');
-      rect(-4, -27, 9, 3, tone);
-    }
-    if (entity.role === 'CRS') { rect(entity.facing > 0 ? 8 : -12, -23, 5, 18, '#718295'); rect(-4, -27, 9, 3, '#344456'); }
-    if (attack) {
-      const direction = attack.direction;
-      const reach = windup ? 5 : attack.strong ? 17 : attack.step === 2 ? 13 : 11;
-      const y = windup ? -21 : attack.strong ? -16 : -19;
-      rect(direction > 0 ? 5 : -reach, y, reach - 3, attack.strong ? 5 : 3, outline);
-      rect(direction > 0 ? reach - 1 : -reach, y, 4, attack.strong ? 5 : 3, this.p.skin_tone);
-      if (!windup && attack.strong) rect(direction > 0 ? reach + 4 : -reach - 4, y - 2, 2, 9, '#fff2c5');
-    }
+    ctx.globalAlpha *= .35; ctx.fillStyle = '#263132';
+    ctx.beginPath();
+    ctx.roundRect(x - height * .13, feetY - height * .76, height * .26, height * .76, height * .1);
+    ctx.arc(x, feetY - height * .88, height * .1, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
-    // Persuasion et conversion : voir persuasion-feedback.js.
-    this.personMarks?.set(entity.id, { x, feetY: ground, height, facing: entity.facing < 0 ? -1 : 1 });
+    this.personMarks?.set(entity.id, { x, feetY, height, facing: entity.facing < 0 ? -1 : 1 });
   }
 
   drawDebug(state, candidate) {

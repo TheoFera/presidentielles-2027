@@ -14,7 +14,7 @@ export function minorUltimateGesture(power, tick, hz, balance, distanceToOwner =
     const play = balance.flute.play_seconds;
     if (age < play * .25) return { atlas: 'flute', index: 0 };
     if (age < play) return { atlas: 'flute', index: Math.floor(age / .15) % 2 ? 2 : 1 };
-    if (age < play + .35) return { atlas: 'flute', index: 3 };
+    if (age < play + balance.flute.lower_seconds) return { atlas: 'flute', index: 3 };
     return null;
   }
   const sausage = power.kind === 'SAUSAGE';

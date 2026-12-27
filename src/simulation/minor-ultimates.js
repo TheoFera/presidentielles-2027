@@ -69,7 +69,10 @@ export function startMinorUltimate(sim, owner, power) {
       // Durif joue d'abord quelques notes sur place, puis la mélodie part devant lui.
       Object.assign(power, { launch_tick: tick + seconds(sim, b.flute.play_seconds), launched: false, travelled: 0,
         height: (owner.combat.height || 0) + b.flute.height, hit_ids: [] });
-      power.expires_tick = power.launch_tick + seconds(sim, b.flute.range / b.flute.speed) + 1; break;
+      power.expires_tick = power.launch_tick + seconds(sim, b.flute.range / b.flute.speed) + 1;
+      // Il reste planté sur place tant qu'il porte la flûte à la bouche, jusqu'à l'avoir abaissée.
+      owner.combat.rooted_until_tick = power.launch_tick + seconds(sim, b.flute.lower_seconds);
+      owner.combat.rooted = true; break;
     case 'EN_MEME_TEMPS': {
       // Un double apparaît de l'autre côté de l'adversaire le plus proche et rejoue chaque geste en miroir.
       const s = b.en_meme_temps, target = nearestEnemy(sim.state, owner, s.range, t => t.role === 'CANDIDAT') || nearestEnemy(sim.state, owner, s.range);
@@ -222,6 +225,8 @@ export function updateMinorUltimates(sim) {
   for (const actor of combatActors(state)) {
     // Lézard : drapeau tenu à jour pour les vitesses, qui ne connaissent pas l'horloge.
     if (actor.combat) actor.combat.lizard = (actor.combat.lizard_until_tick ?? -1) > state.tick;
+    // Durif qui joue de la flûte : planté sur place (même principe, lu par movementBlocked).
+    if (actor.combat) actor.combat.rooted = (actor.combat.rooted_until_tick ?? -1) > state.tick;
     if (actor.ultimate_effect?.kind === 'INVISIBLE' && actor.ultimate_effect.expires_tick <= state.tick) revealCandidateAtExpiry(actor, state.tick);
   }
   state.powers = state.powers.filter(p => p.expires_tick > state.tick);

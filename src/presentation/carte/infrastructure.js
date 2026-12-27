@@ -1,99 +1,16 @@
 import { localPoliticalPresence } from '../../simulation/strategic-sites.js';
 import { nearestOffer, purchaseInteractionAvailable } from '../../simulation/economy.js';
-import { buildingLabel, buildingSettings, factionVariant } from '../../simulation/building-rules.js';
-import { drawElectoralBuilding, meetingSpriteFrame } from './electoral.js';
-import { drawIllustratedBuilding, buildingAssetId, buildingGeometry } from './illustrated-buildings.js';
+import { buildingLabel, buildingSettings } from '../../simulation/building-rules.js';
+import { drawMeetingPodium, meetingSpriteFrame } from './electoral.js';
+import { drawIntegratedBuilding } from './fixed-world.js';
+import { buildingAssetId, buildingGeometry } from './illustrated-buildings.js';
 import { formatNumber } from '../interface/number-format.js';
 import { formatEuros } from './money.js';
 
-const labels = { permanence: 'PERMANENCE', financement: 'FINANCEMENT', imprimerie: 'IMPRIMERIE', tour_communication: 'COMMUNICATION' };
-
 export function drawInfrastructure(renderer, state) {
-  const { ctx, metrics: m, config, p, height, width } = renderer;
-  const candidate = state.candidates.find(c => c.id === state.local_candidate_id);
-  const settings = p.infrastructure;
-  const h = settings.height_ratio * height;
   for (const building of state.buildings) {
-    if (building.type === 'meeting') { drawElectoralBuilding(renderer, state, building); continue; }
-    if (drawIllustratedBuilding(renderer, state, building)) continue;
-    if (building.type === 'institut_sondage') { drawElectoralBuilding(renderer, state, building); continue; }
-    const w = (building.type === 'faction' ? settings.faction_width_ratio : settings.width_ratio) * width;
-    const x = renderer.screenX(building.x);
-    if (x + w / 2 < 0 || x - w / 2 > width) continue;
-    const left = Math.round(x - w / 2);
-    const ground = m.groundY;
-    const top = Math.round(ground - h);
-    const faction = p.factions[building.owner_id];
-    const variant = building.type === 'faction' ? building.variant || factionVariant(candidate.faction_id) : building.type;
-    const label = building.headquarters ? 'QG' : variant === 'service_ordre' ? 'LOCAL SO' : variant === 'cabinet_administratif' ? 'CABINET' : labels[building.type] || (building.type === 'meeting' ? 'SALLE' : building.type === 'institut_sondage' ? 'SONDAGES' : 'SITE');
-    ctx.save();
-    ctx.fillStyle = p.building_edge; ctx.fillRect(left - 3, top - 4, w + 6, h + 4);
-    ctx.fillStyle = building.type === 'imprimerie' ? settings.printer_tone : p.building_tone;
-    ctx.fillRect(left, top, w, h);
-    ctx.fillStyle = faction?.color || '#78817d'; ctx.fillRect(left - 4, top - 5, w + 8, 10);
-    ctx.fillStyle = '#e9ebe2'; ctx.fillRect(left + 9, top + 21, w - 18, 29);
-    ctx.fillStyle = '#35433c'; ctx.textAlign = 'center'; ctx.font = '700 13px system-ui';
-    ctx.fillText(label, x, top + 40);
-    ctx.fillStyle = p.window_tone;
-    ctx.fillRect(left + 17, top + 66, w - 34, 76);
-    ctx.fillStyle = p.building_edge; ctx.fillRect(left + w / 2 - 24, ground - 86, 48, 86);
-    ctx.fillStyle = '#c4cfc6'; ctx.fillRect(left + w / 2 + 11, ground - 43, 3, 6);
-    if (faction) {
-      ctx.fillStyle = p.building_edge; ctx.fillRect(left + w - 20, top - 29, 3, 42);
-      ctx.fillStyle = faction.color; ctx.fillRect(left + w - 17, top - 28, 27, 17);
-      for (let level = 0; level < building.level; level++) { ctx.fillStyle = faction.color; ctx.fillRect(x - 12 + level * 10, top + 57, 6, 4); }
-    }
-    if (building.type === 'imprimerie') {
-      // Visible press and paper stack; the facade always remains neutral.
-      ctx.fillStyle = '#52615a'; ctx.fillRect(left + 36, top + 87, w - 72, 37);
-      ctx.fillStyle = '#cdd2c9'; ctx.fillRect(left + 43, top + 92, w - 86, 11);
-      ctx.fillStyle = settings.paper_tone;
-      for (let index = 0; index < building.queue.length; index++) ctx.fillRect(x + 20 + index * 3, ground - 105 - index * 4, 18, 11);
-      const printing = building.queue.find(order => order.state === 'PRINTING');
-      if (printing) {
-        const duration = config.balance.buildings.imprimerie.equipment_seconds_by_level[0] * config.balance.simulation_architecture.fixed_tick_hz;
-        ctx.fillRect(x - 10, top + 115, 20, 3 + printing.production_elapsed_ticks / duration * 12);
-      }
-    } else if (building.type === 'financement') {
-      ctx.fillStyle = '#e5e4d6'; ctx.font = '600 33px system-ui'; ctx.fillText('€', x, top + 117);
-      if (building.state === 'ACTIVE' && building.level < config.balance.buildings.financement.max_level) {
-        const upgradeX = renderer.screenX(building.x + config.balance.buildings.financement.upgrade_offset);
-        ctx.fillStyle = '#46544c'; ctx.font = '600 9px system-ui'; ctx.fillText('↑ AMÉLIORER', upgradeX, ground - 8);
-      }
-    } else if (building.type === 'faction') {
-      ctx.fillStyle = '#e5e4d6'; ctx.font = '600 22px system-ui'; ctx.fillText(variant === 'service_ordre' ? 'SO' : 'DOSSIERS', x, top + 115);
-      if (building.state === 'ACTIVE') {
-        const offsets = config.balance.faction_interactions;
-        ctx.font = '600 9px system-ui'; ctx.fillStyle = '#46544c';
-        ctx.fillText(variant === 'service_ordre' ? '← RAID' : '← FERMER', renderer.screenX(building.x - offsets.side_offset), ground - 7);
-        ctx.fillText(variant === 'service_ordre' ? 'RAID →' : 'FERMER →', renderer.screenX(building.x + offsets.side_offset), ground - 7);
-        if (building.level < buildingSettings(config, building).max_level) ctx.fillText('↑', renderer.screenX(building.x + offsets.upgrade_offset), ground - 8);
-      }
-    } else {
-      ctx.fillStyle = faction?.color || '#78817d'; ctx.fillRect(x - 17, top + 79, 34, 43);
-      if (faction) { ctx.fillStyle = '#fff9e9'; ctx.font = 'bold 20px system-ui'; ctx.fillText(faction.symbol, x, top + 108); }
-    }
-    if (building.level >= 2 && building.ownership_model !== 'neutral_service') { ctx.fillStyle = faction?.color || '#78817d'; ctx.fillRect(left + 18, top - 19, 18, 15); }
-    if (building.level >= 3 && building.ownership_model !== 'neutral_service') { ctx.fillStyle = faction?.color || '#78817d'; ctx.fillRect(left + w - 36, top - 28, 18, 24); }
-    if (building.headquarters) { ctx.strokeStyle = '#f0d36a'; ctx.lineWidth = 4; ctx.strokeRect(left - 7, top - 9, w + 14, h + 9); }
-    if (building.closure_progress > 0) { ctx.fillStyle = `rgba(120, 126, 123, ${Math.min(0.82, building.closure_progress * 0.82)})`; ctx.fillRect(left, top, w, h); }
-    if (building.type === 'financement' && building.state === 'ACTIVE') {
-      ctx.fillStyle = '#4c574f'; ctx.fillRect(left + 12, top + 143, w - 24, 22);
-      ctx.fillStyle = '#f4dc72'; ctx.font = 'bold 12px system-ui'; ctx.fillText(`Cagnotte : ${formatEuros(building.stored_money_cents)}`, x, top + 158);
-    }
-    if (building.state === 'CLOSED') {
-      ctx.fillStyle = '#757c76cc'; ctx.fillRect(left, top + 52, w, h - 52);
-      ctx.strokeStyle = '#b45151'; ctx.lineWidth = 5; ctx.beginPath();
-      ctx.moveTo(left + 20, top + 72); ctx.lineTo(left + w - 20, ground - 25);
-      ctx.moveTo(left + w - 20, top + 72); ctx.lineTo(left + 20, ground - 25); ctx.stroke();
-      ctx.fillStyle = '#f2ecdf'; ctx.fillRect(x - 40, top + 93, 80, 24);
-      ctx.fillStyle = '#7e3737'; ctx.font = 'bold 12px system-ui'; ctx.fillText('FERMÉ', x, top + 110);
-    }
-    const sinceAction = (state.tick - building.last_action_tick) / config.balance.simulation_architecture.fixed_tick_hz;
-    if (building.last_action_tick >= 0 && sinceAction < settings.construction_flash_seconds) {
-      ctx.strokeStyle = '#f9f6dd'; ctx.lineWidth = 3; ctx.strokeRect(left - 2, top - 3, w + 4, h + 3);
-    }
-    ctx.restore();
+    if (building.type === 'meeting') drawMeetingPodium(renderer, state, building);
+    else drawIntegratedBuilding(renderer, state, building);
   }
 }
 

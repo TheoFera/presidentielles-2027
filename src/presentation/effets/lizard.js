@@ -17,7 +17,7 @@ export function drawLizard(renderer, entity, x, state) {
   const left = (entity.combat.lizard_until_tick - state.tick) / hz;
   const image = LIZARD_ATLAS.frames ? renderer.assets.get(LIZARD_ATLAS.sprite) : null;
   if (LIZARD_ATLAS.frames && !image) void renderer.assets.load(LIZARD_ATLAS.sprite);
-  const index = entity.combat.stun_ticks ? 3 : entity.moving ? 1 + Math.floor(state.tick / (hz * .16)) % 2 : 0;
+  const index = entity.combat.stun_ticks ? 3 : entity.moving ? 1 + Math.floor(state.tick / (hz * .1)) % 2 : 0;
   ctx.save();
   ctx.fillStyle = '#26313230'; ctx.beginPath(); ctx.ellipse(x, ground, length * .45, 3, 0, 0, Math.PI * 2); ctx.fill();
   ctx.translate(x, ground); ctx.scale(direction, 1);

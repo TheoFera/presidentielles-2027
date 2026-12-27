@@ -54,6 +54,12 @@ test('Phase 1 : perron en pente douce, les pieds la suivent en montée, en desce
   for (const axis of [1, -1]) for (let i = 0; i < hz * 4; i++) { run(match, 1, () => [{ type: 'Move', candidateId: p.id, axis }]); check(); }
   p.x = 17;
   for (let i = 0; i < hz; i++) { run(match, 1, () => i === 0 ? [{ type: 'Dash', candidateId: p.id, direction: -1 }] : []); check(); }
+  // Une vague (ultime au ras du sol) suit la pente elle aussi.
+  for (const x of [6, 10, 14, 18, 22]) {
+    match.state.projectiles = [{ kind: 'WAVE', x, surface_height: 0 }];
+    match.perronFooting();
+    assert.ok(Math.abs(match.state.projectiles[0].surface_height - slope(x)) < 0.03, `vague à ${x}`);
+  }
 });
 
 test('Phase 1 : à la fin du générique, le candidat attend au pied du perron ; la relève le repousse hors de portée', () => {
@@ -275,4 +281,34 @@ test('Boss proposé seulement après une élection gagnée en solo', () => {
   assert.equal(bossEligible(state, { multiplayer: true }), false);
   assert.equal(bossEligible({ ...state, result: { winner: 'melenchon' } }), false);
   assert.equal(bossEligible({ ...state, phase: 'FIRST_ROUND_RESULTS' }), false);
+});
+
+test('Phase 1 gagnée en frappant sans arrêt : la sortie vers le palais se joue en entier', () => {
+  const match = new BossMatch(config, player, { seed: 3 });
+  untilFight(match);
+  const p = me(match), macron = find(match, BOSS_IDS.macron), s = match.state;
+  s.boss.wave = config.balance.boss_macron.crs_waves.length - 1; s.boss.gun = null;
+  p.x = macron.x - 0.8; p.facing = 1; p.debate_hp = 999; macron.debate_hp = 0.5;
+  const xs = [];
+  for (let i = 0; i < hz * 3 && s.stage === 'perron'; i++) { match.step(i % 2 ? [] : [{ type: 'Attack', candidateId: p.id }]); if (s.boss.scene?.id === 'vers_palais') xs.push(macron.x); }
+  assert.ok(xs.length > hz * 2, 'la scène ne doit pas être sautée');
+  // Macron marche vers la porte pas à pas (pas de téléportation).
+  for (let i = 1; i < xs.length; i++) assert.ok(Math.abs(xs[i] - xs[i - 1]) < 0.5);
+});
+
+test('Phase 1 : frappé dans le dos, le candidat se tourne vers son agresseur ; K.-O., il reste sur la pente', () => {
+  const match = new BossMatch(config, player, { seed: 3 });
+  untilFight(match);
+  const p = me(match), s = match.state, crs = s.temporary_units.find(u => u.role === 'CRS');
+  s.boss.gun = null; find(match, BOSS_IDS.macron).x = 27; s.temporary_units = [crs];
+  p.x = 12; crs.x = 11.3; p.facing = 1; match.perronFooting();
+  hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 1, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:dos');
+  match.faceBackHits();
+  run(match, 3, () => [{ type: 'Move', candidateId: p.id, axis: 1 }]);
+  assert.equal(p.facing, -1);
+  p.debate_hp = 0.1; crs.x = 13;
+  hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 9, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:ko');
+  run(match, hz);
+  assert.ok(p.is_ko);
+  assert.ok(Math.abs((p.combat.height || 0) - match.surfaceAt(p.x)) < 0.02, `corps à ${p.combat.height} pour un sol à ${match.surfaceAt(p.x)}`);
 });
