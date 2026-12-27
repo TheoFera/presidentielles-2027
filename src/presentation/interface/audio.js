@@ -160,25 +160,42 @@ async function renderTrack(track, sampleRate, noise, part = 'base') {
 }
 
 /*
- * Ambiance de meeting : une salle qui applaudit (claquements de mains à des instants et des hauteurs
- * variés, quelques sifflets d'enthousiasme), entendue quand un meeting a lieu à portée d'oreille.
+ * Applaudissements : une salle de 40 personnes qui tapent chacune dans leurs mains à leur propre rythme
+ * (4 à 5 fois par seconde), avec des mains plus ou moins sonores, sur un léger fond de salle. Des claquements
+ * nombreux, mats et assez graves : trop rares ou trop aigus, ils sonnent comme de la pluie sur une vitre.
+ * level(t) donne le volume de la salle à l'instant t (0 à 1).
  */
-const AMBIENCES = {
-  meeting: { seconds: 6, draw(v, bus, seconds) {
-    for (let i = 0; i < seconds * 45; i++) {
-      const t = Math.random() * seconds, hz = 1100 + Math.random() * 1600, volume = 0.05 + Math.random() * 0.09;
-      v.burst(t, 0.018 + Math.random() * 0.012, volume, bus, 'bandpass', hz, 0.001);
-      v.burst(t, 0.03, volume * 0.5, bus, 'lowpass', 700, 0.001);
+function clapCrowd(v, bus, start, seconds, level = () => 1, people = 40) {
+  const claps = [];
+  for (let person = 0; person < people; person++) {
+    const period = 0.19 + Math.random() * 0.09, hz = 550 + Math.random() * 800, loudness = 0.03 + Math.random() * 0.04;
+    for (let t = Math.random() * period; t < seconds; t += period * (0.94 + Math.random() * 0.12)) {
+      const volume = loudness * (0.7 + Math.random() * 0.3) * level(t);
+      if (volume >= 0.002) claps.push([t, hz, volume]);
     }
-    for (const t of [1.3, 4.1]) v.tone(1800, t, 0.35, 'sine', 0.035, bus, 0, 2600);
-  } },
+  }
+  claps.sort((a, b) => a[0] - b[0]);
+  const draw = (from, to) => {
+    for (const [t, hz, volume] of claps) if (t >= from && t < to) v.burst(start + t, 0.05, volume, bus, 'bandpass', hz, 0.0015);
+    // Fond de salle : souffle continu dans le médium, sous les claquements.
+    for (let t = Math.ceil(from / 0.3) * 0.3; t < to && t < seconds; t += 0.3) if (level(t) > 0.05) v.burst(start + t, 0.9, 0.035 * level(t), bus, 'bandpass', 1000, 0.3);
+  };
+  return { draw, claps };
+}
+const AMBIENCES = {
+  // Calcul par tranches d'une demi-seconde : des milliers de claquements créés d'un coup ralentiraient beaucoup le calcul.
+  meeting: { seconds: 6, chunk: 0.5, draw(v, bus, seconds) { return clapCrowd(v, bus, 0, seconds).draw; } },
 };
 // Applaudissements sans très hauts aigus : calculés à 22 kHz, deux fois moins de mémoire, sans différence audible.
 const AMBIENCE_RATE = 22050;
 async function renderAmbience(name, noise) {
   const ambience = AMBIENCES[name], sampleRate = AMBIENCE_RATE, loopLength = Math.round(ambience.seconds * sampleRate);
-  const ctx = offlineContext(loopLength + Math.round(sampleRate * 0.5), sampleRate);
-  ambience.draw(offlineVoice(ctx, noise), ctx.destination, ambience.seconds);
+  const ctx = offlineContext(loopLength + Math.round(sampleRate * 1), sampleRate);
+  const draw = ambience.draw(offlineVoice(ctx, noise), ctx.destination, ambience.seconds), step = ambience.chunk;
+  if (typeof ctx.suspend === 'function') {
+    draw(0, step);
+    for (let from = step; from < ambience.seconds; from += step) ctx.suspend(from - step / 2).then(() => { draw(from, from + step); return ctx.resume(); });
+  } else draw(0, ambience.seconds);
   return foldLoop(ctx, await ctx.startRendering(), loopLength);
 }
 
@@ -278,7 +295,7 @@ function playCue(v, name, t, bus) {
     case 'respawn': ['C5', 'G5', 'C6'].forEach((note, i) => v.tone(f(n(note)), t + i * 0.08, 0.2, 'triangle', 0.12, bus)); break;
     case 'special': v.tone(500, t, 0.3, 'triangle', 0.08, bus, 0, 1500); v.burst(t, 0.3, 0.06, bus, 'highpass', 5000, 0.05); break;
     // Applaudissements du public du débat.
-    case 'applause': for (let i = 0; i < 60; i++) { const d = Math.random() * 1.2, k = 1 - d / 1.4; v.burst(t + d, 0.025, (0.05 + Math.random() * 0.08) * k, bus, 'bandpass', 1100 + Math.random() * 1600, 0.001); } break;
+    case 'applause': clapCrowd(v, bus, t, 1.4, d => Math.min(1, d / 0.08) * (1 - d / 1.4), 24).draw(0, 1.4); break;
     default: break;
   }
 }
