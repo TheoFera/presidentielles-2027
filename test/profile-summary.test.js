@@ -7,7 +7,8 @@ import { convertNeutral } from '../src/simulation/npc-votes.js';
 import { summaryModel, summaryMarkup, niceMax } from '../src/presentation/menus/match-summary.js';
 import { recordMatchResult, normalizeStats, cleanNickname, favoriteCandidate, profileContent } from '../src/presentation/menus/player-profile.js';
 import { MoneyCounter } from '../src/presentation/interface/money-counter.js';
-import { soundCues, parseMelody, midi } from '../src/presentation/interface/audio.js';
+import { GameAudio, SoundDirector, soundCues, parseMelody, midi } from '../src/presentation/interface/audio.js';
+import { SoundPool, lengths } from '../src/presentation/interface/sound-bank.js';
 import { formatCarriedMoney } from '../src/presentation/carte/money.js';
 
 const root = new URL('../donnees-jeu/', import.meta.url);
@@ -138,6 +139,76 @@ test('le compteur d’argent défile vers la valeur et regroupe les gains rappro
   assert.equal(output.textContent, '40 k €');
   assert.equal(made.length, 2);
   delete globalThis.document;
+});
+
+test('les sons de combat distinguent le combo, la charge, le saut et les actions proches', () => {
+  const heard = [], player = { id: 'moi', x: 10, combat: {} };
+  const director = new SoundDirector({ play: (...args) => heard.push(args), duck() {}, music() {} }, 30);
+  const state = { phase: 'CAMPAIGN', local_candidate_id: player.id, candidates: [player], tick: 0,
+    attacks: [{ id: 'b', step: 2 }], events: [] };
+  director.update(state);
+  state.events = [
+    { type: 'HitResolved', source_id: 'moi', attack_id: 'a' },
+    { type: 'HitResolved', source_id: 'moi', attack_id: 'b' },
+    { type: 'HitResolved', source_id: 'moi', strong: true },
+    { type: 'DashEvadedHit', candidate_id: 'moi' },
+    { type: 'HitResolved', x: 80 }, { type: 'HitResolved', x: 6 },
+  ].map((e, i) => ({ ...e, id: 'event:' + (i + 1) }));
+  player.combat.jump_tick = 1;
+  director.update(state);
+  director.update(state);
+  player.combat = { charge_active: true, press_tick: 3 };
+  state.tick = 10; director.update(state);
+  state.tick = 33; director.update(state);
+  assert.deepEqual(heard.map(a => a[0]), ['jump', 'land', 'hit', 'second', 'heavy', 'dodge', 'land', 'charge', 'ready']);
+  assert.ok(heard[1][1] < 0 && heard[1][2] < .6);
+  state.events.push({ id: 'event:7', type: 'DashStarted', candidate_id: 'moi' });
+  director.update(state, { paused: true }); director.update(state);
+  assert.equal(heard.length, 9);
+  state.attacks.push({ id: 'micro', kind: 'MICROPHONE' });
+  state.events.push({ id: 'event:8', type: 'HitResolved', attack_id: 'micro', target_id: 'moi' });
+  director.update(state);
+  assert.deepEqual(heard.slice(-2).map(a => a[0]), ['hurt', 'clank']);
+});
+
+test('les cris suivent la forme du personnage et la silhouette du garde', () => {
+  const local = { id: 'moi', faction_id: 'le_pen', x: 2 };
+  const state = { candidates: [local], npcs: [{ id: 'garde', x: 3, so_assignment: { gender: 'f' } }] };
+  const events = [
+    { id: 'event:1', type: 'AttackStarted', actor_id: 'moi', combo_step: 3 },
+    { id: 'event:2', type: 'HitResolved', source_id: 'moi', target_id: 'garde', strong: true },
+    { id: 'event:3', type: 'HitResolved', target_id: 'moi', strong: true },
+  ];
+  const heard = [];
+  const play = () => soundCues(events, 0, 'moi', 'le_pen', state, (...args) => heard.push(args)).cues;
+  assert.deepEqual(play(), ['swing', 'effort-f', 'heavy', 'hurt', 'pain-f']);
+  assert.deepEqual(heard, [['pain-f', 3]]);
+  local.bardella_form = true;
+  assert.deepEqual(play(), ['swing', 'effort-h', 'heavy', 'hurt', 'pain-h']);
+});
+
+test('la banque reste sous 1,6 Mo et réserve deux lecteurs aux actions prioritaires', () => {
+  const bytes = Object.values(lengths).reduce((sum, d) => sum + d + .01, 0) * 22050 * 4;
+  assert.ok(bytes < 1600000);
+  let gains = 0;
+  const ctx = { currentTime: 0, createGain() { gains++; return { connect() {}, gain: { setValueAtTime() {} } }; } };
+  const pool = new SoundPool(ctx, {}), heard = [];
+  const play = name => pool.play({ effect: cue => heard.push(cue) }, name, 0, 1);
+  for (const name of ['effort-f', 'pain-h', 'rustle', 'coin', 'ui', 'cash', 'bell', 'hurt', 'heavy', 'hit']) play(name);
+  assert.deepEqual(heard, ['effort-f', 'rustle', 'coin', 'ui', 'hurt', 'heavy']);
+  ctx.currentTime = 2; play('hit');
+  assert.equal(gains, 6);
+  assert.equal(heard.at(-1), 'hit');
+});
+
+test('les volumes sont conservés indépendamment du bouton muet', () => {
+  let saved = '{"muted":true}';
+  const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
+  const audio = new GameAudio(storage);
+  assert.ok(audio.muted);
+  audio.setLevels(.25, .75); audio.toggle();
+  const restored = new GameAudio(storage);
+  assert.deepEqual([restored.musicLevel, restored.effectsLevel, restored.muted], [.25, .75, false]);
 });
 
 test('les bruitages ne concernent que le joueur local et les nouveaux événements', () => {

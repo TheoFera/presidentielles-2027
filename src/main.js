@@ -122,7 +122,7 @@ async function start() {
   for (const type of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(type, () => audio.unlock(), { capture: true, passive: true });
   guardGameZoom();
   document.addEventListener('click', event => { if (event.target.closest?.('#start-menu button, #results button, #campaign-styles button, .unlock-choice button')) audio.play('ui'); }, true);
-  const sounds = new SoundDirector(audio, config.balance.simulation_architecture.fixed_tick_hz);
+  const sounds = new SoundDirector(audio, config.balance.simulation_architecture.fixed_tick_hz, config.balance.candidate_combat.charge_ready_seconds);
   // Pub plein écran au clic de fin de partie, en solo seulement (voir docs/publicites.md).
   const ads = new InterstitialAds({ audio });
   // Même détection que la garde dessinée à l'écran, pour passer à la musique de combat.
@@ -1079,7 +1079,7 @@ async function start() {
   function guestDebateTick() {
     const commands = human.commands(prediction.state, prediction.localId);
     sendGuestFrame(prediction.step(commands), commands);
-    if (prediction.active) sounds.predicted(prediction.newEvents, { local_candidate_id: prediction.localId, candidates: prediction.state.candidates });
+    if (prediction.active) sounds.predicted(prediction.newEvents, { local_candidate_id: prediction.localId, candidates: prediction.state.candidates, attacks: prediction.state.attacks });
   }
   /** Un pas du débat chez l'hôte (ou en solo). */
   function hostDebateTick() {

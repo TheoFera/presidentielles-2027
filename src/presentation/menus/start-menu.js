@@ -85,9 +85,36 @@ export class StartMenu {
     (this.element.querySelector('h1') || this.element.querySelector('button'))?.focus({ preventScroll: true });
     this.element.scrollTop = 0;
   }
+  volumeControls() {
+    const audio = this.audio;
+    const tools = this.element.querySelector('.menu-tools');
+    tools.insertAdjacentHTML('afterbegin', `<button id="menu-mix" aria-label="Régler les volumes" title="Régler les volumes">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M10 15v6"/>
+      </svg></button>`);
+    this.element.insertAdjacentHTML('beforeend', `<dialog id="sound-levels" aria-labelledby="sound-title">
+      <h2 id="sound-title">Volumes</h2>
+      <label>Musique <output></output><input type="range" min="0" max="100" value="${Math.round(audio.musicLevel * 100)}"></label>
+      <label>Bruitages <output></output><input type="range" min="0" max="100" value="${Math.round(audio.effectsLevel * 100)}"></label>
+      <form method="dialog"><button>Fermer</button></form>
+    </dialog>`);
+    const panel = this.element.querySelector('#sound-levels');
+    const [music, effects] = panel.querySelectorAll('input');
+    const paint = () => {
+      for (const control of [music, effects]) control.previousElementSibling.value = control.value + ' %';
+    };
+    tools.querySelector('#menu-mix').onclick = () => { paint(); panel.showModal(); };
+    panel.oninput = () => {
+      paint();
+      audio.setLevels(music.valueAsNumber / 100, effects.valueAsNumber / 100);
+    };
+    panel.onchange = () => audio.saveLevels();
+    effects.onchange = () => audio.play('hit');
+  }
   home() {
     this.leave?.();
     this.page('home', '', homeContent());
+    if (this.audio) this.volumeControls();
     this.element.querySelector('#campaign').onclick = () => { mobileLandscape(); this.players('campaign'); };
     this.element.querySelector('#debate').onclick = () => { mobileLandscape(); this.players('debate'); };
   }
