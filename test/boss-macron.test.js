@@ -187,8 +187,15 @@ test('Phase 2 : le joueur au centre, deux Macron de part et d’autre (le vrai �
   assert.ok(match.state.events.some(e => e.type === 'BossDoublePopped'));
   // (Le joueur, immobile ici, ne doit pas tomber K.-O. sous les coups d’Attal et Retailleau pendant l’attente.)
   me(match).combat.invulnerable_until_tick = 1e9;
+  // (Le joueur, immobile ici, ne doit pas tomber K.-O. sous les coups d’Attal et Retailleau pendant l’attente.)
+  me(match).combat.invulnerable_until_tick = 1e9;
   run(match, Math.ceil(config.balance.boss_macron.resplit_seconds * hz) + 2);
   assert.ok(find(match, BOSS_IDS.double) || match.state.stage !== 'palais', 'nouveau dédoublement');
+  // Attal et Retailleau ont autant de vie que leur candidat de campagne et frappent comme lui.
+  for (const c of [attal, retailleau]) {
+    assert.equal(c.debate_initial_hp, config.balance.candidate_combat.resistance_max);
+    assert.equal(c.debate_damage_multiplier ?? 1, 1);
+  }
 });
 
 test('Phase 3 : la baffe de Brigitte jette du perron ; une chute = défaite, élection gagnée sans Macron', () => {
