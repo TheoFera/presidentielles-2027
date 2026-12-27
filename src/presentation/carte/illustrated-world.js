@@ -1,4 +1,4 @@
-import { plateAssetIds } from './carte-plate.js';
+import { plateAssetIds, platePreviewIds } from './carte-plate.js';
 import { MINOR_FACTIONS } from '../../simulation/world.js';
 import { skinAtlasData } from '../personnages/skin-animation-data.js';
 
@@ -49,7 +49,7 @@ export function worldAssetIds(manifest, state, factions = null) {
   // La carte plate peint déjà ciel, nuages, arbres et façades.
   wanted.add('building-shutter-metal');
   wanted.add('building-barn-doors').add('building-barn-door-backdrop');
-  for (const id of plateAssetIds()) wanted.add(id);
+  for (const id of [...platePreviewIds(), ...plateAssetIds()]) wanted.add(id);
   for (const id of Object.keys(manifest)) {
     if (!/^(character-|ultimate-|npc-|security-|crs-|journalist-|fx-|ui-|minor-)/.test(id)) continue;
     const owner = present && minorAssetOwner(id);
