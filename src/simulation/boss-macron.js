@@ -312,8 +312,8 @@ export class BossMatch {
   /** Fin de la phase 1 : les CRS restants se rangent à droite de la porte pour laisser passer. */
   crsStandAside() {
     const crs = this.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired).sort((a, b) => a.x - b.x);
-    // En garde d’honneur sur le palier, à droite de la porte : le chemin du joueur reste libre.
-    crs.forEach((u, i) => { u.ready_tick = 1e9; u.combat.attack_id = null; this.walk(u, 26.6 - i * 0.55, { speed: 6, face: -1 }); });
+    // Les CRS restent figés à leur place (Théo) : ils regardent leur patron partir, sans frapper.
+    crs.forEach(u => { u.ready_tick = 1e9; u.combat.attack_id = null; u.script_to = null; u.moving = false; u.hold_x = u.x; });
   }
   /** Fin de la phase 2 : le double s’évanouit, Attal et Retailleau repartent par leur porte. */
   dismissHelpers() {
@@ -385,7 +385,9 @@ export class BossMatch {
       if (s.tick < t.start) { a.moving = false; continue; }
       const d = t.x - a.x, step = t.speed / this.hz;
       const lead = t.behind && this.find(t.behind);
-      if (lead && (lead.boss_alpha ?? 1) > 0.05 && !lead.boss_hidden && !lead.boss_aboard && (lead.x - a.x) * Math.sign(d) < 1.4 + step) {
+      // Il attend aussi s'il est plus près de la porte que celui qu'il suit (déjà passé devant lui) : il ne la franchit pas le premier.
+      if (lead && (lead.boss_alpha ?? 1) > 0.05 && !lead.boss_hidden && !lead.boss_aboard
+        && ((lead.x - a.x) * Math.sign(d) < 1.4 + step || Math.abs(d) < Math.abs(t.x - lead.x) + 1.4)) {
         a.moving = false; a.axis = 0; a.facing = Math.sign(d) || a.facing; continue;
       }
       if (Math.abs(d) <= step) {
