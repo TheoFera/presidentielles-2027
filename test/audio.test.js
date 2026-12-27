@@ -62,8 +62,13 @@ test('Chef d’orchestre : boss par phase, tension et jingle de fin', () => {
   const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
   const boss = (phase, stage, segment = 1, outcome = null) => ({ mode: 'BOSS', phase, stage, tick: 1, local_candidate_id: 'moi', candidates: [{ id: 'moi', x: 5 }], debate_bounds: { min: 0, max: 20 },
     boss: { segments: { [stage]: segment }, outcome }, events: [] });
-  director.update(boss('SCENE', 'perron'));
+  // Faux générique : morceaux du boss préparés, mais pas encore lancés.
+  const credits = { ...boss('SCENE', 'perron'), tick: 10 }; credits.boss.scene = { id: 'intro', lines: [{ from: 40 }] };
+  director.update(credits);
   assert.deepEqual(log.prepare, ['boss']);
+  assert.deepEqual(log.music, []);
+  // « Pas si vite » : la musique du boss part.
+  director.update({ ...credits, tick: 40 });
   assert.equal(log.music.at(-1), 'boss_perron');
   director.update(boss('FIGHT', 'palais', 0.2));
   assert.equal(log.music.at(-1), 'boss_palais');

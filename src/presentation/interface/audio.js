@@ -629,7 +629,7 @@ export class SoundDirector {
     if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); if (this.mode) audio.prepare?.(null); this.reset(); return; }
     const boss = state.mode === 'BOSS', debate = state.mode === 'DEBATE';
     if (state.mode !== this.mode) { this.mode = state.mode; audio.prepare?.(boss ? 'boss' : debate ? 'debate' : null); }
-    audio.duck(paused || !!state.campaign_style_selection || (boss && state.phase !== 'FIGHT' && state.phase !== 'OVER'));
+    audio.duck(paused || !!state.campaign_style_selection || (boss && state.phase === 'CONTINUE'));
     const local = state.candidates.find(c => c.id === state.local_candidate_id), faction = local?.faction_id;
     if (state.phase !== this.phase) {
       const previous = this.phase; this.phase = state.phase;
@@ -649,7 +649,10 @@ export class SoundDirector {
         else audio.music(null);
       }
     }
-    if (boss && state.phase !== 'OVER') audio.music(`boss_${state.stage}`);
+    // Boss : pendant le faux générique de fin, la musique de la soirée continue ; celle du boss part net
+    // quand Macron coupe le générique (« … Pas si vite. », première réplique de la scène d'ouverture).
+    const credits = boss && state.boss?.scene?.id === 'intro' && state.tick < (state.boss.scene.lines?.[0]?.from ?? -Infinity);
+    if (boss && state.phase !== 'OVER' && !credits) audio.music(`boss_${state.stage}`);
     if (!debate && !boss && state.phase === 'CAMPAIGN') {
       // Musique de combat tant qu'on est en garde, gardée 2 s de plus pour ne pas alterner à chaque esquive.
       if (combat) this.combatUntil = state.tick + 2 * this.hz;
