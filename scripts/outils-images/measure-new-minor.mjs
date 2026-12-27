@@ -12,7 +12,8 @@ import { additionalExtraAtlases } from '../../src/presentation/personnages/candi
 import { additionalCombatAtlases } from '../../src/presentation/personnages/candidate-combat-atlases.js';
 
 const faction = process.argv[2];
-if (!MINOR_ANIMATION_FILES[faction] || !MINOR_SPRITES[faction]) throw new Error(`Candidat inconnu ou planches non déclarées : ${faction}`);
+// Une tenue d'ultime (riner_kimono) n'a pas de pose de base : seules ses planches sont mesurées.
+if (!MINOR_ANIMATION_FILES[faction]) throw new Error(`Candidat inconnu ou planches non déclarées : ${faction}`);
 
 const sheets = Object.fromEntries(Object.entries(MINOR_ANIMATION_FILES[faction]).map(([sheet, file]) => {
   const atlas = measureMinorSprites(readPng(file), { count: sheet === 'actions' ? 12 : 16, columns: 4, koFrames: sheet === 'actions' ? [8, 9, 10, 11] : [] });
@@ -28,7 +29,7 @@ if (MINOR_KNOCKOUT_FILES[faction]) {
   sheets.knockout = measureMinorSprites(readPng(MINOR_KNOCKOUT_FILES[faction]), { count: 5, columns: 5, koFrames: [1, 2, 3, 4] });
   console.log(`${faction} · chutes : ${sheets.knockout.frames.length} poses mesurées.`);
 }
-const base = measureMinorSprites(readPng(MINOR_SPRITES[faction]), { count: 1, columns: 1, koFrames: [] });
+const base = MINOR_SPRITES[faction] ? measureMinorSprites(readPng(MINOR_SPRITES[faction]), { count: 1, columns: 1, koFrames: [] }) : null;
 
 /** Remplace (ou ajoute) l'entrée `faction` de l'objet exporté, en gardant le reste du fichier tel quel. */
 function patch(file, name, value) {
@@ -41,5 +42,7 @@ function patch(file, name, value) {
   writeFileSync(file, head + JSON.stringify(data, null, 2) + ';\n');
 }
 patch('src/presentation/personnages/minor-animation-data.js', 'MINOR_ANIMATION_DATA', sheets);
-patch('src/presentation/personnages/minor-sprite-atlases.js', 'MINOR_ATLASES', base);
-console.log(`${faction} : pose de base ${base.frames[0][2]} × ${base.frames[0][3]} px.`);
+if (base) {
+  patch('src/presentation/personnages/minor-sprite-atlases.js', 'MINOR_ATLASES', base);
+  console.log(`${faction} : pose de base ${base.frames[0][2]} × ${base.frames[0][3]} px.`);
+}

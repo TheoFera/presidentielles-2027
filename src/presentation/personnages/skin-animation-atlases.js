@@ -1,5 +1,6 @@
 // Generated pose measurements are kept separate from animation timing.
 import { skinAtlasData } from './skin-animation-data.js';
+import { minorCombatAtlases, minorExtraAtlases, minorSheetFaction } from './minor-animation-sprites.js';
 
 export const skinAnimationAtlases = skinAtlasData;
 
@@ -24,6 +25,9 @@ for (const style of ['philippe_notable', 'philippe_europeiste'])
   skinAnimationAtlases[style].extras.actions.frameScales = Array.from({ length: 16 }, (_, frame) => frame >= 14 ? 1.25 : 1);
 
 export function skinAnimationFor(actor) {
+  // Tenue d'ultime d'un candidat sans style (Riner en kimono) : toutes ses planches changent.
+  const sheets = minorSheetFaction(actor);
+  if (sheets !== actor.faction_id) return { faction: actor.faction_id, combat: minorCombatAtlases[sheets], extras: minorExtraAtlases[sheets] };
   const skin = skinAnimationAtlases[actor.current_campaign_style];
   return skin?.faction === actor.faction_id ? skin : null;
 }
