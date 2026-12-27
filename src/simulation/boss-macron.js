@@ -285,7 +285,7 @@ export class BossMatch {
       const unit = { id: `temporary:${s.next_temporary_id++}`, power_id: null, owner_id: macron.id, role: 'CRS', faction_id: 'macron', team_id: BOSS_TEAM,
         temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
         x: from, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(delay + Math.abs(from - x) / r.crs_run_speed),
-        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
+        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, attack_range: r.crs_attack_range, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
       this.fade(unit, 1, 0.3, delay);
       this.walk(unit, x, { speed: r.crs_run_speed, delay, face: -1 });
       s.temporary_units.push(unit);
@@ -422,6 +422,10 @@ export class BossMatch {
   skipLine() {
     const s = this.state, scene = s.boss.scene;
     if (!scene || scene.id === 'vague' || scene.id === 'intro' && s.tick - scene.started_tick < this.secondsToTicks(5.4)) return;
+    // Le coup qui gagne une phase est souvent suivi d’autres frappes : la première seconde d’une scène ne se passe pas.
+    if (s.tick - scene.started_tick < this.secondsToTicks(1)) return;
+    // Ni pendant une marche ou un fondu : avancer d’un coup ferait disparaître tout le monde sans transition.
+    if ([...s.candidates, ...s.temporary_units].some(a => a.script_to && !a.boss_hidden || a.boss_fade) || s.tick < (s.boss.fade?.end ?? -1)) return;
     const line = scene.lines.find(l => s.tick >= l.from && s.tick < l.to);
     if (!line) return;
     let guard = this.secondsToTicks(6);
@@ -441,9 +445,12 @@ export class BossMatch {
     const held = a => a.script_to || a.role === 'CANDIDAT' && Math.abs(a.combat.knockback_velocity) <= 0.02 && !airborne(a);
     const scripted = [...s.candidates, ...s.temporary_units].filter(held).map(a => [a, a.x]);
     for (const c of s.candidates) if (!c.is_ko && !c.script_to) { c.axis = 0; c.moving = false; }
+    const grounded = this.groundedOnPerron();
     new DebateSimulation(this.config, s).step();
     s.eliminated_faction = null;
     for (const [a, x] of scripted) { a.x = x; a.axis = 0; }
+    // Un corps K.-O. qui glisse sur la pente reste posé dessus (il ne « tombe » pas de la rampe).
+    this.perronFooting(grounded);
     this.updateScripts();
     this.pushPlayerByCrs();
     if (s.tick < scene.end_tick) return;
@@ -527,7 +534,20 @@ export class BossMatch {
     this.updateBossScript(sim);
     this.grounded = this.groundedOnPerron();
     sim.step();
+    this.faceBackHits();
     this.afterStep(sim);
+  }
+  /** Frappé dans le dos (souvent par un CRS dépassé) : le candidat se retourne vers celui qui le frappe, sinon
+   * l’image de recul le montrerait penché vers l’arrière… tout en glissant vers l’avant. */
+  faceBackHits() {
+    const s = this.state;
+    for (const c of s.candidates) {
+      const h = c.combat?.last_hit;
+      if (h?.tick === s.tick && h.target_id === c.id && h.direction === c.facing && c.combat.stun_ticks > 0) c.boss_turned = -h.direction;
+      // Tant qu’il encaisse (étourdi ou repoussé), il reste tourné ainsi, même si le joueur tient une direction.
+      if (c.boss_turned && (c.combat.stun_ticks > 0 || Math.abs(c.combat.knockback_velocity) > 0.02)) c.facing = c.boss_turned;
+      else c.boss_turned = null;
+    }
   }
 
   /** Attente du premier geste : personne n’attaque ni ne bouge, mais le moteur tourne pour que chacun garde
@@ -545,6 +565,13 @@ export class BossMatch {
     const s = this.state;
     if (s.stage !== 'perron') return;
     for (const c of s.candidates) {
+      // Corps K.-O. : il retombe sur la pente et y reste (le moteur le ferait passer à travers les tranches).
+      if (c.is_ko && !c.disappeared) {
+        const top = this.surfaceAt(c.x);
+        if (airborne(c) && (c.combat.height || 0) > top + 1e-3) continue;
+        Object.assign(c.combat, { height: top, jump_tick: null, dive_tick: null, drop_through_id: null });
+        continue;
+      }
       if (diving(c)) continue;
       const c0 = c.combat;
       if (airborne(c)) {

@@ -496,10 +496,10 @@ function updateTemporaryUnits(sim) {
     // Sans adversaire, un CRS regarde où il marche (comme Philippe) et garde ce sens à l’arrêt :
     // sinon celui de gauche avançait à reculons quand le candidat partait à droite.
     if (!target) { unit.facing = unit.hold_x != null && unit.x === fromX ? unit.hold_facing ?? unit.facing : Math.sign(combatDelta(state, fromX, unit.x)) || unit.facing; continue; }
-    const d = combatDelta(state, unit.x, target.x);
+    const d = combatDelta(state, unit.x, target.x), range = unit.attack_range ?? s.attack_range;
     unit.facing = Math.sign(d) || unit.facing;
-    if (Math.abs(d) <= s.attack_range + config.balance.candidate_combat.target_radius) startNpcAttack(sim, unit, 'CRS', {
-      range: s.attack_range, damage: unit.attack_damage ?? s.guard_hit_hidden_damage, knockback: s.guard_knockback,
+    if (Math.abs(d) <= range + config.balance.candidate_combat.target_radius) startNpcAttack(sim, unit, 'CRS', {
+      range, damage: unit.attack_damage ?? s.guard_hit_hidden_damage, knockback: s.guard_knockback,
       electoral_damage: s.electoral_damage, cooldown_seconds: unit.attack_cooldown_seconds ?? s.attack_cooldown_seconds });
   }
   const expiredOwners = new Set(state.temporary_units.filter(t => t.expired).map(t => t.id));
