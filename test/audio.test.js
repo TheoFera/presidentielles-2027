@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRACKS, CUES, spatialCues, SoundDirector } from '../src/presentation/interface/audio.js';
+import { TRACKS, CUES, spatialCues, soundCues, SoundDirector } from '../src/presentation/interface/audio.js';
 
 test('Musiques : chaque mesure fait 16 doubles croches et la mélodie tient dans la grille d’accords', () => {
   for (const [name, track] of Object.entries(TRACKS)) {
@@ -73,15 +73,14 @@ test('Chef d’orchestre : boss par phase, tension et jingle de fin', () => {
   assert.deepEqual(log.jingle.at(-1), ['victory', 0.4]);
 });
 
-test('Chef d’orchestre : soirée électorale en musique jusqu’au jingle, foule près d’un meeting', () => {
+test('Chef d’orchestre : soirée électorale en musique jusqu’au jingle, applaudissements près d’un meeting', () => {
   const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
   const state = campaign([]);
   state.days_remaining = 30; state.buildings[0].meeting_candidate_id = 'proche';
   director.update(state);
   assert.equal(log.music.at(-1), 'campaign');
   assert.equal(log.intensity.at(-1), 1);
-  assert.equal(log.ambience.at(-1).ville, 1);
-  assert.equal(log.ambience.at(-1).foule, 1);
+  assert.deepEqual(log.ambience.at(-1), { meeting: 1 });
   director.update({ ...state, phase: 'FIRST_ROUND_RESULTS', first_round_result: { ranking: ['a', 'b'] } });
   assert.equal(log.music.at(-1), 'results');
   assert.equal(log.jingle.at(-1)[0], 'qualified');
@@ -94,4 +93,30 @@ test('Chef d’orchestre : retour au menu, les morceaux du mode quitté sont lib
   director.update({}, { menu: true });
   assert.deepEqual(log.prepare, ['debate', null]);
   assert.equal(log.music.at(-1), 'menu');
+});
+
+test('Bruitages du joueur : gestes, militants, véhicules, persuasion', () => {
+  const ev = (id, type, extra) => ({ id: `event:${id}`, type, ...extra });
+  const events = [
+    ev(1, 'AttackStarted', { actor_id: 'moi', kind: 'CANDIDATE', combo_step: 1 }),
+    ev(2, 'AttackStarted', { actor_id: 'moi', kind: 'CHARGED', combo_step: 0 }),
+    ev(3, 'HitResolved', { source_id: 'moi', target_id: 'x', strong: true }),
+    ev(4, 'MilitantGroupFormed', { faction_id: 'a' }),
+    ev(5, 'MilitantGroupFormed', { faction_id: 'b' }),
+    ev(6, 'VehicleMounted', { candidate_id: 'moi', vehicle_type: 'velo' }),
+    ev(7, 'VehicleMounted', { candidate_id: 'moi', vehicle_type: 'scooter' }),
+    ev(8, 'DashStarted', { candidate_id: 'moi' }),
+  ];
+  assert.deepEqual(soundCues(events, 0, 'moi', 'a').cues, ['swing', 'swing-heavy', 'hit-heavy', 'rally', 'bell', 'scooter', 'dash']);
+  for (const cue of ['swing', 'swing-heavy', 'hit-heavy', 'rally', 'bell', 'scooter', 'dash', 'talk', 'applause', 'scuffle']) assert.ok(CUES.includes(cue), cue);
+  const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
+  const state = campaign([]); state.candidates[0].persuasion_target_ids = ['habitant'];
+  director.update(state);
+  assert.ok(log.play.some(([cue]) => cue === 'talk'));
+});
+
+test('Sons du monde : militants qui se battent, plus discrets que les candidats', () => {
+  const events = [{ id: 'event:1', type: 'HitResolved', source_id: 'm1', target_id: 'm2', x: 104 }, { id: 'event:2', type: 'AttackStarted', actor_id: 'm1', kind: 'NPC' }];
+  const state = { ...campaign(events), npcs: [{ id: 'm1', x: 104 }] };
+  assert.deepEqual(spatialCues(events, 0, state, { listenerX: 100 }).map(s => [s.cue, s.volume]), [['scuffle', 0.4], ['swing-small', 0.25]]);
 });
