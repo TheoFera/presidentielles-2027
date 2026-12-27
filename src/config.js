@@ -118,7 +118,6 @@ export function validateConfig(config) {
   const ids = new Set();
   let configuredElectors = 0;
   for (const biome of config.layout.biomes) {
-    if (!config.prototype.presentation.biome_palettes[biome.id]) throw new Error(`Palette absente : ${biome.id}.`);
     for (const zone of biome.subzones) {
       if (ids.has(zone.id)) throw new Error(`Sous-zone en double : ${zone.id}.`);
       ids.add(zone.id);

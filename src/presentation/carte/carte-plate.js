@@ -51,6 +51,33 @@ export const plateAssets = {
 };
 export const plateAssetIds = () => Object.keys(plateAssets);
 
+/**
+ * Aperçus flous des mêmes tuiles (160 × 90 px, une trentaine de Kio chacun), attendus par l'écran de chargement :
+ * ils tiennent la place d'une tuile pas encore arrivée. Refaits par scripts/outils-images/apercus-carte.mjs.
+ */
+export const platePreviewAssets = {
+  'plate-preview-01': { file: new URL('../../../assets/images/carte-apercus/apercu-01-paris-a.png', import.meta.url).href },
+  'plate-preview-02': { file: new URL('../../../assets/images/carte-apercus/apercu-02-paris-b.png', import.meta.url).href },
+  'plate-preview-03': { file: new URL('../../../assets/images/carte-apercus/apercu-03-paris-c.png', import.meta.url).href },
+  'plate-preview-04': { file: new URL('../../../assets/images/carte-apercus/apercu-04-banlieue-a.png', import.meta.url).href },
+  'plate-preview-05': { file: new URL('../../../assets/images/carte-apercus/apercu-05-banlieue-b.png', import.meta.url).href },
+  'plate-preview-06': { file: new URL('../../../assets/images/carte-apercus/apercu-06-banlieue-c.png', import.meta.url).href },
+  'plate-preview-07': { file: new URL('../../../assets/images/carte-apercus/apercu-07-periurbain-a.png', import.meta.url).href },
+  'plate-preview-08': { file: new URL('../../../assets/images/carte-apercus/apercu-08-periurbain-b.png', import.meta.url).href },
+  'plate-preview-09': { file: new URL('../../../assets/images/carte-apercus/apercu-09-periurbain-c.png', import.meta.url).href },
+  'plate-preview-10': { file: new URL('../../../assets/images/carte-apercus/apercu-10-campagne-a.png', import.meta.url).href },
+  'plate-preview-11': { file: new URL('../../../assets/images/carte-apercus/apercu-11-campagne-b.png', import.meta.url).href },
+  'plate-preview-12': { file: new URL('../../../assets/images/carte-apercus/apercu-12-campagne-c.png', import.meta.url).href },
+  'plate-preview-13': { file: new URL('../../../assets/images/carte-apercus/apercu-13-retraites-a.png', import.meta.url).href },
+  'plate-preview-14': { file: new URL('../../../assets/images/carte-apercus/apercu-14-retraites-b.png', import.meta.url).href },
+  'plate-preview-15': { file: new URL('../../../assets/images/carte-apercus/apercu-15-retraites-c.png', import.meta.url).href },
+  'plate-preview-16': { file: new URL('../../../assets/images/carte-apercus/apercu-16-riches-a.png', import.meta.url).href },
+  'plate-preview-17': { file: new URL('../../../assets/images/carte-apercus/apercu-17-riches-b.png', import.meta.url).href },
+  'plate-preview-18': { file: new URL('../../../assets/images/carte-apercus/apercu-18-riches-c.png', import.meta.url).href },
+};
+export const platePreviewIds = () => Object.keys(platePreviewAssets);
+const previewId = index => `plate-preview-${String(index + 1).padStart(2, '0')}`;
+
 /** Échelle écran : une tuile couvre exactement la largeur de sa sous-zone. */
 const tileScale = (renderer, zone) => zone.width * renderer.metrics.pixelsPerUnit / TILE_W;
 
@@ -73,14 +100,15 @@ function keepNearbyTilesDecoded(visibleIndexes) {
     fetch(plateAssets[tileId(index)].file).then(response => response.blob()).then(blob => createImageBitmap(blob))
       .then(bitmap => { if (entry.dropped) bitmap.close(); else entry.bitmap = bitmap; })
       // En cas d'échec, la tuile reste dessinée depuis l'image chargée par le jeu.
-      .catch(() => { if (decodedTiles.get(index) === entry) decodedTiles.delete(index); });
+      // Nouvel essai seulement après quelques secondes, pour ne pas relancer une requête à chaque image sans réseau.
+      .catch(() => setTimeout(() => { if (decodedTiles.get(index) === entry) decodedTiles.delete(index); }, 5000));
   }
 }
 
 /**
  * Tuiles qui peuvent arriver après le lancement d'une campagne : toutes sauf celle du point de départ et ses
  * NEIGHBOR_TILES voisines de chaque côté (un écran couvre au plus deux tuiles). Triées de la plus proche à la plus
- * lointaine, pour être chargées dans cet ordre. Sans tuile chargée, une sous-zone garde le décor de secours.
+ * lointaine, pour être chargées dans cet ordre. Sans tuile chargée, une sous-zone montre son aperçu flou.
  */
 export function deferredPlateTiles(world, x) {
   const count = world.subzones.length, here = zoneAt(world, x).index;
@@ -129,25 +157,31 @@ export function plateFeatureFrame(renderer, building, feature) {
     w: feature.w * scaleX, h: feature.h * scaleY, scaleX, scaleY, x0, y0, tile: tileId(zone.index % TILE_COUNT) };
 }
 
-/** Dessine les tuiles visibles, bord à bord à des positions entières. Renvoie false si une tuile visible manque encore. */
+/** Dessine les tuiles visibles, bord à bord à des positions entières. Une tuile qui manque est redemandée ; son aperçu flou la remplace. */
 export function drawPlateWorld(renderer, state) {
   const { ctx, metrics: m, width, height } = renderer, world = state.world;
   const visible = [];
+  let complete = true;
   for (const zone of world.subzones) {
     const k = tileScale(renderer, zone);
     const left = tileLeft(renderer, world, zone);
     const x0 = Math.round(left), x1 = Math.round(left + zone.width * m.pixelsPerUnit);
     if (x1 < 0 || x0 > width) continue;
-    const index = zone.index % TILE_COUNT, image = renderer.assets.get(tileId(index));
-    if (!image) return false;
-    visible.push({ index, image, x0, x1, k });
+    const index = zone.index % TILE_COUNT, tile = renderer.assets.get(tileId(index));
+    // Demande au dessin : la tuile passe devant les autres, ou est retentée après un échec (visual-assets.js).
+    if (!tile) { complete = false; void renderer.assets.load(tileId(index)); }
+    const image = tile || renderer.assets.get(previewId(index));
+    visible.push({ index, image, x0, x1, k, preview: !tile });
   }
-  keepNearbyTilesDecoded(visible.map(tile => tile.index));
+  if (complete) keepNearbyTilesDecoded(visible.map(tile => tile.index));
   ctx.save();
-  for (const { index, image: loaded, x0, x1, k } of visible) {
+  for (const { index, image: loaded, x0, x1, k, preview } of visible) {
+    ctx.imageSmoothingEnabled = preview;
     // Tuile déjà décodée hors du fil du jeu si possible : rien à préparer au passage d'une sous-zone.
     const source = decodedTiles.get(index)?.bitmap || loaded;
     const top = Math.round(m.groundY - GROUND_Y * k), bottom = Math.round(m.groundY + (TILE_H - GROUND_Y) * k);
+    // Ni tuile ni aperçu (outils sans écran de chargement) : un ciel uni.
+    if (!source) { ctx.fillStyle = '#a9d3ec'; ctx.fillRect(x0, 0, x1 - x0, height); continue; }
     const sw = source.width, sh = source.height;
     ctx.drawImage(source, 0, 0, sw, sh, x0, top, x1 - x0, bottom - top);
     // Au-dessus et en dessous de la tuile : on prolonge sa première et sa dernière ligne (ciel, chaussée).
@@ -155,7 +189,6 @@ export function drawPlateWorld(renderer, state) {
     if (bottom < height) ctx.drawImage(source, 0, sh - 1, sw, 1, x0, bottom, x1 - x0, height - bottom);
   }
   ctx.restore();
-  return true;
 }
 
 /** Panneau crème peint au-dessus de la porte du bâtiment : le jeu n'y ajoute que le texte. */

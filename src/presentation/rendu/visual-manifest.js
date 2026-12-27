@@ -1,5 +1,5 @@
 import { fixedWorldAssets } from './fixed-world-assets.js';
-import { plateAssets } from '../carte/carte-plate.js';
+import { plateAssets, platePreviewAssets } from '../carte/carte-plate.js';
 import { minorUltimateAssets } from '../effets/minor-ultimate-art.js';
 import { minorCorrectionAssets } from '../personnages/minor-animation-sprites.js';
 import { minorLocomotionAssets } from '../personnages/minor-locomotion-sprites.js';
@@ -7,6 +7,7 @@ import { minorLocomotionAssets } from '../personnages/minor-locomotion-sprites.j
 export const visualManifest = {
   ...fixedWorldAssets,
   ...plateAssets,
+  ...platePreviewAssets,
   ...minorUltimateAssets,
   ...minorCorrectionAssets,
   ...minorLocomotionAssets,

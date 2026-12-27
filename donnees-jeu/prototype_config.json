@@ -75,68 +75,10 @@
     "zone_flash_seconds": 2.2,
     "conversion_flash_seconds": 1,
     "npc_height_multiplier": 0.92,
-    "animation_walk_hz": 2.2,
-    "background_parallax_ratio": 0.22,
-    "building_height_ratios": [
-      0.52,
-      0.6,
-      0.48
-    ],
-    "building_width_ratios": [
-      0.24,
-      0.2,
-      0.22
-    ],
     "building_x_ratios": [
       0.02,
       0.68
     ],
-    "building_tone": "#b2b9b5",
-    "building_edge": "#7e8985",
-    "window_tone": "#8e9b97",
-    "ground_tone": "#737d78",
-    "ground_edge": "#4e5b55",
-    "neutral_tone": "#6d7675",
-    "outline_tone": "#2e3737",
-    "skin_tone": "#c5b9a3",
-    "biome_palettes": {
-      "paris_19e": {
-        "sky": "#e0e8e8",
-        "far": "#c5d0ce",
-        "accent": "#718f91",
-        "landmark": "CAFÉ"
-      },
-      "banlieue": {
-        "sky": "#e3e6e3",
-        "far": "#c9cfca",
-        "accent": "#8a9782",
-        "landmark": "MARCHÉ"
-      },
-      "periurbain_usine": {
-        "sky": "#e2e2de",
-        "far": "#c9cbc6",
-        "accent": "#929183",
-        "landmark": "USINE"
-      },
-      "campagne": {
-        "sky": "#e7e8dd",
-        "far": "#ccd2c0",
-        "accent": "#81906e",
-        "landmark": "VILLAGE"
-      },
-      "retraites": {
-        "sky": "#e8e5df",
-        "far": "#d2d0c5",
-        "accent": "#8d9d89",
-        "landmark": "SQUARE"
-      },
-      "quartiers_riches": {
-        "sky": "#e4e5e8",
-        "far": "#cbd0d5",
-        "accent": "#94969d",
-        "landmark": "AVENUE"
-      }
-    },
     "factions": {
       "melenchon": {
         "name": "Mélenchon",
@@ -165,14 +107,8 @@
       "macron": { "name": "Macron", "symbol": "M", "color": "#1f3b73" }
     },
     "infrastructure": {
-      "width_ratio": 0.2,
-      "faction_width_ratio": 0.16,
-      "height_ratio": 0.46,
       "banknote_width": 72,
-      "banknote_height": 28,
-      "paper_tone": "#f5f0d8",
-      "printer_tone": "#8d9692",
-      "construction_flash_seconds": 1
+      "banknote_height": 28
     }
   }
 }
