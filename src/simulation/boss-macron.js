@@ -589,8 +589,8 @@ export class BossMatch {
         out.push({ type: 'SetCampaignActive', candidateId: c.id, active: true }, { type: 'Move', candidateId: c.id, axis });
         continue;
       }
-      // Les renforts se battent moins bien que Macron (réglage sbire_ai) : ils gênent plus qu’ils n’achèvent.
-      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands({ ...s, ai_difficulty: this.rules.sbire_ai }, this.baseConfig, c.id))); continue; }
+      // Attal et Retailleau se battent comme dans la campagne (même IA, même difficulté que la partie).
+      if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands(s, this.baseConfig, c.id))); continue; }
       if (c.id === BOSS_IDS.macron && s.stage === 'perron') { out.push(...this.macronPerronCommands(c, player)); continue; }
       // Palais : Macron et son double se battent au corps à corps.
       out.push(...this.spaced(c, player, fighters, aiCombatCommands(s, this.config, c, player, this.rules.melee_tempo.palais).filter(cmd => cmd.type !== 'Dash')));
@@ -691,17 +691,17 @@ export class BossMatch {
     Object.assign(macron.combat, { knockback_velocity: 0, attack_id: null });
     // Le double sort du vrai Macron (fondu), puis chacun file à sa place : le vrai toujours à droite.
     const double = this.bossFighter(BOSS_IDS.double, 'macron', macron.x, 1);
-    // Les renforts et le double frappent moins fort que Macron (sbire_damage_ratio) : tous se battent, sans écraser le joueur.
+    // Le double frappe moins fort que Macron (sbire_damage_ratio) : c’est une illusion, il disparaît au premier coup.
     Object.assign(double, { boss_double: true, facing: 1, boss_alpha: 0, debate_damage_multiplier: this.rules.sbire_damage_ratio ?? 1 });
     s.candidates.push(double);
     b.splits++; b.next_split_tick = null; b.split_tick = s.tick;
     // Premier dédoublement : il appelle ses renforts, Attal par la porte de gauche, Retailleau par celle de droite.
     const helpers = b.splits === 1;
     if (helpers) {
-      const hp = this.rules.sbire_hp;
+      // Autant de vie que leur candidat dans la campagne, et les mêmes coups (choix de Théo : tous ensemble, à pleine force).
+      const hp = this.baseConfig.balance.candidate_combat.resistance_max;
       const attal = this.bossFighter(BOSS_IDS.attal, 'attal', PALAIS_DOORS.left, hp), retailleau = this.bossFighter(BOSS_IDS.retailleau, 'retailleau', PALAIS_DOORS.right, hp);
-      const ratio = this.rules.sbire_damage_ratio ?? 1;
-      Object.assign(attal, { facing: 1, boss_alpha: 0, debate_damage_multiplier: ratio }); Object.assign(retailleau, { facing: -1, boss_alpha: 0, debate_damage_multiplier: ratio });
+      Object.assign(attal, { facing: 1, boss_alpha: 0 }); Object.assign(retailleau, { facing: -1, boss_alpha: 0 });
       s.candidates.push(attal, retailleau);
     }
     b.split_plan = { left, right, helpers, helper_left: Math.max(bounds.min, left - HELPER_GAP), helper_right: Math.min(bounds.max, right + HELPER_GAP) };
