@@ -8,6 +8,9 @@ import { scarfBody } from './scarf-character.js';
 import { drawScarfTransition } from './scarf-transition.js';
 import { standingSpriteMotion, applyNpcStandingMotion, drawStandingSprite } from '../personnages/standing-sprite-motion.js';
 import { karcherAtlas, karcherPose } from './karcher.js';
+import { chainsawAtlas, chainsawPose } from './chainsaw.js';
+import { europeSheet, glucksmannEuropeAtlas, glucksmannEuropeGuardAtlas } from './glucksmann-europe.js';
+const ownSheets = { karcher: karcherAtlas, chainsaw: chainsawAtlas, europe_glucksmann: glucksmannEuropeAtlas, europe_glucksmann_guard: glucksmannEuropeGuardAtlas };
 
 // Deux têtes de CRS sur la même planche de poses (v2 : barbu, visière relevée, comme crs-1).
 const crsSheets = { wall_b: { ...ultimateAtlases.wall, sprite: 'ultimate-wall-v2' } };
@@ -57,7 +60,9 @@ export function ultimateCharacterPose(entity, state, config) {
   const effect = entity.ultimate_effect?.expires_tick > state.tick ? entity.ultimate_effect.kind : null;
   // Lisnard au Kärcher : planche dédiée pendant tout l'arrosage, comme le gilet jaune de Mélenchon.
   if (effect === 'KARCHER') return { sheet:'karcher', frame:karcherPose(state.powers.findLast(p => p.owner_id === entity.id && p.kind === 'KARCHER'), state, hz) };
-  const transformed = entity.bardella_form ? 'bardella' : effect === 'EUROPE' ? 'europe' : null;
+  // Tronçonneuse : planche dédiée pendant toute la charge, comme le Kärcher.
+  if (effect === 'CHAINSAW') { const power = state.powers.findLast(p => p.owner_id === entity.id && p.kind === 'CHAINSAW'); return { sheet:'chainsaw', frame:chainsawPose(power, state, hz), direction:power?.direction }; }
+  const transformed = entity.bardella_form ? 'bardella' : effect === 'EUROPE' ? europeSheet(entity) : null;
   if (transformed) {
     const bardella = transformed === 'bardella';
     let frame = 0;
@@ -86,7 +91,7 @@ export function ultimateCharacterPose(entity, state, config) {
 }
 
 function ready(renderer, sheet) {
-  const atlas = sheet === 'wave_effect' ? waveEffectAtlas : sheet === 'karcher' ? karcherAtlas : ultimateGuardAtlases[sheet] || ultimateAtlases[sheet] || crsSheets[sheet];
+  const atlas = sheet === 'wave_effect' ? waveEffectAtlas : ownSheets[sheet] || ultimateGuardAtlases[sheet] || ultimateAtlases[sheet] || crsSheets[sheet];
   if (!atlas) return null;
   const image = renderer.assets.get(atlas.sprite);
   if (!image) { void renderer.assets.load(atlas.sprite); return null; }
@@ -109,7 +114,7 @@ export function drawUltimateCharacter(renderer, entity, x, state) {
     source = { atlas: scarf.atlas, image };
     pose = { ...pose, frame: scarf.frame };
   }
-  if (['europe','bardella'].includes(pose.sheet)) {
+  if (['europe','europe_glucksmann','bardella'].includes(pose.sheet)) {
     renderer.ultimateMotionTracker ??= new MelenchonMotionTracker();
     const walking = entity.moving && [1,2].includes(pose.frame);
     const frame = renderer.ultimateMotionTracker.walk(entity,state,renderer.config,walking);

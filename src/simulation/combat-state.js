@@ -42,6 +42,7 @@ export const targetable = actor => canBeHit(actor) && actor.role !== 'HOLOGRAMME
 // et habitants ne les visent ni ne les touchent.
 const mayHitPress = actor => actor.role === 'CANDIDAT' || actor.role === 'HOLOGRAMME';
 export const enemies = (a, b) => a.id !== b.id && canBeHit(a) && targetable(b) && team(a) !== team(b) && (!isPress(b) || mayHitPress(a));
+export const chainsawActive = (state, c) => c?.ultimate_effect?.kind === 'CHAINSAW' && c.ultimate_effect.expires_tick > state.tick;
 export const europeActive = (state, c) => c.ultimate_effect?.kind === 'EUROPE' && c.ultimate_effect.expires_tick > state.tick;
 export const interrupted = actor => actor.combat && (charging(actor) || actor.dash_active || actor.combat.stun_ticks > 0 || actor.combat.hitstop_ticks > 0 || !!actor.combat.attack_id);
 export const movementBlocked = actor => actor.combat && (actor.combat.rooted || actor.combat.charge_active || actor.dash_active || actor.combat.stun_ticks > 0 || actor.combat.hitstop_ticks > 0 || !!actor.combat.attack_id && actor.combat.jump_tick == null || actor.combat.dive_tick != null);
@@ -98,7 +99,7 @@ export function hit(sim, source, target, spec, attackId) {
   const { state, config } = sim;
   // Au sol après une chute, puis pendant le relevé : intouchable.
   if (state.tick < (target.combat?.invulnerable_until_tick ?? -1)) return null;
-  if (target.dash_active && state.tick <= target.dash_invulnerable_until_tick) { sim.emit('DashEvadedHit', { candidate_id: target.id, attack_id: attackId }); return null; }
+  if (target.dash_active && state.tick <= target.dash_invulnerable_until_tick && !spec.ignore_dash) { sim.emit('DashEvadedHit', { candidate_id: target.id, attack_id: attackId }); return null; }
   if (target.role === 'CANDIDAT') dismountVehicle(target);
   // Le coup d’un hologramme compte comme le coup de Mélenchon qu’il imite.
   if (spec.mirror_kind) spec = { ...spec, kind: spec.mirror_kind };
@@ -164,7 +165,7 @@ export function hit(sim, source, target, spec, attackId) {
   if (!protectedHit) target.combat.hitstop_ticks = Math.max(target.combat.hitstop_ticks, stop);
   // Chute au sol : coup final du combo ou coup chargé sur un candidat encore debout.
   if (!protectedHit && target.role === 'CANDIDAT' && !target.is_ko && !revived && !(state.debate_bounds && target.debate_hp <= 0)
-    && (spec.kind === 'CHARGED' && !spec.partial || spec.step === 3 && ['CANDIDATE', 'SCARF'].includes(spec.kind) || ['WAVE', 'BARRIER'].includes(spec.kind))) knockDown(sim, target);
+    && (spec.kind === 'CHARGED' && !spec.partial || spec.step === 3 && ['CANDIDATE', 'SCARF'].includes(spec.kind) || ['WAVE', 'BARRIER', 'CHAINSAW'].includes(spec.kind))) knockDown(sim, target);
   // Encaisser un coup d’un candidat (ou de ses invocations) remplit aussi l’ultime.
   if (target.role === 'CANDIDAT' && result.damage > 0 && !target.is_ko && (source.role === 'CANDIDAT' || source.temporary)) hitTakenCharge(sim, target, !!spec.strong);
   source.combat.hitstop_ticks = Math.max(source.combat.hitstop_ticks, stop);

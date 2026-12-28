@@ -2,6 +2,7 @@ import { drawUltimateEffect, scarfPose } from './ultimate-sprites.js';
 import { scarfHand, scarfGrip } from './scarf-character.js';
 import { usesScarfWeapon } from '../personnages/scarf-costume.js';
 import { drawKarcherJet } from './karcher.js';
+import { drawChainsawTrail } from './chainsaw.js';
 
 export function drawStyleEffects(renderer, state) {
   const { ctx, metrics:m, config }=renderer,hz=config.balance.simulation_architecture.fixed_tick_hz;
@@ -9,6 +10,7 @@ export function drawStyleEffects(renderer, state) {
   ctx.save();
   for(const power of state.powers) {
     if(power.kind==='KARCHER'){const owner=state.candidates.find(c=>c.id===power.owner_id);if(owner)drawKarcherJet(renderer,owner,power,state);}
+    if(power.kind==='CHAINSAW'){const owner=state.candidates.find(c=>c.id===power.owner_id);if(owner)drawChainsawTrail(renderer,owner,power,state);}
     if(power.fire_zone?.expires_tick>state.tick) {
       const radius=config.balance.specials.fire.radius*m.pixelsPerUnit;
       // Conserver la taille des flammes et descendre leur sprite : sa base

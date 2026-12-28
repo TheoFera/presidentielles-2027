@@ -131,7 +131,7 @@ test('Catalogue : suit les styles et les candidats mineurs du jeu', () => {
   assert.deepEqual(STYLE_UNLOCKS, Object.fromEntries(Object.entries(CAMPAIGN_STYLES).map(([f, styles]) => [f, styles.map(s => s.id)])));
   assert.deepEqual(MINOR_UNLOCKS, MINOR_FACTIONS);
   assert.deepEqual(DEFAULT_UNLOCKED, Object.values(DEFAULT_UNLOCKS).flat());
-  assert.deepEqual(DEFAULT_UNLOCKED, ['melenchon_universaliste', 'le_pen_souverainiste', 'philippe_gestionnaire']);
+  assert.deepEqual(DEFAULT_UNLOCKED, ['melenchon_universaliste', 'le_pen_souverainiste', 'philippe_notable']);
   assert.equal(UNLOCKABLE_IDS.length, 16);
   assert.equal(NEWSLETTER_CONSENT_VERSION, ACCOUNT_NEWSLETTER_VERSION, 'Le texte de la case et sa version doivent changer ensemble.');
 });
@@ -141,7 +141,7 @@ test('K.-O. : noté pendant la partie, gagné seulement à la fin normale', () =
   const player = { role: 'CANDIDAT', faction_id: 'melenchon' };
   recordKnockout(state, player, { role: 'CANDIDAT', minor: true, faction_id: 'roussel' });
   recordKnockout(state, player, { role: 'CANDIDAT', minor: false, faction_id: 'le_pen', current_campaign_style: 'le_pen_zemmouriste' });
-  recordKnockout(state, player, { role: 'CANDIDAT', minor: false, faction_id: 'philippe', current_campaign_style: 'philippe_gestionnaire' }); // style de départ
+  recordKnockout(state, player, { role: 'CANDIDAT', minor: false, faction_id: 'philippe', current_campaign_style: 'philippe_notable' }); // style de départ
   // K.-O. porté par un militant du joueur : ne compte pas, il faut le faire soi-même.
   recordKnockout(state, { role: 'MILITANT', faction_id: 'melenchon' }, { role: 'CANDIDAT', minor: true, faction_id: 'arthaud' });
   // Les ultimes font partie du candidat : un hologramme qui met K.-O. compte.

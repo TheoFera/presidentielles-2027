@@ -167,7 +167,7 @@ Se connecter avec Google/Apple **n'est pas** un consentement. Si le texte change
 ## Progression : candidats débloqués
 
 - **Au départ** : Mélenchon universaliste, Le Pen (style de départ, libellé « Protectionniste ») et Édouard Philippe
-  (`melenchon_universaliste`, `le_pen_souverainiste`, `philippe_gestionnaire`).
+  (`melenchon_universaliste`, `le_pen_souverainiste`, `philippe_notable` : Notable local de Lisnard depuis le 28/12 ; les comptes plus anciens gardent aussi `philippe_gestionnaire`).
 - **Verrouillés** : les 6 autres styles et les 6 candidats mineurs (en Débat télé). Nouveau style ou nouveau mineur :
   l'ajouter à `src/simulation/unlock-catalog.js` (un test le rappelle s'il manque).
 - **Règle** : mettre K.-O. **soi-même** (son propre candidat, ses projectiles et son ultime, y compris les unités qu’elle invoque ; pas ses militants ni ses gardes) un candidat sans style, ou un candidat principal portant un style non débloqué,

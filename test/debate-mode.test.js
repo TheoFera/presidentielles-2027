@@ -609,9 +609,9 @@ test('Ultimes lancés depuis un balcon : invocations, vague, cocktail et bulles 
     match.step([{ type: 'ActivateUltimate', candidateId: player.id }]);
     return { match, player, balcony };
   };
-  // Philippe : les CRS se posent sur le balcon (celui qui dépasse du bord tombe sur la scène).
+  // Édouard Philippe : les CRS se posent sur le balcon (celui qui dépasse du bord tombe sur la scène).
   {
-    const { match, player, balcony } = launch(fighter('philippe', 'philippe_europeiste'), fighter('le_pen', 'le_pen_souverainiste'));
+    const { match, player, balcony } = launch(fighter('edouard_philippe', 'edouard_philippe_standard'), fighter('le_pen', 'le_pen_souverainiste'));
     const guards = match.state.temporary_units.filter(u => u.role === 'CRS');
     assert.ok(guards.length > 0);
     run(match, () => [], 40);

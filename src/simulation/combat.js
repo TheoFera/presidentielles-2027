@@ -7,7 +7,7 @@ import { startStyleUltimate, updateStyleTemporary, updateMolotov, updateStyleEff
 import { combatDelta, combatPosition } from './combat-geometry.js';
 import { distance, stableIdOrder } from './territory.js';
 import { moveNpcTowards } from './tasks.js';
-import { canBeHit, combatActors, findCombatActor, combatState, enemies, hit, interrupted, nearestEnemy, visitNearbyCombatActors } from './combat-state.js';
+import { canBeHit, chainsawActive, combatActors, findCombatActor, combatState, enemies, hit, interrupted, nearestEnemy, visitNearbyCombatActors } from './combat-state.js';
 import { withNpcProximity, updateNpcProximity } from './npc-proximity.js';
 import { truceFilter } from './ai-balance.js';
 import { FACTIONS } from './world.js';
@@ -49,7 +49,7 @@ export function attackInput(sim, actor, type) {
     return;
   }
   if (!actor.campaign_active || actor.is_ko || actor.eliminated || actor.campaign_debate_id || actor.crisis_meeting_id && type !== 'Jump'
-    || c.stun_ticks) return;
+    || c.stun_ticks || chainsawActive(sim.state, actor)) return;
   // Le saut interrompt un coup, sauf la réception d’un plongeon (sinon, plongeons à l’infini).
   const diveRecovery = sim.state.attacks.some(a => a.id === c.attack_id && a.kind === 'DIVE');
   if (type === 'Jump' && !airborne(actor) && !diveRecovery && Math.abs(c.knockback_velocity) <= 0.02) {
@@ -182,7 +182,7 @@ function comboCancel(sim, actor) {
 function startCandidateAttack(sim, actor) {
   const c = actor.combat; const b = sim.config.balance;
   const cancel = comboCancel(sim, actor);
-  if (actor.campaign_debate_id || actor.crisis_meeting_id || actor.eliminated || c.lizard || actor.ultimate_effect?.kind === 'KARCHER' || c.buffer_until_tick < sim.state.tick || interrupted(actor) && !cancel || !actor.campaign_active || actor.is_ko) return;
+  if (actor.campaign_debate_id || actor.crisis_meeting_id || actor.eliminated || c.lizard || ['KARCHER', 'CHAINSAW'].includes(actor.ultimate_effect?.kind) || c.buffer_until_tick < sim.state.tick || interrupted(actor) && !cancel || !actor.campaign_active || actor.is_ko) return;
   // Pas de plongeon au ras du sol : l’appui reste en mémoire jusqu’à la hauteur minimale.
   if (diving(actor) || airborne(actor) && c.height < b.candidate_combat.dive_min_height) return;
   c.buffer_until_tick = -1;

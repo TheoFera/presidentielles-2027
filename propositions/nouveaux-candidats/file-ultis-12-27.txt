@@ -1,0 +1,3 @@
+glucksmann-europe-v1 ../../assets/images/candidats/glucksmann/glucksmann-base-v5.png nouveau/gabarit-europe-12.png
+glucksmann-europe-garde-v1 ../../assets/images/candidats/glucksmann/glucksmann-base-v5.png ../../assets/images/pouvoirs/europe-guard-v2.png
+lisnard-tronconneuse-v1 ../../assets/images/candidats/philippe/styles/character-style-lisnard-maires.png ../../assets/images/pouvoirs/lisnard-karcher-v1.png

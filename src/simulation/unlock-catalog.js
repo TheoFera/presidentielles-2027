@@ -10,7 +10,7 @@
 export const STYLE_UNLOCKS = {
   melenchon: ['melenchon_universaliste', 'melenchon_communautariste', 'melenchon_populiste'],
   le_pen: ['le_pen_souverainiste', 'le_pen_zemmouriste', 'le_pen_gouvernement'],
-  philippe: ['philippe_gestionnaire', 'philippe_notable', 'philippe_europeiste'],
+  philippe: ['philippe_notable', 'philippe_gestionnaire', 'philippe_europeiste'],
 };
 /** Candidats mineurs (identifiant de camp), tous verrouillés au départ. */
 export const MINOR_UNLOCKS = ['glucksmann', 'roussel', 'arthaud', 'dupont_aignan', 'retailleau', 'attal', 'durif', 'riner', 'edouard_philippe', 'macron'];

@@ -5,7 +5,7 @@ import {campaignConfig} from '../scripts/validate-campaign.mjs';
 import {GameSimulation} from '../src/simulation/game-simulation.js';
 import {activateUltimate,beginCombatTick,updateCombat,cancelCurrentAttack} from '../src/simulation/combat.js';
 import {tryBardellisation,surgeMotionPlan} from '../src/simulation/style-ultimates.js';
-import {withEuropeUltimate} from './reserve-ultimates.js';
+import {withEuropeUltimate,withWallUltimate} from './reserve-ultimates.js';
 import {ultimateAtlases} from '../src/presentation/effets/ultimate-sprite-data.js';
 import {waveEffectAtlas} from '../src/presentation/effets/wave-sprites.js';
 import {ultimateGuardAtlases} from '../src/presentation/effets/ultimate-guard-sprites.js';
@@ -294,8 +294,8 @@ test('Europe : bouclier uniquement après une riposte confirmée, puis dispariti
   assert.ok(ultimateAtlases.bardella.clips[0]);assert.ok(ultimateAtlases.bardella.clips[15]);
 });
 test('Les vrais pouvoirs et unités sélectionnent leurs animations sans modifier la simulation',()=>{
-  const cases=[['le_pen','le_pen_souverainiste','wave'],['melenchon','melenchon_populiste','fire'],['melenchon','melenchon_communautariste','surge'],['philippe','philippe_europeiste','wall'],['le_pen','le_pen_zemmouriste','zemmour'],['le_pen','le_pen_gouvernement','bardella'],['philippe','philippe_europeiste','europe']];
-  for(const [faction,style,sheet]of cases)(sheet==='europe'?withEuropeUltimate:run=>run())(()=>{
+  const cases=[['le_pen','le_pen_souverainiste','wave'],['melenchon','melenchon_populiste','fire'],['melenchon','melenchon_communautariste','surge'],['philippe','philippe_europeiste','wall'],['philippe','philippe_europeiste','chainsaw'],['le_pen','le_pen_zemmouriste','zemmour'],['le_pen','le_pen_gouvernement','bardella'],['philippe','philippe_europeiste','europe']];
+  for(const [faction,style,sheet]of cases)(sheet==='europe'?withEuropeUltimate:sheet==='wall'?withWallUltimate:run=>run())(()=>{
     const sim=make(),state=sim.state,c=state.candidates.find(c=>c.faction_id===faction);
     c.current_campaign_style=style;c.special_charge=config.balance.special_charge.required_points;state.npcs=[];
     activateUltimate(sim,c);assert.equal(c.special_charge,0,style);
@@ -379,7 +379,7 @@ test('Écharpe : tissu raccordé au poing entier, portée et sol du débat conse
   }
 });
 
-test('CRS : ils marchent dans le sens de Lisnard et sur la pose debout animée, sans piétiner',()=>{
+test('CRS : ils marchent dans le sens de leur candidat et sur la pose debout animée, sans piétiner',()=>withWallUltimate(()=>{
   const sim=make(),state=sim.state,c=state.candidates.find(c=>c.faction_id==='philippe');
   c.current_campaign_style='philippe_europeiste';c.special_charge=config.balance.special_charge.required_points;
   state.npcs=[];state.candidates=[c];activateUltimate(sim,c);
@@ -400,7 +400,7 @@ test('CRS : ils marchent dans le sens de Lisnard et sur la pose debout animée, 
   const r=recordingRenderer();guards[0].moving=true;
   assert.equal(drawUltimateCharacter(r,guards[0],100,state),true);
   assert.equal(r.calls.filter(c=>c[0]==='drawImage').length,3);
-});
+}));
 
 test('CRS : deux têtes sur la même planche, la même que leur portrait', () => {
   const ids = Array.from({ length: 12 }, (_, i) => `boss:crs:${i}`);
