@@ -1,0 +1,14 @@
+Duel arcade — enregistrements et bruitages du jeu
+
+
+Les extraits suivants sont publiés sous licence CC0 (https://creativecommons.org/publicdomain/zero/1.0/).
+
+- Efforts féminins — martian, female grunts breaths (https://freesound.org/people/martian/sounds/218908/)
+- Efforts masculins — Nox_Sound, Voice_Male_Attack_Mono (https://freesound.org/people/Nox_Sound/sounds/474651/)
+- Réactions féminines — mvVoiceActing, Girl Taking Damage (https://freesound.org/people/mvVoiceActing/sounds/218190/)
+- Réaction masculine — mrickey13, PlayerHurt2 (https://freesound.org/people/mrickey13/sounds/515624/)
+- Déplacements d’air — agaudiodesigns, Whooshes (https://freesound.org/people/agaudiodesigns/sounds/500559/)
+- Frappes — 37 Hits/Punches, qubodup, independent.nu (https://opengameart.org/content/37-hitspunches)
+- Percussions, appuis et projections — Kenney, Impact Sounds (https://kenney.nl/assets/impact-sounds) et Sci-Fi Sounds (https://kenney.nl/assets/sci-fi-sounds)
+
+Les enregistrements de Kenney et de qubodup proviennent du catalogue public de bruitages CC0 (https://github.com/Mcamento8/open-game-sfx-index/blob/main/ATTRIBUTION.md). Les voix proviennent d’enregistrements de Freesound, sans clonage. Les extraits ont été découpés, filtrés, superposés et ajustés en vitesse et en volume. Aucun son des jeux de référence n’a été repris.

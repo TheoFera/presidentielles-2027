@@ -85,7 +85,8 @@ export async function buildPages(output = defaultTarget, { webp = true, app = fa
   const adsFiles = (await readdir(root)).filter(name => ['ads.txt', 'app-ads.txt'].includes(name));
   // Manifeste et icônes PNG (gardées en PNG : l'iPhone n'accepte pas le WebP pour l'icône d'accueil).
   const homeScreen = ['manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-apple-180.png'];
-  const files = [...code, 'confidentialite.html', 'conditions.html', ...homeScreen, ...adsFiles, ...await licenseFiles()];
+  const combatAudio = ['assets/audio/duel-arcade.mp3', 'assets/audio/credits.txt'];
+  const files = [...code, 'confidentialite.html', 'conditions.html', ...homeScreen, ...adsFiles, ...combatAudio, ...await licenseFiles()];
   const images = new Set();
   for (const file of code) {
     const source = await readFile(resolve(root, file), 'utf8');

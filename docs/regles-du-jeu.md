@@ -35,9 +35,9 @@ Une Campagne lancée depuis le menu commence par une courte scène (`campaign_in
 
 La musique change selon le moment : menu, campagne, combat, soirée électorale, Débat télé, et une musique par phase du boss, qui part quand Macron coupe le faux générique. Une couche « tension » s’ajoute dans les trois derniers mois de campagne, quand le boss est affaibli ou quand un candidat est presque K.-O. en débat.
 
-Le souffle d’une attaque et son impact se distinguent à l’oreille. Un sifflement aigu indique qu’une esquive a évité un coup. Pendant une charge, les pulsations montent puis une note claire signale la pleine puissance. Les combats alentour, les sirènes, les raids et les coups contre les façades s’entendent à proximité et suivent leur position à gauche ou à droite.
+Quand un coup part, on entend le mouvement du bras. L’impact ne retentit que si le coup touche. Les deux directs et la frappe finale ont chacun un son distinct. Un claquement métallique signale une esquive réussie. Le souffle de la charge monte jusqu’à la note qui indique la pleine puissance. Les combats alentour, les sirènes, les raids et les coups contre les façades suivent leur position à gauche ou à droite.
 
-Les coups forts, chargés et plongeants peuvent s’accompagner d’un cri d’effort. Les personnages touchés peuvent aussi réagir. Les voix synthétiques utilisent deux registres et suivent la silhouette du personnage, y compris lors d’une transformation. Pour garder les impacts audibles, les cris sont espacés et la musique baisse brièvement lors des frappes puissantes et des K.-O.
+Les cris d’effort et les réactions aux coups utilisent des enregistrements de voix féminines et masculines. La voix suit la silhouette du personnage, y compris lors d’une transformation. Pour garder les impacts audibles, les cris sont espacés et la musique baisse brièvement lors des frappes puissantes et des K.-O. Le bruit de chute accompagne l’arrivée au sol.
 
 ## Pause
 

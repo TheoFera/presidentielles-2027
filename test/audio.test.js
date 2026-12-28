@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { combatBank, combatClips } from '../src/presentation/interface/combat-sounds.js';
 import { GameAudio, TRACKS, CUES, spatialCues, soundCues, SoundDirector } from '../src/presentation/interface/audio.js';
 
 test('Musiques : chaque mesure fait 16 doubles croches et la mélodie tient dans la grille d’accords', () => {
@@ -171,6 +172,88 @@ test('Local fermé : un seul rideau, entendu de loin quand il est à nous', () =
   const other = [{ ...events[0], owner_id: 'b' }];
   assert.deepEqual(soundCues(other, 0, 'moi', 'a').cues, []);
   assert.deepEqual(spatialCues(other, 0, campaign(other), { listenerX: 100 }).map(s => s.cue), ['slam']);
+});
+
+test('Combat : la charge complète distingue la projection du coup relâché trop tôt', () => {
+  const local = { id: 'moi', faction_id: 'le_pen' };
+  const attack = { id: 'c', kind: 'CHARGED', partial: false };
+  const state = { candidates: [local], attacks: [attack] };
+  const events = [
+    { id: 'event:1', type: 'AttackStarted', kind: 'CHARGED', attack_id: 'c', actor_id: 'moi' },
+    { id: 'event:2', type: 'HitResolved', source_id: 'moi', attack_id: 'c', strong: true },
+  ];
+  const cues = () => soundCues(events, 0, 'moi', 'le_pen', state).cues;
+  assert.deepEqual(cues(), ['swing-heavy', 'charged-f', 'hit-charged']);
+  local.bardella_form = true;
+  assert.equal(cues()[1], 'charged-h');
+  attack.partial = true;
+  assert.deepEqual(cues(), ['swing-heavy', 'effort-h', 'hit-heavy']);
+  events.pop();
+  assert.deepEqual(cues(), ['swing-heavy', 'effort-h']);
+});
+
+test('Combat : prises séparées, variantes alternées et décalage MP3 compensé', () => {
+  const data = new Float32Array(12900);
+  data[120] = .8;
+  const bank = combatBank({ sampleRate: 1000, duration: 12.9, getChannelData: () => data });
+  const starts = [], player = { start: (...args) => starts.push(args) };
+  for (const [name, clips] of Object.entries(combatClips)) {
+    assert.ok(CUES.includes(name), name);
+    for (const [begin, duration] of [...clips, clips[0]]) {
+      bank.start(player, name, 5);
+      const [when, offset, length] = starts.at(-1);
+      assert.equal(when, 5);
+      assert.equal(Math.round(offset * 1000), begin + 46);
+      assert.equal(Math.round(length * 1000), duration);
+      assert.ok(offset + length < 12.9);
+    }
+  }
+  const intervals = Object.values(combatClips).flat().sort(([a], [b]) => a - b);
+  for (let i = 1; i < intervals.length; i++) {
+    const [start, length] = intervals[i - 1];
+    assert.ok(start + length + 50 <= intervals[i][0]);
+  }
+  assert.throws(() => combatBank({ duration: 1 }), /incomplète/);
+});
+
+test('Combat mobile : les sons extérieurs se partagent trois places et les impacts restent prioritaires', t => {
+  const original = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: true });
+  t.after(() => { if (original) globalThis.matchMedia = original; else delete globalThis.matchMedia; });
+  const audio = new GameAudio(null), sources = [];
+  audio.ctx = { state: 'running', currentTime: 0, createBufferSource() {
+    const source = { connect() {}, playbackRate: {}, start(...args) { this.args = args; } };
+    sources.push(source);
+    return source;
+  } };
+  const data = new Float32Array(12805);
+  data[74] = .8;
+  audio.combatBank = combatBank({ sampleRate: 1000, duration: 12.805, getChannelData: () => data });
+  audio.play('swing-heavy');
+  audio.play('effort-f');
+  for (const name of ['pain-h', 'thud', 'scuffle', 'dash']) audio.play(name, { distant: true });
+  assert.equal(audio.distantVoices, 3);
+  assert.equal(sources.length, 5);
+  assert.deepEqual(sources[2].args, [.005, 11.991, .351]);
+  audio.play('land');
+  assert.equal(sources.length, 5);
+  for (const name of ['hit', 'hit-second', 'hurt', 'dodge']) audio.play(name);
+  assert.equal(sources.length, 8);
+  for (const source of sources) source.onended();
+  assert.equal(audio.voices, 0);
+  assert.equal(audio.distantVoices, 0);
+  // Même si les sons du combo occupent les cinq places ordinaires, le joueur
+  // doit entendre la réaction de l'adversaire et sa chute.
+  audio.ctx.currentTime = 2;
+  for (const name of ['swing', 'hit-second', 'swing-heavy', 'effort-f', 'hit']) audio.play(name);
+  assert.equal(audio.voices, 5);
+  const state = { local_candidate_id: 'moi', candidates: [{ id: 'moi', x: 2 }, { id: 'autre', x: 3 }] };
+  const events = [
+    { type: 'CandidateKnockedDown', id: 'event:1', candidate_id: 'autre', tick: 40 },
+    { type: 'HitResolved', id: 'event:2', source_id: 'moi', target_id: 'autre', strong: true, tick: 40 },
+  ];
+  for (const { cue, direct } of spatialCues(events, 0, state, { listenerX: 2 })) audio.play(cue, { distant: true, direct });
+  assert.equal(audio.voices, 7);
 });
 
 test('Volumes : musique et bruitages conservés indépendamment du bouton muet', () => {
