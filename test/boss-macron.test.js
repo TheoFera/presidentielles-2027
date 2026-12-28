@@ -294,8 +294,10 @@ test('Phase 1 gagnée en frappant sans arrêt : la sortie vers le palais se joue
   s.boss.wave = config.balance.boss_macron.crs_waves.length - 1; s.boss.gun = null;
   p.x = macron.x - 0.8; p.facing = 1; p.debate_hp = 999; macron.debate_hp = 0.5;
   const xs = [];
-  for (let i = 0; i < hz * 3 && s.stage === 'perron'; i++) { match.step(i % 2 ? [] : [{ type: 'Attack', candidateId: p.id }]); if (s.boss.scene?.id === 'vers_palais') xs.push(macron.x); }
-  assert.ok(xs.length > hz * 2, 'la scène ne doit pas être sautée');
+  let spoken = 0;
+  for (let i = 0; i < hz * 8 && s.stage === 'perron'; i++) { match.step(i % 2 ? [] : [{ type: 'Attack', candidateId: p.id }]); if (s.boss.scene?.id === 'vers_palais') { xs.push(macron.x); if (s.tick < s.boss.scene.lines[0].to) spoken++; } }
+  assert.ok(xs.length > hz * 4, 'la scène ne doit pas être sautée');
+  assert.ok(spoken >= hz * 2.3, `réplique coupée après ${(spoken / hz).toFixed(1)} s`);
   // Macron marche vers la porte pas à pas (pas de téléportation).
   for (let i = 1; i < xs.length; i++) assert.ok(Math.abs(xs[i] - xs[i - 1]) < 0.5);
 });
