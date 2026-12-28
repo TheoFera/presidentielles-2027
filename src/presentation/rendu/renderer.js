@@ -45,9 +45,10 @@ async function prepareImage(id, image, bitmaps = true) {
   }
   if (id.startsWith('character-minor-')) {
     const [faction, sheet] = id.slice('character-minor-'.length).split('-');
-    if (sheet === 'locomotion') {
-      await prepareAtlas(image, minorExtraAtlases[faction].guardIdle);
-      await prepareAtlas(image, minorExtraAtlases[faction].guardWalk);
+    if (sheet === 'locomotion' || sheet === 'guard') {
+      // La garde et ses pas peuvent venir de deux planches (pas redessinés : « -guard-step »).
+      for (const atlas of [minorExtraAtlases[faction].guardIdle, minorExtraAtlases[faction].guardWalk])
+        if (atlas.sprite === id) await prepareAtlas(image, atlas);
     } else await prepareAtlas(image, sheet === 'combat' ? minorCombatAtlases[faction] : minorExtraAtlases[faction]?.[sheet]);
     if (minorStandingAtlases[faction]?.sprite === id) await prepareAtlas(image, minorStandingAtlases[faction]);
     preparedOnly = true;
