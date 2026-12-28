@@ -83,14 +83,16 @@ const SCENES = {
   ], cues: [
     [0, m => { m.walk(m.macron, PERRON_POSTS[m.state.boss.wave].x, { face: -1 }); m.regroupCrs(m.state.boss.wave); }],
   ], next: 'resume' },
-  // Macron rentre dans le palais en lançant sa réplique, le joueur le suit.
-  vers_palais: { map: 'perron', duration: 4.4, cinema: true, lines: [
-    ['macron', 'Très bien… Suis-moi à l’intérieur, si tu l’oses.', 0, 2.6],
+  // Macron lance sa réplique face au joueur, puis rentre dans le palais en marchant ; le joueur le suit, puis fondu.
+  vers_palais: { map: 'perron', duration: 6.6, cinema: true, lines: [
+    ['macron', 'Très bien… Suis-moi à l’intérieur, si tu l’oses.', 0, 2.4],
   ], cues: [
-    [0, m => { m.keepStanding(m.macron); m.crsStandAside(); m.walk(m.macron, BOSS_DOOR_X.perron, { delay: 0.3, exit: true }); }],
-    [1.4, m => m.walk(m.playerFighter, BOSS_DOOR_X.perron, { exit: true, within: 2.4, behind: m.macron })],
-    [3.8, m => m.screenFade(1, 0.6)],
-  ], next: 'palais' },
+    [0, m => { const macron = m.macron; m.keepStanding(macron); m.crsStandAside(); macron.facing = Math.sign(m.playerFighter.x - macron.x) || -1; }],
+    [2.4, m => m.walk(m.macron, BOSS_DOOR_X.perron, { speed: 2.6, within: 2.2, exit: true })],
+    [2.9, m => m.walk(m.playerFighter, BOSS_DOOR_X.perron, { exit: true, within: 2.6, behind: m.macron })],
+    // Fondu dès que le joueur a passé la porte (au plus tard à 6 s).
+    [6.0, m => m.fadeOutScene()],
+  ], fade_on_player_exit: true, next: 'palais' },
   // « En même temps » (redédoublement en plein combat) : le double sort de Macron, chacun file à sa place.
   dedoublement: { duration: 1.9, lines: [], cues: [
     [0, m => m.playSplit()],
@@ -115,19 +117,16 @@ const SCENES = {
     [1.2, m => m.walk(m.playerFighter, PALAIS_DOORS.right, { exit: true, within: 1.6, behind: m.macron })],
     [2.8, m => m.screenFade(1, 0.6)],
   ], next: 'brigitte' },
-  // Haut du perron : Brigitte attend déjà ; Macron sort en courant et se cache derrière le vase, puis le joueur arrive.
-  brigitte: { map: 'perron_haut', duration: 5.6, cinema: true, lines: [
-    ['brigitte', 'Personne ne touche à mon Emmanuel.', 2.6, 2.6],
+  // Haut du perron : chacun est déjà à sa place au retour de l’image (joueur à gauche, Brigitte au milieu, en garde) ;
+  // Macron sort du palais en courant et se cache derrière le vase, à droite, puis Brigitte lance sa réplique.
+  brigitte: { map: 'perron_haut', duration: 4.6, cinema: true, lines: [
+    ['brigitte', 'Personne ne touche à mon Emmanuel.', 1.6, 2.6],
   ], cues: [
-    // Brigitte attend devant le vase ; Macron sort et court s’y cacher derrière elle.
     [0, m => { m.screenFade(0, 0.6, 1);
-      m.place(m.brigitte, 18, { facing: -1 });
+      m.place(m.brigitte, 14.4, { facing: -1 });
+      m.place(m.playerFighter, 11, { facing: 1 });
       const macron = m.macron; macron.boss_hidden = false;
-      m.place(macron, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); m.fade(macron, 1, 0.2, 0.4); m.walk(macron, BOSS_HIDE_X, { speed: 6, delay: 0.4, hide: true });
-      m.place(m.playerFighter, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); }],
-    // Le joueur sort à son tour et s’éloigne de Brigitte en marchant, puis se retourne vers elle : joueur à gauche, Brigitte au milieu, Macron caché à droite.
-    [1.6, m => { m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 11, { speed: 3.2, face: 1 }); }],
-    [2.4, m => m.walk(m.brigitte, 14.4, { speed: 3.2, face: -1 })],
+      m.place(macron, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); m.fade(macron, 1, 0.2, 0.4); m.walk(macron, BOSS_HIDE_X, { speed: 6, delay: 0.4, hide: true }); }],
   ], next: 'fight' },
   // Brigitte battue : l’hélicoptère se pose, Macron sort de sa cachette, court, monte à bord et s’envole.
   escape: { map: 'perron_haut', duration: 8.6, cinema: true, lines: [
@@ -351,6 +350,14 @@ export class BossMatch {
     const from = actor.boss_alpha ?? 1;
     actor.boss_fade = { to, start: this.state.tick + this.secondsToTicks(delay), step: (to - from) / Math.max(1, this.secondsToTicks(seconds)) };
   }
+  /** Fin de scène en fondu au noir (une seule fois) : la scène se termine avec lui. */
+  fadeOutScene() {
+    const scene = this.state.boss.scene;
+    if (!scene || scene.fading_out) return;
+    scene.fading_out = true;
+    this.screenFade(1, 0.6);
+    scene.end_tick = Math.min(scene.end_tick, this.state.tick + this.secondsToTicks(0.7));
+  }
   /** Fondu de tout l’écran au noir (1) ou depuis le noir (0). */
   screenFade(to, seconds, from = null) {
     const s = this.state, current = from ?? screenFadeAt(s, s.tick);
@@ -455,6 +462,7 @@ export class BossMatch {
     this.perronFooting(grounded);
     this.updateScripts();
     this.pushPlayerByCrs();
+    if (SCENES[scene.id].fade_on_player_exit && (this.playerFighter?.boss_alpha ?? 1) <= 0) this.fadeOutScene();
     if (s.tick < scene.end_tick) return;
     s.boss.scene = null;
     for (const a of [...s.candidates, ...s.temporary_units]) if (a.script_to) { a.x = a.script_to.x; if (a.script_to.hide) a.boss_hidden = true; a.script_to = null; a.moving = false; }
@@ -644,17 +652,10 @@ export class BossMatch {
   }
   /** Phase 1 : au corps à corps si le joueur l’a rejoint, sinon il revient à son poste (plus haut à chaque vague) pour viser. */
   macronPerronCommands(macron, player) {
-    const s = this.state, post = PERRON_POSTS[Math.min(s.boss.wave, PERRON_POSTS.length - 1)];
-    const step = post;
-    const near = Math.abs(player.x - macron.x) < 2.4 && Math.abs((player.combat.height || 0) - (macron.combat.height || 0)) < 0.45;
-    // Il ne quitte pas sa zone (s’il en a été poussé, il peut y remonter).
-    const keep = cmds => cmds.filter(cmd => !['Jump', 'Dash'].includes(cmd.type)).map(cmd => {
-      if (cmd.type !== 'Move' || !cmd.axis) return cmd;
-      const next = macron.x + cmd.axis * 0.3, from = Math.abs(macron.x - step.x), to = Math.abs(next - step.x);
-      return to > step.half_width - 0.35 && to >= from ? { ...cmd, axis: 0 } : cmd;
-    });
-    if (near && !s.boss.gun?.firing) return keep(aiCombatCommands(s, this.config, macron, player, this.rules.melee_tempo.perron));
-    return keep([{ type: 'SetCampaignActive', candidateId: macron.id, active: true }, { type: 'Move', candidateId: macron.id, axis: Math.abs(macron.x - post.x) > 0.3 ? Math.sign(post.x - macron.x) : 0 }]);
+    const post = PERRON_POSTS[Math.min(this.state.boss.wave, PERRON_POSTS.length - 1)];
+    // Phase 1 : Macron ne se bat pas au corps à corps (choix de Théo) ; il ne fait que tirer au lanceur,
+    // et regagne son poste s’il en a été poussé.
+    return [{ type: 'SetCampaignActive', candidateId: macron.id, active: true }, { type: 'Move', candidateId: macron.id, axis: Math.abs(macron.x - post.x) > 0.3 ? Math.sign(post.x - macron.x) : 0 }];
   }
   resetGun(delay = 0) {
     const s = this.state;
@@ -664,14 +665,13 @@ export class BossMatch {
   updateGun(macron, player) {
     const s = this.state, f = this.rules.flashball, gun = s.boss.gun;
     if (!gun) return;
-    const near = Math.abs(player.x - macron.x) < 2.2 && Math.abs((player.combat.height || 0) - (macron.combat.height || 0)) < 0.6;
     if (gun.reload_until != null) {
       if (s.tick < gun.reload_until) return;
       this.resetGun();
     }
     if (s.tick < gun.aim_tick) return;
-    // Au corps à corps, il range son arme.
-    if (near || macron.combat.stun_ticks > 0 || macron.combat.attack_id) { if (gun.lock_tick != null) this.resetGun(this.secondsToTicks(0.6)); return; }
+    // Frappé, il perd sa visée ; de près, il continue de viser (un tir à bout portant s’esquive en sautant).
+    if (macron.combat.stun_ticks > 0 || macron.combat.attack_id) { if (gun.lock_tick != null) this.resetGun(this.secondsToTicks(0.6)); return; }
     if (gun.lock_tick == null) {
       gun.firing = true;
       gun.lock_tick = s.tick + this.secondsToTicks(f.aim_seconds - f.lock_seconds); gun.fire_tick = s.tick + this.secondsToTicks(f.aim_seconds);
