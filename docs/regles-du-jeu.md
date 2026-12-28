@@ -39,7 +39,7 @@ Quand un coup part, on entend le mouvement du bras. L’impact ne retentit que s
 
 Les cris d’effort et les réactions aux coups utilisent des enregistrements de voix féminines et masculines. La voix suit la silhouette du personnage, y compris lors d’une transformation. Pour garder les impacts audibles, les cris sont espacés et la musique baisse brièvement lors des frappes puissantes et des K.-O. Le bruit de chute accompagne l’arrivée au sol.
 
-En s’approchant d’un meeting en cours, on entend les applaudissements du côté de la scène. Leur volume diminue avec la distance. En mode Débat télé et sur les plateaux de campagne, le public réagit aux coups des deux camps. Un coup léger qui touche provoque une brève clameur. Un coup puissant, un ultime ou un K.-O. déclenche une ovation. Les réactions sont espacées pour laisser entendre les voix et les impacts pendant les enchaînements.
+En s’approchant d’un meeting en cours, on entend monter le fond d’applaudissements de la salle, du côté de la scène ; il s’éteint en douceur quand on s’éloigne ou que le meeting s’arrête. Une ovation salue le lancement et la réussite du meeting. Pendant le meeting, un habitant convaincu près du joueur déclenche une clameur, au plus une toutes les 5 secondes. En mode Débat télé et sur les plateaux de campagne, le public réagit aux coups des deux camps. Un coup léger qui touche provoque une brève clameur. Un coup puissant déclenche une ovation, un ultime une ovation plus longue. Le K.-O. reçoit la plus forte, toujours jouée. Les clameurs varient d’une fois à l’autre. Les réactions sont espacées pour laisser entendre les voix et les impacts pendant les enchaînements.
 
 ## Pause
 

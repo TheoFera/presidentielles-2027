@@ -29,7 +29,7 @@ const server = http.createServer(async (req, res) => {
     const file = path.resolve(root, `.${urlPath === '/' ? '/index.html' : urlPath}`);
     const relative = path.relative(root, file);
     const normalizedPath = '/' + relative.split(path.sep).join('/');
-    const publicAudio = normalizedPath === '/assets/audio/duel-arcade.mp3' || normalizedPath === '/assets/audio/credits.txt';
+    const publicAudio = ['/assets/audio/duel-arcade.mp3', '/assets/audio/public.mp3', '/assets/audio/credits.txt'].includes(normalizedPath);
     const publicPath = publicAudio || normalizedPath === '/index.html' || normalizedPath === '/confidentialite.html' || normalizedPath === '/conditions.html' || normalizedPath === '/manifest.webmanifest' || normalizedPath.startsWith('/icones/') || normalizedPath.startsWith('/src/') || normalizedPath.startsWith('/assets/images/') || /^\/donnees-jeu\/(game_balance|world_layout|building_catalog|prototype_config|campaign_events)\.json$/.test(normalizedPath);
     if (!publicPath) { res.writeHead(404).end('Fichier introuvable.'); return; }
     if (relative.startsWith('..') || path.isAbsolute(relative) || relative.split(path.sep).some(p => p.startsWith('.'))) {
