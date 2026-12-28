@@ -39,7 +39,10 @@ test('Le paquet de l\'application contient uniquement le jeu et charge ses régl
   assert.ok(combat.length > 0 && combat.length < 150000);
   assert.deepEqual(combat, await readFile(join(root, 'assets/audio/duel-arcade.mp3')));
   assert.match(await readFile(join(output, 'assets/audio/credits.txt'), 'utf8'), /CC0/);
-  assert.deepEqual((await readdir(join(output, 'assets/audio'))).sort(), ['credits.txt', 'duel-arcade.mp3']);
+  assert.deepEqual((await readdir(join(output, 'assets/audio'))).sort(), ['credits.txt', 'duel-arcade.mp3', 'public.mp3']);
+  const crowd = await readFile(join(output, 'assets/audio/public.mp3'));
+  assert.ok(crowd.length > 0 && crowd.length < 250000);
+  assert.deepEqual(crowd, await readFile(join(root, 'assets/audio/public.mp3')));
   // Toute image du manifeste est exportée.
   for (const id of Object.keys(visualManifest)) assert.ok((await stat(join(output, image(assetPath(id))))).size > 0, id);
   // Les images de la carte plate, des personnages et du débat sont toutes dans le manifeste.

@@ -24,6 +24,17 @@ export const combatClips = {
   'pain-h': [[11991, 351], [12392, 353]],
 };
 
+// Positions dans public.mp3. Une réaction est tirée au hasard, jamais deux fois la même de suite.
+export const crowdClips = {
+  crowd: [[8640, 1150], [9910, 1250], [11280, 1050], [12450, 1200]],
+  cheer: [[13770, 1900], [15790, 2000]],
+  ovation: [[17910, 4200]],
+  'ovation-ultimate': [[22230, 3600]],
+  'ovation-ko': [[25950, 4600]],
+};
+// Fond de meeting : la piste déborde de part et d'autre de la boucle, un léger décalage du décodeur ne s'entend pas.
+export const meetingLoop = { start: 320, duration: 8000 };
+
 // Certains décodeurs conservent le délai d'encodage. On se cale sur le premier
 // claquement (pic à 74 ms) une seule fois, sans recopier la piste à chaque son.
 export function combatBank(buffer) {
@@ -47,15 +58,34 @@ export function combatBank(buffer) {
   };
 }
 
-export async function loadCombatBank(context) {
-  const response = await fetch(new URL('../../../assets/audio/duel-arcade.mp3', import.meta.url));
-  if (!response.ok) throw new Error('Piste de combat indisponible');
+export function crowdBank(buffer) {
+  if (buffer.duration < 30.61 || buffer.duration > 30.87) throw new Error('Piste du public incomplète');
+  const previous = new Map();
+  return {
+    buffer,
+    start(source, name, time) {
+      const clips = crowdClips[name], last = previous.get(name);
+      let index = Math.floor(Math.random() * (last == null ? clips.length : Math.max(1, clips.length - 1)));
+      if (clips.length > 1 && last != null && index >= last) index++;
+      previous.set(name, index);
+      const [start, duration] = clips[index];
+      source.start(time, start / 1000, duration / 1000);
+    },
+  };
+}
+
+export const loadCombatBank = context => loadBank(context, new URL('../../../assets/audio/duel-arcade.mp3', import.meta.url), combatBank);
+export const loadCrowdBank = context => loadBank(context, new URL('../../../assets/audio/public.mp3', import.meta.url), crowdBank);
+
+async function loadBank(context, url, bank) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Piste audio indisponible');
   const bytes = await response.arrayBuffer();
   // Ne pas doubler la mémoire de la piste sur les téléphones à 48 kHz.
   const Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
   if (Offline) {
-    try { return combatBank(await new Offline(1, 1, 24000).decodeAudioData(bytes)); }
+    try { return bank(await new Offline(1, 1, 24000).decodeAudioData(bytes)); }
     catch (error) { if (!bytes.byteLength) throw error; }
   }
-  return combatBank(await context.decodeAudioData(bytes));
+  return bank(await context.decodeAudioData(bytes));
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { combatBank, combatClips } from '../src/presentation/interface/combat-sounds.js';
+import { combatBank, combatClips, crowdBank, crowdClips, meetingLoop } from '../src/presentation/interface/combat-sounds.js';
 import { GameAudio, TRACKS, CUES, spatialCues, soundCues, SoundDirector } from '../src/presentation/interface/audio.js';
 
 test('Musiques : chaque mesure fait 16 doubles croches et la mélodie tient dans la grille d’accords', () => {
@@ -54,10 +54,153 @@ test('Sons du monde : arène du débat, tout s’entend, placé par rapport au c
 });
 
 function recorder() {
-  const log = { music: [], jingle: [], play: [], intensity: [], prepare: [] };
+  const log = { music: [], jingle: [], play: [], intensity: [], prepare: [], bed: [] };
   return { log, audio: { duck() {}, music: name => log.music.push(name), jingle: (...a) => log.jingle.push(a), play: (...a) => log.play.push(a),
+    meetingCrowd: (level, pan = 0) => log.bed.push([level, pan]),
     intensity: v => log.intensity.push(v), prepare: g => log.prepare.push(g) } };
 }
+
+test('Public du plateau : réactions aux coups confirmés, à l’ultime adverse et au K.-O.', () => {
+  const { audio, log } = recorder(), director = new SoundDirector(audio, 30);
+  const state = { ...campaign([]), mode: 'DEBATE', phase: 'FIGHT', debate_bounds: { min: 90, max: 110 } };
+  const react = (tick, ...events) => {
+    state.tick = tick;
+    for (const event of events) state.events.push({ id: 'event:' + (state.events.length + 1), ...event });
+    director.update(state);
+    return log.play.splice(0).filter(([cue]) => crowdClips[cue]);
+  };
+  react(1);
+  const hit = { type: 'HitResolved', source_id: 'moi', target_id: 'proche', damage: 8 };
+  assert.deepEqual(react(2, { type: 'AttackStarted', actor_id: 'moi' }, { ...hit, damage: 0 }), []);
+  assert.equal(react(3, hit)[0][0], 'crowd');
+  assert.deepEqual(react(7, hit), []);
+  const strong = react(15, { ...hit, strong: true }, { ...hit, strong: true });
+  assert.equal(strong.length, 1);
+  assert.equal(strong[0][0], 'cheer');
+  assert.deepEqual(react(16), []);
+  assert.deepEqual(react(17, hit), []);
+  const ultimate = react(80, { type: 'UltimateActivated', candidate_id: 'proche' }, hit);
+  assert.equal(ultimate.length, 1);
+  assert.equal(ultimate[0][0], 'ovation-ultimate');
+  assert.ok(ultimate[0][1].volume > strong[0][1].volume);
+  // Un K.-O. juste après une ovation n'est jamais sauté.
+  assert.equal(react(140, { ...hit, strong: true })[0][0], 'cheer');
+  const ko = react(143, { ...hit, strong: true }, { type: 'DebateKnockout', candidate_id: 'proche' });
+  assert.deepEqual(ko.map(([cue]) => cue), ['ovation-ko']);
+  assert.ok(ko[0][1].force);
+});
+
+test('Plateau de campagne : le son suit le combat affiché, sans rejouer le journal de la carte', () => {
+  const { audio, log } = recorder(), director = new SoundDirector(audio, 30);
+  const state = campaign([{ id: 'event:15', type: 'UltimateActivated', candidate_id: 'moi' }]);
+  director.update(state);
+  const combatView = { tick: 0, events: [], candidates: state.candidates, debate_bounds: { min: 90, max: 110 } };
+  director.update(state, { combatView });
+  combatView.tick = 10;
+  combatView.events.push({ id: 'event:1', type: 'UltimateActivated', candidate_id: 'moi' });
+  director.update(state, { combatView });
+  assert.deepEqual(log.play.map(([name]) => name), ['ultimate', 'ovation-ultimate']);
+  combatView.events.push({ id: 'event:2', type: 'HitResolved', damage: 10, strong: true });
+  director.update(state, { combatView, paused: true });
+  director.update(state, { combatView });
+  director.update(state);
+  assert.equal(log.play.length, 2);
+
+  state.phase = 'FIRST_ROUND_DEBATE';
+  state.debate = { ...combatView, tick: 0, events: [] };
+  director.update(state);
+  state.debate.tick = 3;
+  state.debate.events.push({ id: 'event:1', type: 'HitResolved', source_id: 'proche', target_id: 'moi', score_damage: 4 });
+  director.update(state);
+  assert.deepEqual(log.play.slice(2).map(([name]) => name), ['hurt', 'crowd']);
+});
+
+test('Meeting en cours : le fond de foule suit la distance et le côté, puis s’éteint', () => {
+  const { audio, log } = recorder(), director = new SoundDirector(audio, 30);
+  const state = campaign([], 50);
+  state.buildings = [{ id: 'estrade', x: 998, meeting_candidate_id: 'proche', meeting_started_tick: 10 }];
+  const bed = (x, changes = {}, options) => {
+    state.candidates[0].x = x; state.tick++; Object.assign(state.buildings[0], changes);
+    director.update(state, options);
+    return log.bed.at(-1);
+  };
+  assert.equal(bed(50)[0], 0);
+  const levels = [18, 12, 6, 998].map(x => bed(x)[0]);
+  for (let i = 1; i < levels.length; i++) assert.ok(levels[i] > levels[i - 1]);
+  assert.equal(levels.at(-1), 1);
+  // La carte boucle : à 6, la scène est à gauche ; à 990, elle est à droite.
+  assert.ok(bed(6)[1] < 0 && bed(990)[1] > 0);
+  assert.equal(bed(998, {}, { paused: true })[0], 0);
+  assert.equal(bed(998, { meeting_pause_ticks: 2 })[0], 0);
+  assert.equal(bed(998, { meeting_pause_ticks: 0 })[0], 1);
+  assert.equal(bed(998, { meeting_candidate_id: null })[0], 0);
+  // Aucun extrait court rejoué tout seul.
+  assert.equal(log.play.length, 0);
+});
+
+test('Meeting : ovation au lancement et à la réussite, clameur espacée quand un habitant proche est convaincu', () => {
+  const { audio, log } = recorder(), director = new SoundDirector(audio, 30);
+  const state = campaign([], 100);
+  state.buildings = [{ id: 'estrade', x: 104, meeting_candidate_id: 'proche', meeting_started_tick: 0 }];
+  state.npcs = [{ id: 'pres', x: 103 }, { id: 'ailleurs', x: 400 }];
+  const react = (tick, ...events) => {
+    state.tick = tick;
+    for (const event of events) state.events.push({ id: 'event:' + (state.events.length + 1), ...event });
+    director.update(state);
+    return log.play.splice(0).filter(([cue]) => crowdClips[cue]);
+  };
+  const convert = (npc_id = 'pres') => ({ type: 'NpcConverted', npc_id, faction_id: 'b', source: 'PERSUASION' });
+  react(1);
+  const [start, ...rest] = react(2, { type: 'MeetingStarted', target_id: 'estrade', candidate_id: 'proche' }, convert());
+  assert.equal(start[0], 'ovation'); assert.ok(start[1].pan > 0 && start[1].distant); assert.equal(rest.length, 0);
+  assert.deepEqual(react(100, convert('ailleurs')), []);
+  assert.deepEqual(react(101, convert(), convert()).map(([cue]) => cue), ['crowd']);
+  assert.deepEqual(react(240, convert()), []);
+  assert.equal(react(251, convert()).length, 1);
+  assert.deepEqual(react(420, { type: 'MeetingValidated', target_id: 'estrade', candidate_id: 'moi' }).map(([cue]) => cue), ['ovation']);
+  state.buildings[0].meeting_candidate_id = null;
+  assert.deepEqual(react(600, convert()), []);
+});
+
+test('Public : variantes jamais répétées de suite, extraits séparés dans la piste', () => {
+  const bank = crowdBank({ duration: 30.67 });
+  for (const [name, clips] of Object.entries(crowdClips)) {
+    assert.ok(CUES.includes(name), name);
+    const drawn = [], player = { start: (_, offset) => drawn.push(offset) };
+    for (let i = 0; i < 200; i++) bank.start(player, name, 0);
+    assert.equal(new Set(drawn).size, clips.length, name);
+    if (clips.length > 1) for (let i = 1; i < drawn.length; i++) assert.notEqual(drawn[i], drawn[i - 1], name);
+  }
+  assert.ok(crowdClips.crowd.length >= 3 && crowdClips.cheer.length >= 2);
+  const all = [[meetingLoop.start, meetingLoop.duration + 200], ...Object.values(crowdClips).flat()].sort(([a], [b]) => a - b);
+  for (let i = 1; i < all.length; i++) assert.ok(all[i - 1][0] + all[i - 1][1] + 50 <= all[i][0]);
+  assert.throws(() => crowdBank({ duration: 1 }), /incomplète/);
+});
+
+test('Lecteur : le K.-O. prend la place du plus ancien son du public, un seul fond de meeting en boucle', () => {
+  const param = () => ({ value: 0, targets: [], setTargetAtTime(v) { this.targets.push(v); }, cancelScheduledValues() {} });
+  const audio = new GameAudio(null), sources = [];
+  audio.ctx = { state: 'running', currentTime: 1, createGain: () => ({ connect() {}, gain: param() }), createStereoPanner: () => ({ connect() {}, pan: param() }),
+    createBufferSource() { const s = { connect() {}, playbackRate: {}, start() {}, stop() { this.stopped = true; } }; sources.push(s); return s; } };
+  audio.impactBus = { gain: param() }; audio.limits = { total: 3, common: 2, distant: 1 };
+  audio.crowdBank = crowdBank({ duration: 30.67 }); audio.cues = new Map([['ultimate', {}]]);
+  audio.meetingCrowd(0); assert.equal(sources.length, 0);
+  audio.meetingCrowd(0.5, -0.3); audio.meetingCrowd(0.8, 0.3);
+  assert.equal(sources.length, 1); assert.ok(sources[0].loop);
+  assert.equal(sources[0].loopEnd - sources[0].loopStart, meetingLoop.duration / 1000);
+  const targets = audio.meetingBed.gain.gain.targets;
+  assert.ok(targets[1] > targets[0]);
+  audio.play('ultimate'); audio.play('cheer');
+  assert.equal(audio.voices, 3);
+  audio.play('ovation-ultimate'); assert.equal(sources.length, 3);
+  audio.play('ovation-ko', { force: true, delay: 0.19 });
+  assert.equal(sources.length, 4); assert.ok(sources[2].stopped && !sources[1].stopped);
+  assert.equal(audio.voices, 3);
+  sources[2].onended(); assert.equal(audio.voices, 3);
+  audio.meetingCrowd(0); assert.equal(targets.at(-1), 0); assert.ok(!sources[0].stopped);
+  audio.ctx.currentTime = 5; audio.meetingCrowd(0);
+  assert.ok(sources[0].stopped); assert.equal(audio.voices, 2);
+});
 
 test('Chef d’orchestre : boss par phase, tension et jingle de fin', () => {
   const { log, audio } = recorder(), director = new SoundDirector(audio, 30);

@@ -6,7 +6,7 @@
 import { ringDelta } from '../../simulation/world.js';
 import { npcGender } from '../../simulation/npc-appearance.js';
 import { serviceOrderPose } from '../personnages/service-order-sprites.js';
-import { combatClips, loadCombatBank } from './combat-sounds.js';
+import { combatClips, crowdClips, loadCombatBank, loadCrowdBank, meetingLoop } from './combat-sounds.js';
 
 export const SOUND_KEY = 'presidentielles2027:sound:v1';
 
@@ -192,7 +192,8 @@ function playCue(v, name, t, bus) {
     case 'build': v.kick(t, bus, 0.5); ['C5', 'G5', 'C6'].forEach((note, i) => v.tone(f(n(note)), t + 0.05 + i * 0.07, 0.3, 'square', 0.06, bus, 3000)); break;
     case 'purchase': v.tone(f(n('C5')), t, 0.06, 'square', 0.07, bus, 3000); v.tone(f(n('G5')), t + 0.06, 0.12, 'square', 0.07, bus, 3000); break;
     case 'poll': v.tone(f(n('E5')), t, 0.3, 'sine', 0.2, bus); v.tone(f(n('C5')), t + 0.22, 0.45, 'sine', 0.2, bus); break;
-    case 'cheer': v.burst(t, 0.9, 0.12, bus, 'bandpass', 1300, 0.15); ['G4', 'C5', 'E5'].forEach((note, i) => v.tone(f(n(note)), t + i * 0.09, 0.25, 'square', 0.06, bus, 2800)); break;
+    case 'crowd': v.burst(t, 0.55, 0.18, bus, 'bandpass', 1150, 0.09); break;
+    case 'cheer': case 'ovation': case 'ovation-ultimate': case 'ovation-ko': v.burst(t, 0.9, 0.12, bus, 'bandpass', 1300, 0.15); ['G4', 'C5', 'E5'].forEach((note, i) => v.tone(f(n(note)), t + i * 0.09, 0.25, 'square', 0.06, bus, 2800)); break;
     case 'hit': case 'hit-second': case 'hit-heavy': case 'hurt': v.impact(name, t, bus); break;
     case 'hit-charged': v.impact('hit-heavy', t, bus); break;
     case 'ko': v.impact('hit-heavy', t, bus); v.tone(440, t + 0.05, 0.65, 'sawtooth', 0.09, bus, 1800, 55); break;
@@ -273,7 +274,7 @@ function playCue(v, name, t, bus) {
 }
 // Durée à calculer pour chaque bruitage (la fin silencieuse est retirée).
 const CUE_SECONDS = { rotor: 2.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8, charge: 0.9 };
-export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'hit', 'hit-second', 'hit-heavy', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
+export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'crowd', 'ovation', 'ovation-ultimate', 'ovation-ko', 'hit', 'hit-second', 'hit-heavy', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
   'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
   'swing', 'swing-heavy', 'swing-small', 'dive', 'charge', 'ready', 'dodge', 'jump', 'land', 'fall', 'clank', 'rustle', 'warning', 'hit-charged', 'charged-h', 'charged-f', 'effort-h', 'effort-f', 'pain-h', 'pain-f', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
 function cueSeconds(name) {
@@ -283,7 +284,7 @@ function cueSeconds(name) {
 }
 // Les petits coups réutilisent les mêmes prises à un volume plus bas.
 const sharedClips = { 'swing-small': 'swing', scuffle: 'hit', dodge: 'clank' };
-const syntheticCues = CUES.filter(name => !combatClips[name] && !sharedClips[name]);
+const syntheticCues = CUES.filter(name => !combatClips[name] && !crowdClips[name] && !sharedClips[name]);
 /** Chaque bruitage synthétique est calculé une seule fois, puis découpé et rogné. */
 async function renderCues(sampleRate, noise) {
   const starts = []; let length = 0;
@@ -312,7 +313,7 @@ const eventNumber = event => Number(String(event.id).slice(6));
 // Événements du joueur local traduits directement en un bruitage (les autres cas sont dans soundCues).
 const OWN_CUES = {
   DashStarted: 'dash', DashEvadedHit: 'dodge', CandidateKnockedDown: 'thud', CandidateRespawned: 'respawn', DonationDropped: 'coin-drop', SpecialTriggered: 'special',
-  PressTeamWarning: 'warning', PressTeamArrived: 'press', MeetingValidated: 'cheer', MeetingCancelled: 'dash-empty', UltimateDecayStarted: 'dash-empty',
+  PressTeamWarning: 'warning', PressTeamArrived: 'press', MeetingValidated: 'ovation', MeetingCancelled: 'dash-empty', UltimateDecayStarted: 'dash-empty',
   BardellaGuardianTriggered: 'clank', CandidateTeleported: 'split',
 };
 // Ultimes qui ont leur propre bruitage ; les autres gardent le son commun.
@@ -339,7 +340,7 @@ export function soundCues(events = [], since, localId, faction, state = null) {
     else if (['SiteCaptured', 'HeadquartersEstablished'].includes(event.type) && mine) cues.push('build');
     else if (['BuildingUpgraded', 'TractOrdered'].includes(event.type) && mine) cues.push('purchase');
     else if (event.type === 'PollPurchased' && event.faction_id === faction) cues.push('poll');
-    else if (event.type === 'MeetingStarted' && mine) cues.push('cheer');
+    else if (event.type === 'MeetingStarted' && mine) cues.push('ovation');
     // Coup d'annonce de la scène d'ouverture : la foule acclame, les journalistes détalent.
     else if (event.type === 'CampaignIntroStrike' && mine) cues.push('hit', 'cheer');
     else if (event.type === 'HitResolved' && event.source_id === localId) {
@@ -367,7 +368,10 @@ export function soundCues(events = [], since, localId, faction, state = null) {
     else if (event.type === 'MilitantEquipped' && event.faction_id === faction) cues.push('equip');
     else if (event.type === 'VehicleMounted' && mine) cues.push(event.vehicle_type === 'velo' ? 'bell' : 'scooter');
     else if (event.type === 'CandidateKO' && mine) cues.push('ko');
-    else if (event.type === 'DebateKnockout') cues.push('ko', 'cheer');
+    else if (event.type === 'DebateKnockout') {
+      cues.push('ko');
+      if (state?.mode === 'BOSS') cues.push('cheer');
+    }
     else if (event.type === 'DebateFightStarted') cues.push('tick-final');
     // Boss final : l’hélicoptère de Macron arrive, puis repart.
     else if (event.type === 'BossHelicopter') cues.push('rotor');
@@ -386,8 +390,8 @@ const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSl
  * placés à gauche ou à droite selon leur position et plus faibles au loin. Hors de portée : ignorés.
  * Renvoie [{ cue, pan (-1 à 1), volume (0 à 1) }].
  */
-export function spatialCues(events = [], since, state, { listenerX = 0, screenUnits = 24 } = {}) {
-  const out = [], localId = state.local_candidate_id;
+export function spatialCues(events = [], since, state, { listenerX = 0, screenUnits = 24, localId = state.local_candidate_id } = {}) {
+  const out = [];
   const candidate = id => state.candidates.find(c => c.id === id);
   const building = id => state.buildings?.find(b => b.id === id);
   const bounds = state.debate_bounds, half = bounds ? Math.max(1, (bounds.max - bounds.min) / 2) : screenUnits / 2;
@@ -440,7 +444,7 @@ export function spatialCues(events = [], since, state, { listenerX = 0, screenUn
       case 'DebateFall': place('fall', candidate(event.candidate_id)?.x, 0.8); break;
       case 'SiteNeutralized': if (event.previous_owner_id !== faction) place('pop', building(event.target_id)?.x, 0.6); break;
       case 'CandidateKO': if (!mine && !bounds) place('ko', candidate(event.candidate_id)?.x, 0.8); break;
-      case 'MeetingStarted': if (!mine) place('cheer', building(event.target_id)?.x, 0.6); break;
+      case 'MeetingStarted': case 'MeetingValidated': if (!mine) place('ovation', building(event.target_id)?.x, 0.6); break;
       case 'UltimateActivated': if (!mine) place(POWER_CUES[event.kind] ?? 'ultimate', candidate(event.candidate_id)?.x, 0.7); break;
       case 'ClosureSquadSent': place('siren', building(event.target_id)?.x, 0.9); break;
       case 'RaidStarted': place('whistle', building(event.target_id)?.x, 0.8); break;
@@ -458,16 +462,18 @@ const ringDistance = (from, to, length) => length ? ringDelta(from, to, length) 
 // Au-delà, les bruitages lointains sont ignorés ; au-delà du maximum, plus aucun (garde-fou téléphone).
 const desktopLimits = { total: 16, common: 12, distant: 10 };
 const mobileLimits = { total: 8, common: 5, distant: 3 };
-const PRIORITY = new Set(['hit', 'hit-second', 'hit-heavy', 'hit-charged', 'hurt', 'ko', 'dodge', 'ready', 'warning', 'ultimate', 'ultimate-ready', 'slap', 'windup', 'explosion', 'shockwave', 'tick-final']);
+const PRIORITY = new Set(['hit', 'hit-second', 'hit-heavy', 'hit-charged', 'hurt', 'ko', 'dodge', 'ready', 'warning', 'ultimate', 'ultimate-ready', 'slap', 'windup', 'explosion', 'shockwave', 'tick-final', 'cheer', 'ovation', 'ovation-ultimate', 'ovation-ko']);
 // Délai minimal (s) avant de rejouer le même son ; 0,07 s pour les autres. Les cris partagent leur délai.
-const INTERVALS = { recruit: 0.32, rustle: 0.35, cheer: 0.8, clank: 0.18, land: 0.15, swing: 0.12, 'dash-empty': 0.2 };
+const INTERVALS = { recruit: 0.32, rustle: 0.35, cheer: 0.8, ovation: 0.8, clank: 0.18, land: 0.15, swing: 0.12, 'dash-empty': 0.2 };
 const isVoice = name => name.startsWith('effort-') || name.startsWith('pain-') || name.startsWith('charged-');
 const MUSIC_LEVEL = 0.24, MUSIC_DUCKED = 0.09, SFX_LEVEL = 0.55;
+// Fond de meeting au pied de l'estrade : présent, mais toujours sous la musique.
+const MEETING_LEVEL = 0.4;
 
 export class GameAudio {
   constructor(storage = globalThis.localStorage) {
     this.storage = storage; this.ctx = null; this.track = null; this.wanted = null; this.ducked = false; this.lastPlayed = new Map();
-    this.voices = 0; this.distantVoices = 0; this.renderMs = 0; this.level = 0; this.queue = [];
+    this.voices = 0; this.distantVoices = 0; this.playing = new Map(); this.renderMs = 0; this.level = 0; this.queue = [];
     this.limits = globalThis.matchMedia?.('(pointer: coarse)').matches ? mobileLimits : desktopLimits;
     this.muted = false; this.musicLevel = 1; this.effectsLevel = 1;
     try {
@@ -504,6 +510,8 @@ export class GameAudio {
     if (!this.ctx || this.combatLoading || this.muted || !this.effectsLevel) return;
     this.combatLoading = loadCombatBank(this.ctx).then(bank => { this.combatBank = bank; })
       .catch(() => { /* En cas de coupure, les effets de secours restent disponibles. */ });
+    loadCrowdBank(this.ctx).then(bank => { this.crowdBank = bank; })
+      .catch(() => { /* Sans la piste du public : réactions synthétiques, pas de fond de meeting. */ });
   }
   /** Silence complet pendant une publicité, sans changer le réglage du son du joueur. */
   hold(held) {
@@ -692,6 +700,35 @@ export class GameAudio {
     gain.setTargetAtTime(1, t + (ko ? 0.14 : 0.055), ko ? 0.055 : 0.032);
   }
 
+  /**
+   * Fond de foule d'un meeting : un seul lecteur en boucle, dont le volume (0 à 1) et le côté
+   * glissent en douceur. À 0, il s'éteint en fondu puis libère sa place.
+   */
+  meetingCrowd(level, pan = 0) {
+    if (this.ctx?.state !== 'running') return;
+    const now = this.ctx.currentTime, wanted = this.muted || !this.effectsLevel ? 0 : level;
+    let bed = this.meetingBed;
+    if (!bed) {
+      if (!wanted || !this.crowdBank || this.voices >= this.limits.total) return;
+      const source = this.ctx.createBufferSource(), gain = this.ctx.createGain(), panner = this.ctx.createStereoPanner?.();
+      source.buffer = this.crowdBank.buffer; source.loop = true;
+      source.loopStart = meetingLoop.start / 1000; source.loopEnd = (meetingLoop.start + meetingLoop.duration) / 1000;
+      gain.gain.value = 0;
+      source.connect(gain);
+      if (panner) { panner.pan.value = pan; gain.connect(panner); panner.connect(this.sfxBus); } else gain.connect(this.sfxBus);
+      // Départ à un endroit quelconque de la boucle : deux meetings ne commencent pas pareil.
+      source.start(now, source.loopStart + Math.random() * meetingLoop.duration / 1000);
+      this.voices++;
+      bed = this.meetingBed = { source, gain, panner, level: 0, pan, quietAt: null };
+    }
+    if (Math.abs(wanted - bed.level) > 0.01 || !wanted && bed.level) {
+      bed.level = wanted; bed.quietAt = wanted ? null : now;
+      bed.gain.gain.setTargetAtTime(wanted * MEETING_LEVEL, now, 0.5);
+    }
+    if (wanted && Math.abs(pan - bed.pan) > 0.02) { bed.pan = pan; bed.panner?.pan.setTargetAtTime(pan, now, 0.3); }
+    if (bed.quietAt != null && now - bed.quietAt > 3) { bed.source.stop(); this.voices--; this.meetingBed = null; }
+  }
+
   /** Petite musique de fin (victoire, qualification, défaite, élimination), après un délai en secondes ; la musique s'arrête à ce moment. */
   jingle(name, delay = 0) {
     if (!JINGLES[name] || !this.ctx) return;
@@ -701,21 +738,26 @@ export class GameAudio {
   }
   /**
    * Bruitage court. pan : -1 (gauche) à 1 (droite) ; volume : 0 à 1 ; distant : son du monde, moins prioritaire.
-   * Un même son répété trop vite est ignoré pour ne pas saturer.
+   * Un même son répété trop vite est ignoré pour ne pas saturer. force : joué quoi qu'il arrive,
+   * en libérant au besoin la place du son le plus ancien (une réaction du public d'abord).
    */
-  play(name, { pan = 0, volume = 1, distant = false, direct = false, at = null, delay = 0 } = {}) {
+  play(name, { pan = 0, volume = 1, distant = false, direct = false, at = null, delay = 0, force = false } = {}) {
     const jingle = name.startsWith('jingle:');
     if (this.muted || this.held || this.ctx?.state !== 'running' || !(jingle ? this.musicLevel : this.effectsLevel)) return;
     const limits = this.limits;
     // Un combo local ne doit pas à lui seul étouffer la réaction de l'adversaire.
     if (distant && this.distantVoices >= limits.distant) return;
     const priority = direct || (!distant && (PRIORITY.has(name) || name.startsWith('pain-') || name === 'thud'));
-    if (!jingle && this.voices >= (priority ? limits.total : limits.common)) return;
+    if (!jingle && !force && this.voices >= (priority ? limits.total : limits.common)) return;
     const now = this.ctx.currentTime, voice = isVoice(name), base = voice ? 'voice' : name, key = distant ? `~${base}` : base;
     const interval = voice ? distant ? 0.65 : 0.24 : INTERVALS[name] ?? 0.07;
-    if (at == null && now - (this.lastPlayed.get(key) ?? -1) < interval) return;
+    if (at == null && !force && now - (this.lastPlayed.get(key) ?? -1) < interval) return;
     this.lastPlayed.set(key, now);
     const t = at ?? now + 0.005 + delay;
+    if (force && this.voices >= limits.total) {
+      const oldest = [...this.playing].find(([, sound]) => crowdClips[sound.name]) ?? [...this.playing].find(([, sound]) => !sound.name.startsWith('jingle:'));
+      if (oldest) { oldest[0].stop(t); oldest[1].release(); }
+    }
     if (!distant && (name === 'hit-heavy' || name === 'hit-charged' || name === 'ko' || name === 'explosion')) this.accent(name === 'ko');
     let destination = jingle ? this.jingleBus : this.sfxBus;
     if (pan && this.ctx.createStereoPanner) { const panner = this.ctx.createStereoPanner(); panner.pan.value = pan; panner.connect(destination); destination = panner; }
@@ -725,7 +767,7 @@ export class GameAudio {
       if (name === 'charge') this.chargeGain = gain;
     }
     const clip = sharedClips[name] ?? name;
-    const bank = combatClips[clip] && this.combatBank;
+    const bank = combatClips[clip] ? this.combatBank : crowdClips[clip] ? this.crowdBank : null;
     const buffer = bank ? bank.buffer : this.cues?.get(name);
     if (!buffer) {
       // Si la piste n'est pas disponible, conserver les coups sans cris synthétiques.
@@ -741,10 +783,13 @@ export class GameAudio {
     source.connect(destination);
     this.voices++;
     if (distant) this.distantVoices++;
-    source.onended = () => {
+    const release = () => {
+      if (!this.playing.delete(source)) return;
       this.voices--;
       if (distant) this.distantVoices--;
     };
+    this.playing.set(source, { name, release });
+    source.onended = release;
     if (bank) bank.start(source, clip, t);
     else source.start(t);
   }
@@ -755,7 +800,7 @@ export class GameAudio {
   }
   /** Mesures pour l'affichage `?perf` : voix en cours, mémoire des sons calculés, temps de calcul. */
   stats() {
-    let samples = this.combatBank?.buffer.length ?? 0;
+    let samples = (this.combatBank?.buffer.length ?? 0) + (this.crowdBank?.buffer.length ?? 0);
     for (const map of [this.loops, this.layers, this.cues]) for (const buffer of map?.values() ?? []) samples += buffer.length;
     return { voices: this.voices, mebibytes: samples * 4 / 1048576, renderMs: this.renderMs, ready: !!this.cues };
   }
@@ -774,6 +819,7 @@ export class SoundDirector {
     this.lastEvent = null; this.phase = null; this.second = null; this.combatUntil = -1; this.early = []; this.mode = null; this.frame = 0;
     if (this.charging) this.audio.stopCharge?.();
     this.actor = null; this.charging = false; this.lastRaidTick = -Infinity;
+    this.studio = false; this.meeting = false; this.nextShout = 0; this.nextCrowd = 0; this.nextApplause = 0;
   }
   /**
    * Invité en débat : les sons de nos propres gestes (coup porté, ultime, saut rapide indisponible)
@@ -787,9 +833,9 @@ export class SoundDirector {
     for (const cue of cues) if (EARLY_CUES.has(cue)) { this.audio.play(cue); this.early.push({ cue, at: now }); }
   }
   /** combat : notre candidat est en position de combat (même détection que l'animation de garde). */
-  update(state, { menu = false, paused = false, combat = false } = {}) {
+  update(state, { menu = false, paused = false, combat = false, combatView = state.debate && state.phase === 'FIRST_ROUND_DEBATE' ? state.debate : state } = {}) {
     const audio = this.audio;
-    if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); if (this.mode) audio.prepare?.(null); this.reset(); return; }
+    if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); if (this.mode) audio.prepare?.(null); audio.meetingCrowd?.(0); this.reset(); return; }
     const boss = state.mode === 'BOSS', debate = state.mode === 'DEBATE';
     if (state.mode !== this.mode) { this.mode = state.mode; audio.prepare?.(boss ? 'boss' : debate ? 'debate' : null); }
     audio.duck(paused || !!state.campaign_style_selection || (boss && state.phase === 'CONTINUE'));
@@ -821,12 +867,22 @@ export class SoundDirector {
       if (combat) this.combatUntil = state.tick + 2 * this.hz;
       audio.music(state.tick <= this.combatUntil ? 'combat' : 'campaign');
     }
-    this.atmosphere(state, local, { boss, debate }, paused);
+    // Les plateaux de campagne ont leur propre horloge et leur propre journal.
+    const studio = combatView !== state;
+    if (studio !== this.studio) {
+      this.studio = studio; this.lastEvent = null; this.actor = null;
+      this.nextCrowd = 0; this.nextApplause = 0;
+    }
+    const fighter = studio ? combatView.candidates.find(c => c.id === state.local_candidate_id) : local;
+    this.atmosphere(state, studio ? null : local, { boss, debate }, paused);
     const silent = paused || !!audio.muted || audio.effectsLevel === 0;
-    this.movement(state, local, silent);
-    if (!silent && !boss && !debate && state.phase === 'CAMPAIGN' && local && state.next_raid_id > 1) this.facade(state, local);
+    this.movement(combatView, fighter, silent);
+    if (!silent && !studio && !boss && !debate && state.phase === 'CAMPAIGN' && local) {
+      if (state.next_raid_id > 1) this.facade(state, local);
+      this.meetingAudience(state, local);
+    } else { this.meeting = false; audio.meetingCrowd?.(0); }
     // Le journal est chronologique : le dernier événement porte le plus grand numéro.
-    const events = state.events || [], newest = eventNumber(events.at(-1) ?? {}) || 0;
+    const events = combatView.events || [], newest = eventNumber(events.at(-1) ?? {}) || 0;
     // Nouvelle partie ou premier affichage : on ne rejoue pas les anciens événements.
     if (this.lastEvent === null || newest < this.lastEvent) this.lastEvent = newest;
     const since = this.lastEvent, now = performance.now();
@@ -836,17 +892,19 @@ export class SoundDirector {
       let first = events.length;
       while (first && eventNumber(events[first - 1]) > since) first--;
       const fresh = events.slice(first);
-      for (const cue of soundCues(fresh, since, state.local_candidate_id, faction, state).cues) {
+      for (const cue of soundCues(fresh, since, state.local_candidate_id, faction, combatView).cues) {
         // Déjà joué par la prédiction : pas de doublon.
         const early = this.early.findIndex(e => e.cue === cue);
         if (early >= 0) { this.early.splice(early, 1); continue; }
         if (cue === 'thud' || cue === 'ko') audio.play(cue, { delay: this.fallSeconds });
         else audio.play(cue);
       }
-      for (const sound of spatialCues(fresh, since, state, { listenerX: local?.x ?? 0, screenUnits: this.screenUnits })) {
+      for (const sound of spatialCues(fresh, since, combatView, { listenerX: fighter?.x ?? 0, screenUnits: this.screenUnits, localId: state.local_candidate_id })) {
         const delay = sound.cue === 'thud' || sound.cue === 'ko' ? this.fallSeconds : sound.direct ? 0.045 : 0;
         audio.play(sound.cue, { pan: sound.pan, volume: sound.volume, distant: true, direct: sound.direct, delay });
       }
+      if (debate || studio) this.studioAudience(fresh, combatView.tick);
+      else if (!boss && local) this.meetingShout(fresh, state, local);
     }
     if (debate && state.phase === 'COUNTDOWN' && !paused) {
       // Pendant l’annonce du thème, pas de tic : seulement sur 3, 2, 1.
@@ -858,6 +916,59 @@ export class SoundDirector {
       const second = Math.ceil((state.sprint_remaining_ticks || 0) / this.hz);
       if (second !== this.second && second > 0 && second <= 10) audio.play(second <= 3 ? 'tick-final' : 'tick');
       this.second = second;
+    }
+  }
+  /** Une seule réaction par groupe d'événements, sur les coups confirmés de tous les joueurs. */
+  studioAudience(events, tick) {
+    let level = 0;
+    for (const event of events) {
+      if (event.type === 'DebateKnockout') level = 4;
+      else if (event.type === 'UltimateActivated') level = Math.max(level, 3);
+      else if (event.type === 'HitResolved' && (event.score_damage ?? event.damage) > 0)
+        level = Math.max(level, event.strong ? 2 : 1);
+    }
+    if (!level) return;
+    // Le K.-O. passe toujours, même si une autre réaction vient de démarrer.
+    if (level === 4) this.audio.play('ovation-ko', { delay: 0.19, force: true });
+    else if (level === 1) {
+      if (tick < this.nextCrowd) return;
+      this.audio.play('crowd', { volume: 0.42, delay: 0.12 });
+      this.nextCrowd = tick + 2 * this.hz;
+      return;
+    } else {
+      // Un coup fort peut faire monter la clameur, sans enchaîner les ovations.
+      if (tick < this.nextApplause) return;
+      this.audio.play(level === 3 ? 'ovation-ultimate' : 'cheer', { volume: level === 3 ? 0.88 : 0.68, delay: 0.19 });
+    }
+    this.nextApplause = tick + 1.6 * this.hz;
+    this.nextCrowd = tick + 2 * this.hz;
+  }
+  /** Fond de foule du meeting le plus proche : il monte quand on approche et s'éteint quand on s'éloigne. */
+  meetingAudience(state, local) {
+    const reach = this.screenUnits * 0.9;
+    let nearest = reach;
+    for (const site of state.buildings ?? []) {
+      if (!site.meeting_candidate_id || site.meeting_pause_ticks) continue;
+      const dx = ringDistance(local.x, site.x, state.world?.length);
+      if (Math.abs(dx) < Math.abs(nearest)) nearest = dx;
+    }
+    const distance = nearest / reach;
+    this.meeting = nearest !== reach;
+    this.audio.meetingCrowd?.(this.meeting ? (1 - Math.abs(distance)) ** 1.5 : 0, 0.75 * distance);
+  }
+  /** Habitant convaincu près de nous pendant un meeting : une clameur, au plus toutes les 5 s, jamais sur une ovation. */
+  meetingShout(events, state, local) {
+    if (events.some(event => event.type === 'MeetingStarted' || event.type === 'MeetingValidated')) this.nextShout = Math.max(this.nextShout, state.tick + 3 * this.hz);
+    if (!this.meeting || state.tick < this.nextShout) return;
+    const reach = this.screenUnits * 0.55;
+    for (const event of events) {
+      if (event.type !== 'NpcConverted') continue;
+      const x = state.npcs?.find(npc => npc.id === event.npc_id)?.x;
+      const dx = x == null ? reach : ringDistance(local.x, x, state.world?.length);
+      if (Math.abs(dx) >= reach) continue;
+      this.audio.play('crowd', { pan: 0.75 * dx / reach, volume: 0.6 - 0.3 * Math.abs(dx / reach), delay: 0.1 });
+      this.nextShout = state.tick + 5 * this.hz;
+      return;
     }
   }
   /** Saut, réception, charge et descente de véhicule du joueur : lus dans son état, sans événement. */
