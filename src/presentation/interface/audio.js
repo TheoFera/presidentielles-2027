@@ -192,6 +192,7 @@ function playCue(v, name, t, bus) {
     case 'build': v.kick(t, bus, 0.5); ['C5', 'G5', 'C6'].forEach((note, i) => v.tone(f(n(note)), t + 0.05 + i * 0.07, 0.3, 'square', 0.06, bus, 3000)); break;
     case 'purchase': v.tone(f(n('C5')), t, 0.06, 'square', 0.07, bus, 3000); v.tone(f(n('G5')), t + 0.06, 0.12, 'square', 0.07, bus, 3000); break;
     case 'poll': v.tone(f(n('E5')), t, 0.3, 'sine', 0.2, bus); v.tone(f(n('C5')), t + 0.22, 0.45, 'sine', 0.2, bus); break;
+    case 'crowd': v.burst(t, 0.55, 0.18, bus, 'bandpass', 1150, 0.09); break;
     case 'cheer': v.burst(t, 0.9, 0.12, bus, 'bandpass', 1300, 0.15); ['G4', 'C5', 'E5'].forEach((note, i) => v.tone(f(n(note)), t + i * 0.09, 0.25, 'square', 0.06, bus, 2800)); break;
     case 'hit': case 'hit-second': case 'hit-heavy': case 'hurt': v.impact(name, t, bus); break;
     case 'hit-charged': v.impact('hit-heavy', t, bus); break;
@@ -273,7 +274,7 @@ function playCue(v, name, t, bus) {
 }
 // Durée à calculer pour chaque bruitage (la fin silencieuse est retirée).
 const CUE_SECONDS = { rotor: 2.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8, charge: 0.9 };
-export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'hit', 'hit-second', 'hit-heavy', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
+export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'crowd', 'hit', 'hit-second', 'hit-heavy', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
   'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
   'swing', 'swing-heavy', 'swing-small', 'dive', 'charge', 'ready', 'dodge', 'jump', 'land', 'fall', 'clank', 'rustle', 'warning', 'hit-charged', 'charged-h', 'charged-f', 'effort-h', 'effort-f', 'pain-h', 'pain-f', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
 function cueSeconds(name) {
@@ -367,7 +368,10 @@ export function soundCues(events = [], since, localId, faction, state = null) {
     else if (event.type === 'MilitantEquipped' && event.faction_id === faction) cues.push('equip');
     else if (event.type === 'VehicleMounted' && mine) cues.push(event.vehicle_type === 'velo' ? 'bell' : 'scooter');
     else if (event.type === 'CandidateKO' && mine) cues.push('ko');
-    else if (event.type === 'DebateKnockout') cues.push('ko', 'cheer');
+    else if (event.type === 'DebateKnockout') {
+      cues.push('ko');
+      if (state?.mode === 'BOSS') cues.push('cheer');
+    }
     else if (event.type === 'DebateFightStarted') cues.push('tick-final');
     // Boss final : l’hélicoptère de Macron arrive, puis repart.
     else if (event.type === 'BossHelicopter') cues.push('rotor');
@@ -386,8 +390,8 @@ const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSl
  * placés à gauche ou à droite selon leur position et plus faibles au loin. Hors de portée : ignorés.
  * Renvoie [{ cue, pan (-1 à 1), volume (0 à 1) }].
  */
-export function spatialCues(events = [], since, state, { listenerX = 0, screenUnits = 24 } = {}) {
-  const out = [], localId = state.local_candidate_id;
+export function spatialCues(events = [], since, state, { listenerX = 0, screenUnits = 24, localId = state.local_candidate_id } = {}) {
+  const out = [];
   const candidate = id => state.candidates.find(c => c.id === id);
   const building = id => state.buildings?.find(b => b.id === id);
   const bounds = state.debate_bounds, half = bounds ? Math.max(1, (bounds.max - bounds.min) / 2) : screenUnits / 2;
@@ -458,7 +462,7 @@ const ringDistance = (from, to, length) => length ? ringDelta(from, to, length) 
 // Au-delà, les bruitages lointains sont ignorés ; au-delà du maximum, plus aucun (garde-fou téléphone).
 const desktopLimits = { total: 16, common: 12, distant: 10 };
 const mobileLimits = { total: 8, common: 5, distant: 3 };
-const PRIORITY = new Set(['hit', 'hit-second', 'hit-heavy', 'hit-charged', 'hurt', 'ko', 'dodge', 'ready', 'warning', 'ultimate', 'ultimate-ready', 'slap', 'windup', 'explosion', 'shockwave', 'tick-final']);
+const PRIORITY = new Set(['hit', 'hit-second', 'hit-heavy', 'hit-charged', 'hurt', 'ko', 'dodge', 'ready', 'warning', 'ultimate', 'ultimate-ready', 'slap', 'windup', 'explosion', 'shockwave', 'tick-final', 'cheer']);
 // Délai minimal (s) avant de rejouer le même son ; 0,07 s pour les autres. Les cris partagent leur délai.
 const INTERVALS = { recruit: 0.32, rustle: 0.35, cheer: 0.8, clank: 0.18, land: 0.15, swing: 0.12, 'dash-empty': 0.2 };
 const isVoice = name => name.startsWith('effort-') || name.startsWith('pain-') || name.startsWith('charged-');
@@ -774,6 +778,7 @@ export class SoundDirector {
     this.lastEvent = null; this.phase = null; this.second = null; this.combatUntil = -1; this.early = []; this.mode = null; this.frame = 0;
     if (this.charging) this.audio.stopCharge?.();
     this.actor = null; this.charging = false; this.lastRaidTick = -Infinity;
+    this.studio = false; this.nextMeeting = 0; this.nextCrowd = 0; this.nextApplause = 0;
   }
   /**
    * Invité en débat : les sons de nos propres gestes (coup porté, ultime, saut rapide indisponible)
@@ -787,7 +792,7 @@ export class SoundDirector {
     for (const cue of cues) if (EARLY_CUES.has(cue)) { this.audio.play(cue); this.early.push({ cue, at: now }); }
   }
   /** combat : notre candidat est en position de combat (même détection que l'animation de garde). */
-  update(state, { menu = false, paused = false, combat = false } = {}) {
+  update(state, { menu = false, paused = false, combat = false, combatView = state.debate && state.phase === 'FIRST_ROUND_DEBATE' ? state.debate : state } = {}) {
     const audio = this.audio;
     if (menu) { audio.duck(false); audio.music('menu'); audio.intensity?.(0); if (this.mode) audio.prepare?.(null); this.reset(); return; }
     const boss = state.mode === 'BOSS', debate = state.mode === 'DEBATE';
@@ -821,12 +826,22 @@ export class SoundDirector {
       if (combat) this.combatUntil = state.tick + 2 * this.hz;
       audio.music(state.tick <= this.combatUntil ? 'combat' : 'campaign');
     }
-    this.atmosphere(state, local, { boss, debate }, paused);
+    // Les plateaux de campagne ont leur propre horloge et leur propre journal.
+    const studio = combatView !== state;
+    if (studio !== this.studio) {
+      this.studio = studio; this.lastEvent = null; this.actor = null;
+      this.nextCrowd = 0; this.nextApplause = 0;
+    }
+    const fighter = studio ? combatView.candidates.find(c => c.id === state.local_candidate_id) : local;
+    this.atmosphere(state, studio ? null : local, { boss, debate }, paused);
     const silent = paused || !!audio.muted || audio.effectsLevel === 0;
-    this.movement(state, local, silent);
-    if (!silent && !boss && !debate && state.phase === 'CAMPAIGN' && local && state.next_raid_id > 1) this.facade(state, local);
+    this.movement(combatView, fighter, silent);
+    if (!silent && !studio && !boss && !debate && state.phase === 'CAMPAIGN' && local) {
+      if (state.next_raid_id > 1) this.facade(state, local);
+      if (state.tick >= this.nextMeeting) this.meetingAudience(state, local);
+    }
     // Le journal est chronologique : le dernier événement porte le plus grand numéro.
-    const events = state.events || [], newest = eventNumber(events.at(-1) ?? {}) || 0;
+    const events = combatView.events || [], newest = eventNumber(events.at(-1) ?? {}) || 0;
     // Nouvelle partie ou premier affichage : on ne rejoue pas les anciens événements.
     if (this.lastEvent === null || newest < this.lastEvent) this.lastEvent = newest;
     const since = this.lastEvent, now = performance.now();
@@ -836,17 +851,18 @@ export class SoundDirector {
       let first = events.length;
       while (first && eventNumber(events[first - 1]) > since) first--;
       const fresh = events.slice(first);
-      for (const cue of soundCues(fresh, since, state.local_candidate_id, faction, state).cues) {
+      for (const cue of soundCues(fresh, since, state.local_candidate_id, faction, combatView).cues) {
         // Déjà joué par la prédiction : pas de doublon.
         const early = this.early.findIndex(e => e.cue === cue);
         if (early >= 0) { this.early.splice(early, 1); continue; }
         if (cue === 'thud' || cue === 'ko') audio.play(cue, { delay: this.fallSeconds });
         else audio.play(cue);
       }
-      for (const sound of spatialCues(fresh, since, state, { listenerX: local?.x ?? 0, screenUnits: this.screenUnits })) {
+      for (const sound of spatialCues(fresh, since, combatView, { listenerX: fighter?.x ?? 0, screenUnits: this.screenUnits, localId: state.local_candidate_id })) {
         const delay = sound.cue === 'thud' || sound.cue === 'ko' ? this.fallSeconds : sound.direct ? 0.045 : 0;
         audio.play(sound.cue, { pan: sound.pan, volume: sound.volume, distant: true, direct: sound.direct, delay });
       }
+      if (debate || studio) this.studioAudience(fresh, combatView.tick);
     }
     if (debate && state.phase === 'COUNTDOWN' && !paused) {
       // Pendant l’annonce du thème, pas de tic : seulement sur 3, 2, 1.
@@ -859,6 +875,44 @@ export class SoundDirector {
       if (second !== this.second && second > 0 && second <= 10) audio.play(second <= 3 ? 'tick-final' : 'tick');
       this.second = second;
     }
+  }
+  /** Une seule réaction par groupe d'événements, sur les coups confirmés de tous les joueurs. */
+  studioAudience(events, tick) {
+    let level = 0;
+    for (const event of events) {
+      if (event.type === 'DebateKnockout') level = 4;
+      else if (event.type === 'UltimateActivated') level = Math.max(level, 3);
+      else if (event.type === 'HitResolved' && (event.score_damage ?? event.damage) > 0)
+        level = Math.max(level, event.strong ? 2 : 1);
+    }
+    if (!level) return;
+    if (level === 1) {
+      if (tick < this.nextCrowd) return;
+      this.audio.play('crowd', { volume: 0.42, delay: 0.12 });
+      this.nextCrowd = tick + 2 * this.hz;
+      return;
+    }
+    // Un coup fort peut faire monter la clameur, sans enchaîner les ovations.
+    if (tick < this.nextApplause) return;
+    this.audio.play('cheer', { volume: level === 4 ? 1 : level === 3 ? 0.88 : 0.68, delay: 0.19 });
+    this.nextApplause = tick + 1.6 * this.hz;
+    this.nextCrowd = tick + 2 * this.hz;
+  }
+  /** Trois vérifications par seconde, aucune boucle audio. On entend le meeting le plus proche. */
+  meetingAudience(state, local) {
+    this.nextMeeting = state.tick + Math.ceil(this.hz / 3);
+    const radius = this.screenUnits * 0.55;
+    let nearest = radius;
+    for (const site of state.buildings ?? []) {
+      if (!site.meeting_candidate_id || site.meeting_pause_ticks || state.tick - site.meeting_started_tick < 1.65 * this.hz) continue;
+      const dx = ringDistance(local.x, site.x, state.world?.length);
+      if (Math.abs(dx) < Math.abs(nearest)) nearest = dx;
+    }
+    if (nearest === radius) return;
+    // Même à la limite de portée, la première salve doit être audible pendant l’approche.
+    const distance = nearest / radius;
+    this.audio.play('cheer', { pan: 0.75 * distance, volume: 0.65 - 0.45 * Math.abs(distance), distant: true });
+    this.nextMeeting = state.tick + 3.5 * this.hz;
   }
   /** Saut, réception, charge et descente de véhicule du joueur : lus dans son état, sans événement. */
   movement(state, local, silent) {

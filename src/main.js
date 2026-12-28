@@ -1202,7 +1202,7 @@ async function start() {
       const local = state.candidates.find(c => c.id === state.local_candidate_id);
       respawnCountdown.update(state, local, paused || !!state.campaign_style_selection || !scene.draw);
       const inCombat = state.phase === 'CAMPAIGN' && !state.campaign_intro && !!local && !local.eliminated && combatMusic.active(local, state, config);
-      sounds.update(state, { paused, combat: inCombat });
+      sounds.update(state, { paused, combat: inCombat, combatView });
       if (!session && !saveCleared && (state.phase === 'RESULTS' || local?.eliminated)) { saveCleared = true; clearSavedCampaign(); }
       if (state.phase === 'RESULTS' && !resultRecorded) {
         resultRecorded = true;

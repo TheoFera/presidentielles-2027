@@ -22,12 +22,14 @@ export const combatClips = {
   'charged-h': [[10086, 577]],
   'pain-f': [[10713, 295], [11058, 413], [11521, 420]],
   'pain-h': [[11991, 351], [12392, 353]],
+  crowd: [[12805, 600]],
+  cheer: [[13455, 1350]],
 };
 
 // Certains décodeurs conservent le délai d'encodage. On se cale sur le premier
 // claquement (pic à 74 ms) une seule fois, sans recopier la piste à chaque son.
 export function combatBank(buffer) {
-  if (buffer.duration < 12.74 || buffer.duration > 13) throw new Error('Piste de combat incomplète');
+  if (buffer.duration < 14.805 || buffer.duration > 15) throw new Error('Piste de combat incomplète');
   const data = buffer.getChannelData(0);
   let peak = 0;
   for (let i = 1; i < buffer.sampleRate * .17; i++) {

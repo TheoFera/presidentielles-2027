@@ -59,6 +59,88 @@ function recorder() {
     intensity: v => log.intensity.push(v), prepare: g => log.prepare.push(g) } };
 }
 
+test('Public du plateau : réactions aux coups confirmés, à l’ultime adverse et au K.-O.', () => {
+  const { audio, log } = recorder(), director = new SoundDirector(audio, 30);
+  const state = { ...campaign([]), mode: 'DEBATE', phase: 'FIGHT', debate_bounds: { min: 90, max: 110 } };
+  const react = (tick, ...events) => {
+    state.tick = tick;
+    for (const event of events) state.events.push({ id: 'event:' + (state.events.length + 1), ...event });
+    director.update(state);
+    return log.play.splice(0).filter(([cue]) => cue === 'crowd' || cue === 'cheer');
+  };
+  react(1);
+  const hit = { type: 'HitResolved', source_id: 'moi', target_id: 'proche', damage: 8 };
+  assert.deepEqual(react(2, { type: 'AttackStarted', actor_id: 'moi' }, { ...hit, damage: 0 }), []);
+  assert.equal(react(3, hit)[0][0], 'crowd');
+  assert.deepEqual(react(7, hit), []);
+  const strong = react(15, { ...hit, strong: true }, { ...hit, strong: true });
+  assert.equal(strong.length, 1);
+  assert.equal(strong[0][0], 'cheer');
+  assert.deepEqual(react(16), []);
+  assert.deepEqual(react(17, hit), []);
+  const ultimate = react(80, { type: 'UltimateActivated', candidate_id: 'proche' }, hit);
+  assert.equal(ultimate.length, 1);
+  assert.ok(ultimate[0][1].volume > strong[0][1].volume);
+  const ko = react(140, { ...hit, strong: true }, { type: 'DebateKnockout', candidate_id: 'proche' });
+  assert.equal(ko.length, 1);
+  assert.equal(ko[0][1].volume, 1);
+});
+
+test('Plateau de campagne : le son suit le combat affiché, sans rejouer le journal de la carte', () => {
+  const { audio, log } = recorder(), director = new SoundDirector(audio, 30);
+  const state = campaign([{ id: 'event:15', type: 'UltimateActivated', candidate_id: 'moi' }]);
+  director.update(state);
+  const combatView = { tick: 0, events: [], candidates: state.candidates, debate_bounds: { min: 90, max: 110 } };
+  director.update(state, { combatView });
+  combatView.tick = 10;
+  combatView.events.push({ id: 'event:1', type: 'UltimateActivated', candidate_id: 'moi' });
+  director.update(state, { combatView });
+  assert.deepEqual(log.play.map(([name]) => name), ['ultimate', 'cheer']);
+  combatView.events.push({ id: 'event:2', type: 'HitResolved', damage: 10, strong: true });
+  director.update(state, { combatView, paused: true });
+  director.update(state, { combatView });
+  director.update(state);
+  assert.equal(log.play.length, 2);
+
+  state.phase = 'FIRST_ROUND_DEBATE';
+  state.debate = { ...combatView, tick: 0, events: [] };
+  director.update(state);
+  state.debate.tick = 3;
+  state.debate.events.push({ id: 'event:1', type: 'HitResolved', source_id: 'proche', target_id: 'moi', score_damage: 4 });
+  director.update(state);
+  assert.deepEqual(log.play.slice(2).map(([name]) => name), ['hurt', 'crowd']);
+});
+
+test('Meeting en cours : le joueur qui approche entend le public du bon côté de la carte', () => {
+  const { audio, log } = recorder(), director = new SoundDirector(audio, 30);
+  const state = campaign([], 50);
+  state.buildings = [{ x: 998, meeting_candidate_id: 'proche', meeting_started_tick: 10 }];
+  state.tick = 70;
+  director.update(state);
+  assert.equal(log.play.length, 0);
+  state.candidates[0].x = 2;
+  state.tick = 81;
+  director.update(state);
+  assert.equal(log.play[0][0], 'cheer');
+  assert.ok(log.play[0][1].pan < 0 && log.play[0][1].volume < .65);
+  state.tick = 115;
+  director.update(state);
+  state.tick = 190;
+  state.buildings[0].meeting_pause_ticks = 2;
+  director.update(state);
+  assert.equal(log.play.length, 1);
+  state.buildings[0].meeting_pause_ticks = 0;
+  state.candidates[0].x = 986;
+  state.tick = 204;
+  director.update(state);
+  assert.equal(log.play.length, 2);
+  assert.ok(log.play[1][1].pan > 0 && log.play[1][1].volume < log.play[0][1].volume);
+  state.tick = 320;
+  state.buildings[0].meeting_candidate_id = null;
+  director.update(state);
+  assert.equal(log.play.length, 2);
+});
+
 test('Chef d’orchestre : boss par phase, tension et jingle de fin', () => {
   const { log, audio } = recorder(), director = new SoundDirector(audio, 30);
   const boss = (phase, stage, segment = 1, outcome = null) => ({ mode: 'BOSS', phase, stage, tick: 1, local_candidate_id: 'moi', candidates: [{ id: 'moi', x: 5 }], debate_bounds: { min: 0, max: 20 },
@@ -193,9 +275,9 @@ test('Combat : la charge complète distingue la projection du coup relâché tro
 });
 
 test('Combat : prises séparées, variantes alternées et décalage MP3 compensé', () => {
-  const data = new Float32Array(12900);
+  const data = new Float32Array(14960);
   data[120] = .8;
-  const bank = combatBank({ sampleRate: 1000, duration: 12.9, getChannelData: () => data });
+  const bank = combatBank({ sampleRate: 1000, duration: 14.96, getChannelData: () => data });
   const starts = [], player = { start: (...args) => starts.push(args) };
   for (const [name, clips] of Object.entries(combatClips)) {
     assert.ok(CUES.includes(name), name);
@@ -205,7 +287,7 @@ test('Combat : prises séparées, variantes alternées et décalage MP3 compens�
       assert.equal(when, 5);
       assert.equal(Math.round(offset * 1000), begin + 46);
       assert.equal(Math.round(length * 1000), duration);
-      assert.ok(offset + length < 12.9);
+      assert.ok(offset + length < 14.96);
     }
   }
   const intervals = Object.values(combatClips).flat().sort(([a], [b]) => a - b);
@@ -226,9 +308,9 @@ test('Combat mobile : les sons extérieurs se partagent trois places et les impa
     sources.push(source);
     return source;
   } };
-  const data = new Float32Array(12805);
+  const data = new Float32Array(14861);
   data[74] = .8;
-  audio.combatBank = combatBank({ sampleRate: 1000, duration: 12.805, getChannelData: () => data });
+  audio.combatBank = combatBank({ sampleRate: 1000, duration: 14.861, getChannelData: () => data });
   audio.play('swing-heavy');
   audio.play('effort-f');
   for (const name of ['pain-h', 'thud', 'scuffle', 'dash']) audio.play(name, { distant: true });

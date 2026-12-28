@@ -8,6 +8,8 @@ Les extraits suivants sont publiés sous licence CC0 (https://creativecommons.or
 - Réactions féminines — mvVoiceActing, Girl Taking Damage (https://freesound.org/people/mvVoiceActing/sounds/218190/)
 - Réaction masculine — mrickey13, PlayerHurt2 (https://freesound.org/people/mrickey13/sounds/515624/)
 - Déplacements d’air — agaudiodesigns, Whooshes (https://freesound.org/people/agaudiodesigns/sounds/500559/)
+- Clameurs — FoolBoyMedia, Crowd Cheer (https://freesound.org/people/FoolBoyMedia/sounds/397434/) et Kinoton, Crazy Soccer Crowd Cheering (https://freesound.org/people/Kinoton/sounds/348978/), extraits CC0 via https://github.com/chrisguindon/open-clutch-xi/blob/main/docs/governance/third-party-assets.md
+- Applaudissements — eXpl0it3r, Applause in a Large Hall or Church (https://opengameart.org/content/applause-in-a-large-hall-or-church), extrait CC0 via https://github.com/ricardo/overlay-motion/blob/main/public/sfx/library/SOURCES.md
 - Frappes — 37 Hits/Punches, qubodup, independent.nu (https://opengameart.org/content/37-hitspunches)
 - Percussions, appuis et projections — Kenney, Impact Sounds (https://kenney.nl/assets/impact-sounds) et Sci-Fi Sounds (https://kenney.nl/assets/sci-fi-sounds)
 

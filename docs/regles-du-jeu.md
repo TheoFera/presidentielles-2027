@@ -39,6 +39,8 @@ Quand un coup part, on entend le mouvement du bras. L’impact ne retentit que s
 
 Les cris d’effort et les réactions aux coups utilisent des enregistrements de voix féminines et masculines. La voix suit la silhouette du personnage, y compris lors d’une transformation. Pour garder les impacts audibles, les cris sont espacés et la musique baisse brièvement lors des frappes puissantes et des K.-O. Le bruit de chute accompagne l’arrivée au sol.
 
+En s’approchant d’un meeting en cours, on entend les applaudissements du côté de la scène. Leur volume diminue avec la distance. En mode Débat télé et sur les plateaux de campagne, le public réagit aux coups des deux camps. Un coup léger qui touche provoque une brève clameur. Un coup puissant, un ultime ou un K.-O. déclenche une ovation. Les réactions sont espacées pour laisser entendre les voix et les impacts pendant les enchaînements.
+
 ## Pause
 
 Toucher la carte (ou Échap, P au clavier) met la partie en pause (`presentation/interface/map-pause.js`), au premier comme au second tour, hors scène d'ouverture, choix du style, débat télé et élimination. Le décor s'assombrit sous un symbole « ❚❚ Pause » ; la carte s'ouvre en grand avec les noms des quartiers, comme au début du tutoriel. À gauche : le post-it des objectifs avec leurs explications ; une fois le tutoriel terminé, un mémo en deux post-its à onglets : les habitants (neutre, sympathisant, militant, service d'ordre, raideurs) et les bâtiments. Un sondage déjà acheté y est affiché bien net, même ancien. Un appui sur l'écran (hors mémo, qui défile au doigt), Échap, P, Espace ou Entrée reprend la partie. Tant que le joueur n'a jamais mis la pause (`map_pause_used` dans le profil), un symbole ⏸ pulse en bas à droite de la carte, sans texte.
