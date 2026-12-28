@@ -317,7 +317,7 @@ const OWN_CUES = {
   BardellaGuardianTriggered: 'clank', CandidateTeleported: 'split',
 };
 // Ultimes qui ont leur propre bruitage ; les autres gardent le son commun.
-const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', BARDELLA: 'clank', BARRIER: 'clank' };
+const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', CHAINSAW: 'dash', BARDELLA: 'clank', BARRIER: 'clank' };
 // Les prises de voix suivent la silhouette affichée, transformation comprise.
 const fighterVoice = actor => !actor.bardella_form && ['le_pen', 'arthaud', 'brigitte'].includes(actor.faction_id) ? 'f' : 'h';
 /**

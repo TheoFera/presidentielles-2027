@@ -430,7 +430,8 @@ export class BossMatch {
   }
   skipLine() {
     const s = this.state, scene = s.boss.scene;
-    if (!scene || scene.id === 'vague' || scene.id === 'intro' && s.tick - scene.started_tick < this.secondsToTicks(5.4)) return;
+    // La réplique de fin de phase 1 se joue toujours en entier : les derniers coups du joueur la coupaient.
+    if (!scene || scene.id === 'vague' || scene.id === 'vers_palais' || scene.id === 'intro' && s.tick - scene.started_tick < this.secondsToTicks(5.4)) return;
     // Le coup qui gagne une phase est souvent suivi d’autres frappes : la première seconde d’une scène ne se passe pas.
     if (s.tick - scene.started_tick < this.secondsToTicks(1)) return;
     // Ni pendant une marche ou un fondu : avancer d’un coup ferait disparaître tout le monde sans transition.

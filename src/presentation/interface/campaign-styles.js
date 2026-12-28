@@ -32,7 +32,7 @@ export class CampaignStylesDisplay {
       const status = document.createElement('span'); status.className = 'campaign-style-status'; status.textContent = current ? 'ACTUEL' : '';
       const portrait = document.createElement('canvas'); portrait.width = 420; portrait.height = 500; portrait.setAttribute('role', 'img'); portrait.setAttribute('aria-label', `Portrait : ${style.name}`); paintStylePortrait(portrait, this.config, c.faction_id, style);
       const name = document.createElement('h2'); name.textContent = style.name;
-      const biome = document.createElement('strong'); biome.className = 'campaign-style-biome'; biome.textContent = this.config.layout.biomes.find(b => b.id === style.primary_biome).display_name;
+      const biome = document.createElement('strong'); biome.className = 'campaign-style-biome'; biome.textContent = (style.style_biomes ?? [style.primary_biome]).map(id => this.config.layout.biomes.find(b => b.id === id).display_name).join(' · ');
       card.title = style.summary;
       const ultimate = document.createElement('span'); ultimate.className = 'campaign-style-ultimate'; ultimate.textContent = `✦ ${style.ultimate.name}`;
       const mode = document.createElement('small'); mode.textContent = style.ultimate.kind === 'BARDELLA' ? 'Bouton Ultime : armer la relève au prochain KO' : 'Chargez en touchant · Activez avec Ultime';
