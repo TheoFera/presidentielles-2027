@@ -1,0 +1,2 @@
+attal-pas-garde-v1 ../../assets/images/candidats/attal/attal-base-v6.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
+glucksmann-pas-garde-v1 ../../assets/images/candidats/glucksmann/glucksmann-base-v5.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
