@@ -12,6 +12,8 @@ export const minorLocomotionAssets = {
   'character-minor-edouard_philippe-locomotion': { file: new URL('../../../assets/images/candidats/edouard-philippe/edouard-philippe-garde-v1.png', import.meta.url).href },
   'character-minor-macron-locomotion': { file: new URL('../../../assets/images/candidats/macron/macron-garde-v2.png', import.meta.url).href },
   'character-minor-brigitte-locomotion': { file: new URL('../../../assets/images/candidats/brigitte/brigitte-garde-v1.png', import.meta.url).href },
+  'character-minor-attal-guard-step': { file: new URL('../../../assets/images/candidats/attal/attal-pas-garde-v1.png', import.meta.url).href },
+  'character-minor-glucksmann-guard-step': { file: new URL('../../../assets/images/candidats/glucksmann/glucksmann-pas-garde-v1.png', import.meta.url).href },
   'character-minor-riner-guard-step': { file: new URL('../../../assets/images/candidats/riner/riner-pas-garde-v1.png', import.meta.url).href },
   'character-minor-riner_kimono-guard-step': { file: new URL('../../../assets/images/candidats/riner/riner-kimono-pas-garde-v1.png', import.meta.url).href },
   'character-minor-durif-guard-step': { file: new URL('../../../assets/images/candidats/durif/durif-pas-garde-v1.png', import.meta.url).href },

@@ -220,12 +220,17 @@ test('Les trois nouveaux cycles de garde utilisent des dessins distincts et une 
   const {guardIdle,guardWalk}=minorLocomotionAtlases[faction];
   assert.equal(new Set(guardIdle.frames.map(f=>f.join(','))).size,3,faction+' garde figée');
   assert.equal(guardWalk.frames.length,8);
-  assert.equal(new Set(guardWalk.frames.map(f=>f.join(','))).size,4,faction+' appuis');
-  const image=readPng(new URL(visualManifest[guardIdle.sprite].file));
-  for(const atlas of [guardIdle,guardWalk])for(const [i,frame]of atlas.frames.entries()) {
-   assert.equal(characterFrameScale(atlas,i,150),characterFrameScale(guardIdle,0,150),'Aucun grossissement de la tête entre deux appuis.');
-   const [x,y,w,h,px,py]=frame;
-   assert.ok(x>=0&&y>=0&&x+w<=image.width&&y+h<=image.height&&px>=x&&px<=x+w&&py===y+h);
+  // Pas redessinés sur Mélenchon : huit vrais appuis, ancrés au sol de sa planche (à quelques pixels du bas).
+  const redrawn=guardWalk.sprite!==guardIdle.sprite;
+  assert.equal(new Set(guardWalk.frames.map(f=>f.join(','))).size,redrawn?8:4,faction+' appuis');
+  for(const atlas of [guardIdle,guardWalk]) {
+   const image=readPng(new URL(visualManifest[atlas.sprite].file));
+   for(const [i,frame]of atlas.frames.entries()) {
+    assert.equal(characterFrameScale(atlas,i,150),characterFrameScale(atlas,0,150),'Aucun grossissement de la tête entre deux appuis.');
+    const [x,y,w,h,px,py]=frame;
+    assert.ok(x>=0&&y>=0&&x+w<=image.width&&y+h<=image.height&&px>=x&&px<=x+w);
+    assert.ok(atlas===guardWalk&&redrawn?Math.abs(py-(y+h))<=8:py===y+h);
+   }
   }
  }
  assert.deepEqual([0,4,8,11,14].map(tick=>minorGuardIdleFrame(tick,20)),[0,1,2,1,0]);
