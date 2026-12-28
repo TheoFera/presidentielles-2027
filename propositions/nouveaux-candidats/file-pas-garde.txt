@@ -1,0 +1,6 @@
+riner-pas-garde-v1 nouveau/riner-base-v4.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
+edouard-philippe-pas-garde-v1 nouveau/edouard-philippe-base-v1.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
+macron-pas-garde-v1 nouveau/macron-base-v3.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
+durif-pas-garde-v1 nouveau/durif-base-v3.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
+riner-kimono-pas-garde-v1 nouveau/riner-kimono-v3.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
+brigitte-pas-garde-v1 nouveau/brigitte-base-v1.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png
