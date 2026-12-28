@@ -8,10 +8,16 @@ export function scarfBody(entity, gesture, height) {
   return { atlas, frame, scale };
 }
 
+// Centre du poing avant de Lisnard, mesuré sur ses planches de combat (garde, garde, armé, bras tendu) :
+// l'écharpe part exactement de sa main. Les autres gestes gardent une estimation proportionnelle.
+const SCARF_HANDS = {
+  'character-philippe-combat-v1': [[219,134],[529,153],[842,145],[1214,114]],
+  'character-skin-lisnard-cannes-combat-v1': [[227,134],[529,150],[845,146],[1213,111]],
+};
+
 export function scarfGrip(atlas, frame, scale) {
   const [sx, sy, sw, sh, px, py] = atlas.frames[frame];
-  const hands = [[243,132],[549,147],[844,139],[1225,113]];
-  const hand = atlas.sprite === 'character-philippe-combat-v1' && hands[frame];
+  const hand = SCARF_HANDS[atlas.sprite]?.[frame];
   return { x: ((hand?.[0] ?? sx + sw * .77) - px) * scale, y: ((hand?.[1] ?? sy + sh * .38) - py) * scale };
 }
 

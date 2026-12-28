@@ -237,6 +237,42 @@ test('Les coups de Le Pen font plus de dégâts aux sympathisants', () => {
   assert.equal(strike('philippe'), damage);
 });
 
+test('Styles de Lisnard : Notable local offert, Kärcher favorisé chez les Retraités et les Riches, Tronçonneuse chez les Riches', () => {
+  const [notable, karcher, chainsaw] = CAMPAIGN_STYLES.philippe;
+  assert.deepEqual([notable.id, notable.name, notable.ultimate.kind], ['philippe_notable', 'Notable local', 'SCARF']);
+  assert.deepEqual(normalizeCampaignProfile({}).unlocked_campaign_styles.philippe, ['philippe_notable']);
+  assert.deepEqual(notable.style_biomes, ['retraites']);
+  assert.deepEqual([karcher.name, karcher.ultimate.kind, karcher.style_biomes], ['Kärcher', 'KARCHER', ['quartiers_riches', 'retraites']]);
+  assert.deepEqual([chainsaw.name, chainsaw.ultimate.name, chainsaw.ultimate.kind, chainsaw.style_biomes], ['Tronçonneuse', 'Tronçonneuse administrative', 'CHAINSAW', ['quartiers_riches']]);
+  const sim = make(), c = isolate(sim, 'philippe', 'philippe_gestionnaire'), config = sim.config;
+  for (const biome of ['quartiers_riches', 'retraites']) assert.ok(styleInfluenceMultiplier(config, c, biome) > 1, biome);
+});
+
+test('Tronçonneuse de Lisnard : il fonce droit devant, taille une fois chaque adversaire, un saut l’esquive mais pas un dash', () => {
+  const s = campaignConfig().balance.specials.chainsaw;
+  const charge = (setupTarget) => {
+    const sim = make(), c = isolate(sim, 'philippe', 'philippe_europeiste'), enemy = sim.state.candidates.find(x => x.faction_id === 'melenchon');
+    enemy.x = c.x + 4; enemy.resistance = sim.config.balance.candidate_combat.resistance_max;
+    c.special_charge = sim.config.balance.special_charge.required_points; activateUltimate(sim, c);
+    assert.equal(c.ultimate_effect?.kind, 'CHAINSAW');
+    const x0 = c.x, hp0 = enemy.resistance;
+    for (let i = 0; i < Math.ceil(sim.hz * (s.windup_seconds + s.charge_seconds + s.recovery_seconds)) + 2; i++) {
+      setupTarget?.(sim, enemy, c); tickCombat(sim);
+    }
+    return { lost: hp0 - enemy.resistance, travelled: c.x - x0, c, enemy };
+  };
+  const plain = charge();
+  assert.ok(plain.travelled > 8, `Charge de ${plain.travelled} unités`);
+  assert.equal(plain.lost, s.damage, 'Une seule entaille par adversaire');
+  assert.equal(plain.c.ultimate_effect, null);
+  // Un adversaire en l'air au moment où la lame passe n'est pas touché.
+  const jumped = charge((sim, enemy) => { enemy.combat.jump_tick ??= sim.state.tick; enemy.combat.height = 1; });
+  assert.equal(jumped.lost, 0, 'Le saut passe par-dessus la lame');
+  // Le dash ne protège pas de la tronçonneuse.
+  const dashed = charge((sim, enemy) => { enemy.dash_active = true; enemy.dash_invulnerable_until_tick = sim.state.tick + 100; });
+  assert.equal(dashed.lost, s.damage, 'Le dash ne l’esquive pas');
+});
+
 test('Kärcher de Lisnard : il arrose droit devant, repousse et touche par rafales, sans frapper en même temps', () => {
   const sim = make(), c = isolate(sim, 'philippe', 'philippe_gestionnaire'), enemy = sim.state.candidates.find(x => x.faction_id === 'melenchon');
   const s = sim.config.balance.specials.karcher;

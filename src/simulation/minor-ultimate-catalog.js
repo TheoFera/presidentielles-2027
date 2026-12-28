@@ -2,20 +2,23 @@
 export const MINOR_ULTIMATES = {
   roussel: { kind: 'SAUSAGE', name: 'Saucisse boomerang', summary: 'Lance puis rattrape sa saucisse. Repousse à l’aller, ramène au retour.' },
   dupont_aignan: { kind: 'INVISIBLE', name: 'Sous les radars', summary: 'Disparaît pendant 5 secondes. Attaquer révèle sa position.' },
-  glucksmann: { kind: 'DELIVERY', name: 'Livraison express de démocratie', summary: 'Un appel, un Rafale et trois missiles rapides « Démocratie » qui éclatent en confettis.' },
+  glucksmann: { kind: 'EUROPE', name: 'Super Européiste', summary: 'Devient un super-héros européen : ses esquives frappent les adversaires qu’il traverse.' },
   arthaud: { kind: 'TOOLS', name: 'Les outils de la lutte', summary: 'La faucille rapproche, le marteau aplatit.' },
   retailleau: { kind: 'BARRIER', name: 'Le mur républicain', summary: 'Un mur à franchir en sautant, qui finit par tomber sur les adversaires.' },
   attal: { kind: 'SATCHEL', name: 'Changement de programme', summary: 'Lance un cartable. Appuie à nouveau sur Ultime pour le faire éclater.' },
   durif: { kind: 'FLUTE', name: 'Flûte cosmique', summary: 'Une mélodie qui change les adversaires en lézards : ils ne peuvent plus frapper.' },
   riner: { kind: 'IPPON', name: 'Ippon', summary: 'Revêt son kimono : sa prochaine prise réussie met K.-O. d’un coup.' },
-  edouard_philippe: { kind: 'EUROPE', name: 'Super Européiste', summary: 'Devient un super-héros européen : ses esquives frappent les adversaires qu’il traverse.' },
+  edouard_philippe: { kind: 'WALL', name: 'Protection CRS', summary: 'Deux CRS l’encadrent et tiennent la ligne.' },
   macron: { kind: 'EN_MEME_TEMPS', name: 'En même temps', summary: 'Un second Macron surgit de l’autre côté de l’adversaire et frappe en même temps que lui.' },
 };
 
-// Le Super Européiste d'Édouard Philippe reprend le pouvoir EUROPE des styles (style-ultimates.js) : ce n'est pas un pouvoir propre.
-export const MINOR_ULTIMATE_KINDS = Object.values(MINOR_ULTIMATES).map(p => p.kind).filter(kind => kind !== 'EUROPE');
-export const ULTIMATE_KINDS = ['HOLOGRAMS', 'WAVE', 'WALL', 'SURGE', 'FIRE', 'ZEMMOUR', 'BARDELLA', 'SCARF', 'EUROPE', 'KARCHER', ...MINOR_ULTIMATE_KINDS];
-export const TEMPORARY_ULTIMATES = ['FIRE', 'SCARF', 'EUROPE', 'KARCHER', 'INVISIBLE', 'TOOLS', 'IPPON'];
+// Le Super Européiste de Glucksmann et la Protection CRS d'Édouard Philippe reprennent des pouvoirs de style
+// (EUROPE dans style-ultimates.js, WALL dans combat.js) : ce ne sont pas des pouvoirs propres.
+// La Livraison express (DELIVERY), ancien ultime de Glucksmann, reste en réserve dans le moteur.
+const STYLE_KINDS = ['EUROPE', 'WALL'];
+export const MINOR_ULTIMATE_KINDS = [...new Set([...Object.values(MINOR_ULTIMATES).map(p => p.kind).filter(kind => !STYLE_KINDS.includes(kind)), 'DELIVERY'])];
+export const ULTIMATE_KINDS = ['HOLOGRAMS', 'WAVE', 'WALL', 'SURGE', 'FIRE', 'ZEMMOUR', 'BARDELLA', 'SCARF', 'EUROPE', 'KARCHER', 'CHAINSAW', ...MINOR_ULTIMATE_KINDS];
+export const TEMPORARY_ULTIMATES = ['FIRE', 'SCARF', 'EUROPE', 'KARCHER', 'CHAINSAW', 'INVISIBLE', 'TOOLS', 'IPPON'];
 
 export const invisibleToEnemies = (actor, tick) => actor?.ultimate_effect?.kind === 'INVISIBLE' && actor.ultimate_effect.expires_tick > tick;
 export const pendingSatchel = (state, actor) => state.powers.find(p => p.owner_id === actor?.id && p.kind === 'SATCHEL' && !p.detonated_tick && p.expires_tick > state.tick);

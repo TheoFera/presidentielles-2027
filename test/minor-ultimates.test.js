@@ -19,6 +19,7 @@ import { retireMinorsForSecondRound } from '../src/simulation/minor-candidates.j
 import { DEBATE_ONLY_FACTIONS } from '../src/simulation/world.js';
 import { DebateMatch } from '../src/simulation/debate-mode.js';
 import { minorUltimateGesture, minorBarrierPose } from '../src/presentation/effets/minor-ultimate-gestures.js';
+import { withDeliveryUltimate } from './reserve-ultimates.js';
 import { deliveryPlanePose, deliveryMissilePose } from '../src/presentation/effets/minor-delivery-flight.js';
 import { sausageFlightPose, SAUSAGE_HELD_ANGLE } from '../src/presentation/effets/minor-sausage-flight.js';
 import { candidateExtraPose } from '../src/presentation/personnages/candidate-extra-poses.js';
@@ -168,15 +169,15 @@ test('Glucksmann, Attal et Roussel : hauteur constante et échelle uniforme des 
   }
 });
 
-test('Glucksmann : une seule pose et une seule oreille pendant toute la conversation', () => {
+test('Livraison (en réserve) : une seule pose et une seule oreille pendant toute la conversation', () => withDeliveryUltimate(() => {
   const { sim, owner } = setup('glucksmann'); activateUltimate(sim, owner); const p = sim.state.powers[0];
   const poses = Array.from({length: sim.secondsToTicks(config.balance.minor_ultimates.delivery.call_seconds)}, (_, n) => minorUltimateGesture(p, p.started_tick + n, sim.hz, config.balance.minor_ultimates));
   assert.equal(poses[0].index, 1); assert.equal(poses.at(-1).index, 3);
   assert.ok(poses.slice(Math.ceil(poses.length * .2), Math.ceil(poses.length * .82)).every(pose => pose.index === 2));
   assert.equal(minorUltimateAtlases.phone.frames.length, 4);
-});
+}));
 
-test('Glucksmann : retour direct à la garde après l’appel pendant la récupération de l’ultime', () => {
+test('Livraison (en réserve) : retour direct à la garde après l’appel pendant la récupération de l’ultime', () => withDeliveryUltimate(() => {
   for (const facing of [-1, 1]) {
     const { sim, owner } = setup('glucksmann'); owner.facing = facing;
     activateUltimate(sim, owner); const power = sim.state.powers[0];
@@ -192,7 +193,7 @@ test('Glucksmann : retour direct à la garde après l’appel pendant la récup�
     }
     assert.ok(recoveryFrames > 0, 'La récupération doit être couverte par le contrôle du raccord.');
   }
-});
+}));
 
 test('Retailleau : longueur constante à l’apparition, debout et pendant toute la bascule', () => {
   const { sim, owner } = setup('retailleau'); activateUltimate(sim, owner); const p = sim.state.powers[0];
@@ -233,7 +234,7 @@ test('NDA : réapparition après cinq secondes, même sans attaque', () => {
   assert.equal(owner.reveal_tick, sim.state.tick);
 });
 
-test('Glucksmann : appel sans dégâts puis trois livraisons annoncées, chacune une seule fois', () => {
+test('Livraison (en réserve) : appel sans dégâts puis trois livraisons annoncées, chacune une seule fois', () => withDeliveryUltimate(() => {
   const { sim, owner, target } = setup('glucksmann'); activateUltimate(sim, owner);
   const power = sim.state.powers[0];
   tick(sim, sim.secondsToTicks(config.balance.minor_ultimates.delivery.call_seconds));
@@ -245,9 +246,9 @@ test('Glucksmann : appel sans dégâts puis trois livraisons annoncées, chacune
   }
   assert.equal(sim.state.hit_results.filter(h => h.target_id === target.id).length, 3);
   assert.equal(target.resistance, 46);
-});
+}));
 
-test('Glucksmann : trois missiles plus rapides, mêmes centres et mêmes rayons d’impact', () => {
+test('Livraison (en réserve) : trois missiles plus rapides, mêmes centres et mêmes rayons d’impact', () => withDeliveryUltimate(() => {
   const b = config.balance.minor_ultimates.delivery;
   assert.equal(b.spacing, 2.4); assert.equal(b.radius, 1.5); assert.equal(b.damage, 18);
   for (const facing of [-1, 1]) {
@@ -266,9 +267,9 @@ test('Glucksmann : trois missiles plus rapides, mêmes centres et mêmes rayons 
     }
     assert.equal(sim.state.hit_results.filter(hit => hit.target_id === target.id).length, 3);
   }
-});
+}));
 
-test('Glucksmann : Rafale hors écran au début et à la fin, missiles reliés aux tirs et aux impacts', () => {
+test('Livraison (en réserve) : Rafale hors écran au début et à la fin, missiles reliés aux tirs et aux impacts', () => withDeliveryUltimate(() => {
   const b = config.balance.minor_ultimates.delivery;
   for (const facing of [-1, 1]) for (const h of [80, 145, 220]) {
     const { sim, owner } = setup('glucksmann'); owner.facing = facing; activateUltimate(sim, owner);
@@ -328,7 +329,7 @@ test('Glucksmann : Rafale hors écran au début et à la fin, missiles reliés a
     const together = p.impacts.at(-1).launch_tick;
     assert.ok(p.impacts.every(drop => deliveryMissilePose(p, drop, together, sim.hz, b, m, project).visible), 'Les trois missiles doivent voler ensemble pendant la salve.');
   }
-});
+}));
 
 test('Arthaud : portée accrue, faucille qui attire, marteau qui aplatit plusieurs adversaires', () => {
   const { sim, owner, target } = setup('arthaud'); target.x = 102;

@@ -95,6 +95,16 @@ export function startStyleUltimate(sim, actor, power) {
     power.expires_tick = power.spray_tick + sim.secondsToTicks(s.spray_seconds);
     power.direction = actor.facing; power.next_tick = power.spray_tick;
     actor.ultimate_effect = { kind: 'KARCHER', expires_tick: power.expires_tick };
+  } else if (power.kind === 'CHAINSAW') {
+    // Tronçonneuse administrative : Lisnard la démarre, puis fonce droit devant en taillant tout sur son passage.
+    const s = settings.chainsaw;
+    power.charge_tick = sim.state.tick + sim.secondsToTicks(s.windup_seconds);
+    power.stop_tick = power.charge_tick + sim.secondsToTicks(s.charge_seconds);
+    power.expires_tick = power.stop_tick + sim.secondsToTicks(s.recovery_seconds);
+    power.direction = actor.facing; power.hit_ids = [];
+    actor.ultimate_effect = { kind: 'CHAINSAW', expires_tick: power.expires_tick };
+    // Même principe que la flûte de Durif : la charge décide seule de ses pas (lu par movementBlocked).
+    actor.combat.rooted_until_tick = power.expires_tick; actor.combat.rooted = true;
   } else if (['SCARF', 'EUROPE'].includes(power.kind)) {
     power.expires_tick += sim.secondsToTicks(settings[power.kind.toLowerCase()].duration_seconds);
     actor.ultimate_effect = { kind: power.kind, expires_tick: power.expires_tick };
@@ -173,7 +183,10 @@ export function updateStyleEffects(sim) {
   for (const c of state.candidates) {
     if (c.ultimate_effect?.expires_tick <= state.tick) c.ultimate_effect = null;
   }
-  for (const power of state.powers) if (power.kind === 'KARCHER') updateKarcher(sim, power);
+  for (const power of state.powers) {
+    if (power.kind === 'KARCHER') updateKarcher(sim, power);
+    else if (power.kind === 'CHAINSAW') updateChainsaw(sim, power);
+  }
   for (const power of [...state.powers]) {
     if (!power.fire_zone) continue;
     const owner = state.candidates.find(c => c.id === power.owner_id);
@@ -192,6 +205,26 @@ export function updateStyleEffects(sim) {
         burn.next_tick = state.tick + sim.secondsToTicks(s.tick_seconds);
       }
     }
+  }
+}
+
+/** Charge à la tronçonneuse : Lisnard file droit devant et taille une fois chaque adversaire croisé.
+ *  La lame passe à hauteur de taille : on l'esquive en sautant par-dessus, pas en dashant. */
+function updateChainsaw(sim, power) {
+  const { state } = sim, s = sim.config.balance.specials.chainsaw;
+  const owner = state.candidates.find(c => c.id === power.owner_id);
+  if (!owner || owner.is_ko || owner.eliminated || state.tick < power.charge_tick || state.tick >= power.stop_tick) return;
+  owner.facing = power.direction;
+  if (owner.combat.hitstop_ticks > 0) return;
+  const from = owner.x, step = s.speed / sim.hz;
+  owner.x = combatPosition(state, from + power.direction * step);
+  if (state.debate_bounds) owner.x = Math.max(state.debate_bounds.min, Math.min(state.debate_bounds.max, owner.x));
+  for (const target of combatActors(state)) {
+    if (!enemies(owner, target) || power.hit_ids.includes(target.id)) continue;
+    const along = combatDelta(state, from, target.x) * power.direction;
+    if (along < -s.radius || along > step + s.radius) continue;
+    if (hit(sim, owner, target, { kind: 'CHAINSAW', ultimate: true, strong: true, ignore_dash: true, damage: s.damage, knockback: s.knockback,
+      electoral_damage: s.electoral_damage, stun_seconds: s.stun_seconds, direction: power.direction }, power.id)) power.hit_ids.push(target.id);
   }
 }
 

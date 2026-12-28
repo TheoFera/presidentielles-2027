@@ -168,6 +168,8 @@ export function verticalHit(config, source, target, spec) {
   else if (kind === 'WAVE') { low = spec.surface_height || 0; high = low + 1.65; }
   else if (kind === 'BUBBLE') { low = (spec.surface_height || 0) + config.balance.specials.zemmour.bubble_bottom; high = low + config.balance.specials.zemmour.bubble_height; }
   else if (kind === 'VERBAL') { low = 0.65; high = 0.9; }
+  // La tronçonneuse tranche au ras du sol, à hauteur de taille : un saut passe par-dessus.
+  else if (kind === 'CHAINSAW') { low = source.combat?.height || 0; high = low + config.balance.specials.chainsaw.height; }
   else if (kind === 'SURGE') { low = source.combat?.height || 0; high = low + 1; }
   // Le plongeon frappe sous les pieds et à leur niveau : jamais un adversaire resté plus haut (pupitre non atteint).
   else if (kind === 'DIVE') { low = Math.max(0, (source.combat?.height || 0) - 0.4); high = (source.combat?.height || 0) + 0.15; }

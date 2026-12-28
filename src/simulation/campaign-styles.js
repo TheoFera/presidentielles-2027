@@ -4,9 +4,10 @@ import { isHumanCandidate } from './human-candidates.js';
 import { aiNoise } from './ai-settings.js';
 import { MINOR_ULTIMATES } from './minor-ultimate-catalog.js';
 
-const style = (id, name, biome, summary, ultimate, kind, tags, accent, outfit) => ({
-  id, name, primary_biome: biome, summary, skin: { accent, outfit },
-  biome_multipliers: { [biome]: 1.1 }, penalized_biomes: {},
+// Un style favorise un biome, ou plusieurs (liste) : le premier sert de biome principal (carte, IA).
+const style = (id, name, biomes, summary, ultimate, kind, tags, accent, outfit) => ({
+  id, name, primary_biome: [biomes].flat()[0], style_biomes: [biomes].flat(), summary, skin: { accent, outfit },
+  biome_multipliers: Object.fromEntries([biomes].flat().map(b => [b, 1.1])), penalized_biomes: {},
   event_tag_weights: Object.fromEntries(tags.map(tag => [tag, 1.5])),
   opinion_tag_multipliers: {},
   ultimate: { name: ultimate, kind, activation_mode: kind === 'BARDELLA' ? 'MANUAL_GUARDIAN' : 'MANUAL' },
@@ -24,11 +25,11 @@ export const CAMPAIGN_STYLES = {
     style('le_pen_gouvernement', 'Libérale · Parti de gouvernement', 'retraites', 'Une relève au moment décisif.', 'Bardellisation', 'BARDELLA', ['retirement', 'government'], '#81b9ce', 'formal'),
   ],
   // David Lisnard a pris la place d'Édouard Philippe : les identifiants restent « philippe » pour garder
-  // les déblocages, sauvegardes et classements déjà enregistrés.
+  // les déblocages, sauvegardes et classements déjà enregistrés. Notable local passe en premier : style offert.
   philippe: [
-    style('philippe_gestionnaire', 'Libéral', 'quartiers_riches', 'Masque sur le nez, il nettoie au Kärcher.', 'Kärcher', 'KARCHER', ['economy', 'business'], '#63ad9d', 'grey'),
-    style('philippe_notable', 'Maire de Cannes', 'retraites', 'Une écharpe, beaucoup d’allonge.', 'Écharpe du maire', 'SCARF', ['retirement', 'local'], '#db9b65', 'mayor'),
-    style('philippe_europeiste', 'Président des maires', 'paris_19e', 'Les renforts de police tiennent la ligne.', 'Renforts de police', 'WALL', ['urban', 'local', 'security', 'university'], '#437cef', 'europe'),
+    style('philippe_notable', 'Notable local', 'retraites', 'Une écharpe d’élu, beaucoup d’allonge.', 'Écharpe du maire', 'SCARF', ['retirement', 'local'], '#db9b65', 'mayor'),
+    style('philippe_gestionnaire', 'Kärcher', ['quartiers_riches', 'retraites'], 'Masque sur le nez, il nettoie au Kärcher.', 'Kärcher', 'KARCHER', ['economy', 'business', 'retirement'], '#63ad9d', 'grey'),
+    style('philippe_europeiste', 'Tronçonneuse', 'quartiers_riches', 'Il fonce et taille dans l’administration.', 'Tronçonneuse administrative', 'CHAINSAW', ['economy', 'business', 'wealth'], '#437cef', 'europe'),
   ],
 };
 
@@ -68,7 +69,7 @@ export const activeCampaignStyle = (config, candidate) => campaignStyles(config,
 export function chooseAICampaignStyle(state, config, candidate) {
   const styles = campaignStyles(config, candidate.faction_id);
   const biome = state.buildings.find(b => b.id === candidate.headquarters_site_id)?.biome_id;
-  const weights = styles.map(s => s.primary_biome === biome ? 1.5 : 1);
+  const weights = styles.map(s => (s.style_biomes ?? [s.primary_biome]).includes(biome) ? 1.5 : 1);
   let roll = aiNoise(state.seed, `${candidate.id}:campaign-style`) * weights.reduce((a, b) => a + b, 0);
   return styles.find((_style, index) => (roll -= weights[index]) < 0)?.id ?? styles.at(-1).id;
 }
@@ -85,8 +86,9 @@ export function oppositeBiome(config, biomeId) {
 export function stylePersuasionTimeMultiplier(config, candidate, biome) {
   const style = activeCampaignStyle(config, candidate), settings = config.balance.persuasion;
   if (!style) return 1;
-  if (biome === style.primary_biome) return 1 / settings.style_biome_time_divisor;
-  return biome === oppositeBiome(config, style.primary_biome) ? settings.opposite_biome_time_multiplier : 1;
+  const favored = style.style_biomes ?? [style.primary_biome];
+  if (favored.includes(biome)) return 1 / settings.style_biome_time_divisor;
+  return favored.some(b => biome === oppositeBiome(config, b)) ? settings.opposite_biome_time_multiplier : 1;
 }
 export const styleTagWeight = (config, candidate, tags) => tags.reduce((n, tag) => n * (activeCampaignStyle(config, candidate)?.event_tag_weights?.[tag] ?? 1), 1);
 export const styleSettings = config => ({ hold_seconds: 3, radius_units: 1.2, ...config.balance.campaign_styles });
