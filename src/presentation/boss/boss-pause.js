@@ -11,9 +11,9 @@ const PHASES = {
     'Touche Macron une fois : il remonte le perron et rappelle des CRS.',
   ] },
   palais: { number: 2, name: 'Le palais', tips: [
-    '« En même temps » : deux Macron, mais le faux disparaît au premier coup.',
-    'Attal et Retailleau frappent comme en campagne : la phase s’arrête quand le vrai Macron tombe.',
-    'À chaque tiers de vie perdu, il monte sur son nuage : sors du cercle quand il clignote, la foudre arrive.',
+    '« En même temps » : Attal et Retailleau t’attaquent ensemble, un de chaque côté.',
+    'Sur son nuage, Macron est intouchable : sors du cercle quand il clignote, la foudre arrive (sur tes adversaires aussi).',
+    'Les deux ministres battus, il redescend et te lance sa poudre : gauche et droite, frapper et sauter sont inversés jusqu’à la fin du duel.',
   ] },
   brigitte: { number: 3, name: 'Brigitte', tips: [
     'Quand Brigitte arme sa baffe, <b>saute</b> ou recule.',

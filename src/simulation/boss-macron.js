@@ -1,16 +1,16 @@
 // Boss final : Emmanuel Macron, après l’élection gagnée.
 // Trois phases dans le moteur de combat du mode Débat (DebateSimulation) :
 //  1. Perron de l’Élysée : ligne de CRS (traversable en dash), Macron tire au flashball et recule d’une marche par vague.
-//  2. Dans le palais : « En même temps » (le vrai Macron est toujours celui de droite), Attal entre
-//     par la porte de gauche et Retailleau par celle de droite. À chaque tiers de vie perdu, « Jupiter » : Macron
-//     s’allonge sur un nuage, intouchable, et lance trois éclairs sur ce qui se trouve dessous.
+//  2. Dans le palais : « En même temps », Attal entre par la porte de gauche et Retailleau par celle de
+//     droite, et ils combattent ensemble pendant que
+//     Macron, sur son nuage (« Jupiter »), lance des éclairs. Les deux ministres battus, il redescend et se bat en
+//     duel : il souffle d’abord sa poudre de perlimpinpin, qui inverse les commandes du joueur jusqu’à la fin.
 //  3. Haut du perron : Brigitte défend Macron caché derrière le vase, baffes armées qui font tomber du perron.
 // Brigitte battue : l’hélicoptère se pose, Macron s’enfuit en criant « On se reverra ! ».
 // Entre les phases, des scènes jouées par les personnages eux-mêmes (marches, entrées par les portes, fondus).
 // Réglages : section "boss_macron" de donnees-jeu/game_balance.json.
 import { DebateSimulation } from './debate-simulation.js';
 import { createFighter, debateConfig, debateModeAICommands } from './debate-mode.js';
-import { aiCombatCommands } from './ai-combat.js';
 import { airborne, diving, startPlatformFall } from './combat-actions.js';
 import { startNpcAttack } from './combat.js';
 import { combatState, hit } from './combat-state.js';
@@ -20,7 +20,7 @@ import { copyStateSharing } from '../network/state-stream.js';
 const clone = value => JSON.parse(JSON.stringify(value));
 
 export const BOSS_TEAM = 'elysee';
-export const BOSS_IDS = Object.freeze({ macron: 'boss:macron', double: 'boss:macron:double', attal: 'boss:attal', retailleau: 'boss:retailleau', brigitte: 'boss:brigitte' });
+export const BOSS_IDS = Object.freeze({ macron: 'boss:macron', attal: 'boss:attal', retailleau: 'boss:retailleau', brigitte: 'boss:brigitte' });
 /** Noms affichés et couleurs des personnages propres au boss (absents de la campagne). */
 export const BOSS_FACTIONS = Object.freeze({
   macron: { name: 'Macron', fullName: 'Emmanuel Macron', symbol: 'EM', color: '#f4b21c' },
@@ -57,10 +57,11 @@ export const BOSS_HIDE_X = 19.55;
  * Il reste dans sa zone (x ± half_width) : bas de la pente, haut de la pente, puis le palier. */
 const PERRON_POSTS = [{ x: 10.9, half_width: 2.1 }, { x: 15.2, half_width: 2.1 }, { x: 20.2, half_width: 3.6 }];
 const CRS_LINES = [6.4, 9.0, 13.0];
+const SHOUTS = { reload: 'Recharge…', slap: 'Tiens !', jupiter: 'Par Jupiter !', powder: 'De la poudre de perlimpinpin !' };
 /** Portes du salon d’apparat (gauche, droite). */
 const PALAIS_DOORS = { left: 2.4, right: 25.6 };
-// Le joueur commence la phase 2 au centre du salon ; les renforts se placent à cette distance au-delà des deux Macron.
-const PALAIS_CENTER = 14, HELPER_GAP = 3;
+// Le joueur commence la phase 2 au centre du salon ; les ministres se placent à cette distance, de chaque côté.
+const PALAIS_CENTER = 14, HELPER_GAP = 6.6;
 /** Vitesse de marche des candidats (unités par seconde). */
 const WALK = 4.4;
 
@@ -94,20 +95,18 @@ const SCENES = {
     // Fondu dès que le joueur a passé la porte (au plus tard à 6 s).
     [6.0, m => m.fadeOutScene()],
   ], fade_on_player_exit: true, next: 'palais' },
-  // « En même temps » (redédoublement en plein combat) : le double sort de Macron, chacun file à sa place.
-  dedoublement: { duration: 1.9, lines: [], cues: [
-    [0, m => m.playSplit()],
-  ], next: 'resume' },
-  // Dans le salon, Macron attend déjà le joueur, en garde. Le joueur s’arrête au centre ; après sa réplique, Macron
-  // se dédouble de part et d’autre de lui, et Attal (porte de gauche) et Retailleau (porte de droite) l’encadrent.
-  palais: { map: 'palais', duration: 5.6, cinema: true, lines: [
+  // Dans le salon, Macron attend déjà le joueur, en garde. Le joueur s’arrête au centre ; sur la réplique, Attal (porte de
+  // gauche) et Retailleau (porte de droite) arrivent de chaque côté, puis Macron monte sur son nuage.
+  palais: { map: 'palais', duration: 5.4, cinema: true, lines: [
     ['macron', 'Tu vas comprendre le vrai sens du « En même temps » !', 1.2, 2.6],
+    ['macron', SHOUTS.jupiter, 4.0, 1.4],
   ], cues: [
     [0, m => { m.screenFade(0, 0.7, 1);
       m.place(m.playerFighter, PALAIS_DOORS.left, { alpha: 0, facing: 1 }); m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, PALAIS_CENTER, {});
       m.place(m.macron, PALAIS_CENTER + 4.6, { facing: -1 }); }],
     [0.9, m => { m.macron.scripted_guard = true; }],
-    [3.8, m => { m.createSplit(m.macron, m.playerFighter, { emit: true }); m.playSplit(); }],
+    [1.9, m => m.callMinisters()],
+    [3.8, m => m.startJupiter(m.macron)],
   ], next: 'fight' },
   // Macron s’enfuit dehors en appelant Brigitte ; ses renforts repartent par leur porte.
   sortie_palais: { map: 'palais', duration: 3.4, cinema: true, lines: [
@@ -160,7 +159,6 @@ export function screenFadeAt(state, tick) {
   return f.from + (f.to - f.from) * k;
 }
 /** Phrases de combat (bulles courtes, sans arrêter l’action). */
-const SHOUTS = { reload: 'Recharge…', slap: 'Tiens !', jupiter: 'Par Jupiter !' };
 
 export class BossMatch {
   /** player : { faction, style } du candidat élu. */
@@ -189,7 +187,7 @@ export class BossMatch {
         // Barre de vie : un segment par phase (perron, palais, Brigitte).
         segments: { perron: 1, palais: 1, brigitte: 1 },
         scene: null, shout: null, stage_started_tick: 0,
-        wave: 0, gun: null, splits: 0, next_split_tick: null, jupiter: null, jupiter_count: 0,
+        wave: 0, gun: null, jupiter: null, powder: null,
         slap: null, slap_ready_tick: 0, heli: null, fight_started_tick: null,
       },
     };
@@ -226,7 +224,7 @@ export class BossMatch {
     const player = createFighter(this.baseConfig, this.player, s.local_candidate_id, stage === 'palais' ? 4 : stage === 'brigitte' ? 8 : 3, s.world.length);
     Object.assign(player, { team_id: 'joueur', debate_hp: hp, debate_initial_hp: hp, facing: 1 });
     const boss = s.boss;
-    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, next_split_tick: null, splits: 0, jupiter: null, jupiter_count: 0, shout: null, heli: null });
+    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, jupiter: null, powder: null, shout: null, heli: null });
     if (stage === 'perron') {
       const macron = this.bossFighter(BOSS_IDS.macron, 'macron', BOSS_DOOR_X.perron, this.rules.macron_hp.perron);
       s.candidates = [player, macron];
@@ -315,11 +313,11 @@ export class BossMatch {
     // Les CRS restent figés à leur place (Théo) : ils regardent leur patron partir, sans frapper.
     crs.forEach(u => { u.ready_tick = 1e9; u.combat.attack_id = null; u.script_to = null; u.moving = false; u.hold_x = u.x; });
   }
-  /** Fin de la phase 2 : le double s’évanouit, Attal et Retailleau repartent par leur porte. */
+  /** Fin de la phase 2 : la poudre se dissipe, Attal et Retailleau repartent par leur porte. */
   dismissHelpers() {
-    const s = this.state;
-    s.candidates = s.candidates.filter(c => c.id !== BOSS_IDS.double);
-    s.attacks = s.attacks.filter(a => a.owner_id !== BOSS_IDS.double);
+    const player = this.playerFighter;
+    this.state.powers = this.state.powers.filter(p => p.kind !== 'POWDER' || p.owner_id !== BOSS_IDS.macron);
+    if (player) player.combat.confused_until_tick = -1;
     for (const [id, door] of [[BOSS_IDS.attal, PALAIS_DOORS.left], [BOSS_IDS.retailleau, PALAIS_DOORS.right]]) {
       const c = this.find(id);
       if (c && !c.is_ko) this.walk(c, door, { exit: true });
@@ -475,9 +473,8 @@ export class BossMatch {
     if (scene.next === 'lost') { this.finish('LOST'); return; }
     if (SCENES[scene.next]) { this.startScene(scene.next); return; }
     s.phase = 'FIGHT';
-    // Après le double (en plein combat), on enchaîne ; sinon on attend le joueur : au moins une seconde pour comprendre,
+    // On attend le joueur : au moins une seconde pour comprendre,
     // puis le combat part à son premier geste (gauche, droite, frapper, sauter…).
-    if (scene.id === 'dedoublement') { this.beginFight(scene.next); return; }
     s.boss.waiting = { next: scene.next, min_tick: s.tick + this.secondsToTicks(this.rules.wait_seconds ?? 1) };
     if (scene.next !== 'resume') s.boss.fight_started_tick = s.tick;
   }
@@ -497,7 +494,11 @@ export class BossMatch {
       if (!s.temporary_units.some(u => u.role === 'CRS' && !u.expired)) this.regroupCrs(b.wave);
       this.resetGun(this.secondsToTicks(0.8));
     }
-    if (s.stage === 'palais') { if (this.macron) this.macron.scripted_guard = false; b.next_split_tick = this.find(BOSS_IDS.double) ? null : s.tick + this.secondsToTicks(this.rules.split_after_seconds); }
+    if (s.stage === 'palais' && this.macron) {
+      this.macron.scripted_guard = false;
+      // Reprise sans la scène d’entrée : les ministres et le nuage arrivent maintenant.
+      if (!this.find(BOSS_IDS.attal)) { this.callMinisters(); this.startJupiter(this.macron); }
+    }
     if (s.stage === 'brigitte') { b.slap_ready_tick = s.tick + this.secondsToTicks(0.6); const m = this.macron; if (m) Object.assign(m, { x: BOSS_HIDE_X, boss_hidden: true }); }
     this.emit('BossFightStarted', { stage: s.stage });
   }
@@ -540,8 +541,8 @@ export class BossMatch {
     }
     const sim = new DebateSimulation(this.config, s);
     for (const command of commands) this.applyCommand(command, sim);
-    // Macron (et son double) n’utilise pas son ultime de candidat : son « En même temps » est scripté ici.
-    for (const c of s.candidates) if (c.id === BOSS_IDS.macron || c.id === BOSS_IDS.double) c.special_charge = 0;
+    // Macron n’utilise pas son ultime de candidat : ses attaques spéciales sont scriptées ici.
+    if (this.macron) this.macron.special_charge = 0;
     for (const command of this.enemyCommands()) sim.applyCommand(command);
     this.updateBossScript(sim);
     this.grounded = this.groundedOnPerron();
@@ -611,7 +612,7 @@ export class BossMatch {
       if (!attackers.has(c.id)) {
         // Ceux qui attendent leur tour ne collent pas aux pas du joueur (sinon tout le monde glisse dans le même sens,
         // comme des hologrammes) : chacun a sa distance, et ne bouge que s'il est franchement trop près ou trop loin.
-        const gap = c.x - player.x, wait = (this.rules.waiting_distance_units ?? 3.5) + (c.id === BOSS_IDS.double ? 0.8 : c.id === BOSS_IDS.retailleau ? 1.6 : 0);
+        const gap = c.x - player.x, wait = (this.rules.waiting_distance_units ?? 3.5) + (c.id === BOSS_IDS.retailleau ? 1.6 : 0);
         const far = Math.abs(gap) > wait + 2.4, near = Math.abs(gap) < wait - 1.4;
         if (far || near) c.boss_repositioning = true;
         else if (Math.abs(Math.abs(gap) - wait) < 0.3) c.boss_repositioning = false;
@@ -623,8 +624,8 @@ export class BossMatch {
       // Attal et Retailleau se battent comme dans la campagne (même IA, même difficulté que la partie).
       if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands(s, this.baseConfig, c.id))); continue; }
       if (c.id === BOSS_IDS.macron && s.stage === 'perron') { out.push(...this.macronPerronCommands(c, player)); continue; }
-      // Palais : Macron et son double se battent au corps à corps.
-      out.push(...this.spaced(c, player, fighters, aiCombatCommands(s, this.config, c, player, this.rules.melee_tempo.palais).filter(cmd => cmd.type !== 'Dash')));
+      // Palais : redescendu de son nuage, Macron se bat comme n’importe quel candidat (après avoir soufflé sa poudre).
+      if (s.boss.powder?.done) out.push(...debateModeAICommands(s, this.baseConfig, c.id));
     }
     return out;
   }
@@ -681,7 +682,7 @@ export class BossMatch {
     if (!player || player.is_ko) return;
     if (s.stage === 'perron' && macron && !macron.is_ko) this.updateGun(macron, player);
     if (s.stage === 'perron') this.chaseWithCrs(player);
-    if (s.stage === 'palais') { this.updateSplit(macron, player); this.updateJupiter(sim, macron, player); }
+    if (s.stage === 'palais') { this.updateJupiter(sim, macron, player); this.updatePowderDuel(sim, macron, player); }
     if (s.stage === 'brigitte') this.updateBrigitte(sim, player);
   }
   /** Phase 1 : une ligne de CRS franchie ne laisse pas filer le joueur. Les CRS dépassés se retournent et le
@@ -698,60 +699,28 @@ export class BossMatch {
       u.hold_facing = rank < 0 ? -1 : 1;
     }
   }
-  /** « En même temps » en plein combat : deux Macron de part et d’autre du joueur ; le vrai est celui de droite. */
-  updateSplit(macron, player) {
-    const s = this.state, b = s.boss;
-    if (!macron || macron.is_ko || b.next_split_tick == null || s.tick < b.next_split_tick || this.find(BOSS_IDS.double)) return;
-    this.createSplit(macron, player);
-    this.startScene('dedoublement');
-  }
-  /** Crée le double (dans Macron, invisible) et, au premier dédoublement, Attal et Retailleau à leur porte (invisibles). */
-  createSplit(macron, player) {
-    const s = this.state, b = s.boss;
-    const d = this.rules.double_distance_units, bounds = s.debate_bounds;
-    const center = player.script_to?.x ?? player.x;
-    const left = Math.max(bounds.min, Math.min(bounds.max - 2 * d, center - d)), right = Math.min(bounds.max, left + 2 * d);
-    Object.assign(macron.combat, { knockback_velocity: 0, attack_id: null });
-    // Le double sort du vrai Macron (fondu), puis chacun file à sa place : le vrai toujours à droite.
-    const double = this.bossFighter(BOSS_IDS.double, 'macron', macron.x, 1);
-    // Le double frappe moins fort que Macron (sbire_damage_ratio) : c’est une illusion, il disparaît au premier coup.
-    Object.assign(double, { boss_double: true, facing: 1, boss_alpha: 0, debate_damage_multiplier: this.rules.sbire_damage_ratio ?? 1 });
-    s.candidates.push(double);
-    b.splits++; b.next_split_tick = null; b.split_tick = s.tick;
-    // Premier dédoublement : il appelle ses renforts, Attal par la porte de gauche, Retailleau par celle de droite.
-    const helpers = b.splits === 1;
-    if (helpers) {
-      // Autant de vie que leur candidat dans la campagne, et les mêmes coups (choix de Théo : tous ensemble, à pleine force).
-      const hp = this.baseConfig.balance.candidate_combat.resistance_max;
-      const attal = this.bossFighter(BOSS_IDS.attal, 'attal', PALAIS_DOORS.left, hp), retailleau = this.bossFighter(BOSS_IDS.retailleau, 'retailleau', PALAIS_DOORS.right, hp);
-      Object.assign(attal, { facing: 1, boss_alpha: 0 }); Object.assign(retailleau, { facing: -1, boss_alpha: 0 });
-      s.candidates.push(attal, retailleau);
+  /** « En même temps » : les deux ministres arrivent de chaque côté du joueur, Attal par la gauche, Retailleau par la droite. */
+  callMinisters() {
+    // Autant de vie que leur candidat dans la campagne, et les mêmes coups (choix de Théo : tous ensemble, à pleine force).
+    const hp = this.baseConfig.balance.candidate_combat.resistance_max;
+    for (const [id, faction, door, side] of [[BOSS_IDS.attal, 'attal', PALAIS_DOORS.left, -1], [BOSS_IDS.retailleau, 'retailleau', PALAIS_DOORS.right, 1]]) {
+      const c = this.bossFighter(id, faction, door, hp);
+      Object.assign(c, { facing: -side, boss_alpha: 0 });
+      this.state.candidates.push(c);
+      this.fade(c, 1, 0.4); this.walk(c, PALAIS_CENTER + side * HELPER_GAP, { face: -side, within: 1.8 });
     }
-    b.split_plan = { left, right, helpers, helper_left: Math.max(bounds.min, left - HELPER_GAP), helper_right: Math.min(bounds.max, right + HELPER_GAP) };
-    this.emit('BossSplit', { real_x: right, double_x: left });
-    if (helpers) this.emit('BossReinforcements', {});
+    this.emit('BossReinforcements', {});
   }
-  /** « Jupiter » : un tiers de vie vient d’être perdu (même un gros ultime ne saute pas cette étape). */
-  jupiterDue(macron) {
-    const b = this.state.boss, limit = this.rules.jupiter.hp_thresholds[b.jupiter_count];
-    return !b.jupiter && limit != null && macron.debate_hp <= macron.debate_initial_hp * limit;
-  }
-  /** Macron monte sur son nuage : intouchable (caché du combat), le double s’évanouit. */
+  /** « Jupiter » : Macron monte sur son nuage, intouchable (caché du combat), jusqu’à la défaite des deux ministres. */
   startJupiter(macron) {
-    const s = this.state, b = s.boss, r = this.rules.jupiter, double = this.find(BOSS_IDS.double);
-    macron.debate_hp = Math.max(macron.debate_hp, macron.debate_initial_hp * r.hp_thresholds[b.jupiter_count]);
-    if (double) {
-      s.candidates = s.candidates.filter(c => c !== double);
-      this.emit('BossDoublePopped', { x: double.x });
-    }
-    s.attacks = s.attacks.filter(a => a.owner_id !== macron.id && a.owner_id !== BOSS_IDS.double);
+    const s = this.state, b = s.boss, r = this.rules.jupiter;
+    s.attacks = s.attacks.filter(a => a.owner_id !== macron.id);
     Object.assign(macron, { boss_hidden: true, axis: 0, moving: false, dash_active: false });
     macron.combat = { ...combatState(), height: 0 };
-    b.next_split_tick = null; b.jupiter_count++;
+    b.powder = null;
     b.jupiter = { x: macron.x, start: s.tick, storm_tick: s.tick + this.secondsToTicks(r.rise_seconds), shots: 0,
       aim_tick: null, lock_tick: null, strike_tick: null, last_strike_tick: null, descend_tick: null, land_tick: null, land_x: null };
     this.emit('BossJupiter', { x: macron.x });
-    this.shout('macron', SHOUTS.jupiter, 1.4);
     this.updateSegments(macron, null);
   }
   /** Le nuage glisse au-dessus du joueur, s’arrête (cercle au sol), puis l’éclair tombe droit dessous.
@@ -765,20 +734,23 @@ export class BossMatch {
       macron.x = j.x;
       if (s.tick < j.land_tick) return;
       Object.assign(macron, { boss_hidden: false, facing: Math.sign(player.x - macron.x) || -1 });
-      b.jupiter = null; b.next_split_tick = s.tick + this.secondsToTicks(r.resplit_seconds);
+      b.jupiter = null; b.powder = { done: false, power_id: null };
       this.emit('BossJupiterLanded', { x: macron.x });
       return;
     }
     if (s.tick < j.storm_tick) return;
     if (j.strike_tick == null) {
-      if (j.shots >= r.bolts) {
-        if (s.tick - j.last_strike_tick < this.secondsToTicks(r.between_seconds)) return;
+      if ([BOSS_IDS.attal, BOSS_IDS.retailleau].every(id => this.find(id)?.is_ko ?? true)) {
+        if (j.last_strike_tick != null && s.tick - j.last_strike_tick < this.secondsToTicks(r.between_seconds)) return;
         // Il redescend à distance du joueur, du côté où il y a le plus de place.
         const side = player.x < (bounds.min + bounds.max) / 2 ? 1 : -1;
         j.land_x = player.x + side * r.landing_distance_units; j.descend_tick = s.tick; j.land_tick = s.tick + this.secondsToTicks(r.descend_seconds);
         return;
       }
-      if (j.last_strike_tick != null && s.tick - j.last_strike_tick < this.secondsToTicks(r.between_seconds)) return;
+      // Trois éclairs, puis le nuage se recharge : le temps de s’occuper des ministres.
+      const pause = j.shots >= r.bolts ? r.rest_seconds : r.between_seconds;
+      if (j.last_strike_tick != null && s.tick - j.last_strike_tick < this.secondsToTicks(pause)) return;
+      if (j.shots >= r.bolts) j.shots = 0;
       j.aim_tick = s.tick; j.lock_tick = s.tick + this.secondsToTicks(r.aim_seconds); j.strike_tick = j.lock_tick + this.secondsToTicks(r.lock_seconds);
       this.emit('BossJupiterAim', { x: j.x });
     }
@@ -796,14 +768,27 @@ export class BossMatch {
     }
     this.emit('BossLightning', { x: j.x });
   }
-  /** Mouvements du dédoublement : le double apparaît et file à gauche, Macron à droite ; les renforts entrent et encadrent. */
-  playSplit() {
-    const p = this.state.boss.split_plan, double = this.find(BOSS_IDS.double);
-    this.fade(double, 1, 0.4); this.walk(this.macron, p.right, { speed: 6, face: -1 }); this.walk(double, p.left, { speed: 6, face: 1 });
-    if (!p.helpers) return;
-    const attal = this.find(BOSS_IDS.attal), retailleau = this.find(BOSS_IDS.retailleau);
-    this.fade(attal, 1, 0.4, 0.3); this.walk(attal, p.helper_left, { face: 1, delay: 0.3 });
-    this.fade(retailleau, 1, 0.4, 0.3); this.walk(retailleau, p.helper_right, { face: -1, delay: 0.3 });
+  /** Duel : à peine redescendu, Macron souffle sa poudre (le vrai ultime). Dès qu’elle atteint le joueur, ou retombe,
+   * ses commandes restent inversées jusqu’à la fin du duel (choix de Théo). */
+  updatePowderDuel(sim, macron, player) {
+    const s = this.state, w = s.boss.powder;
+    if (!w || !macron || macron.boss_hidden) return;
+    if (w.done) { player.combat.confused_until_tick = s.tick + this.secondsToTicks(60); return; }
+    macron.combat.invulnerable_until_tick = s.tick + 1;
+    const power = s.powers.find(p => p.id === w.power_id);
+    if (!w.power_id) {
+      macron.facing = Math.sign(player.x - macron.x) || macron.facing;
+      macron.special_charge = 100;
+      sim.applyCommand({ type: 'ActivateUltimate', candidateId: macron.id });
+      w.power_id = s.powers.find(p => p.owner_id === macron.id && p.kind === 'POWDER')?.id ?? null;
+      if (w.power_id) this.shout('macron', SHOUTS.powder, 1.8);
+      return;
+    }
+    if (power && !power.launched) macron.facing = Math.sign(player.x - macron.x) || macron.facing;
+    if (power && !power.hit_ids.includes(player.id)) return;
+    w.done = true;
+    if (!power) { player.combat.confused_tick = s.tick; player.axis = 0; this.emit('CandidateConfused', { candidate_id: macron.id, target_id: player.id }); }
+    player.combat.confused_until_tick = s.tick + this.secondsToTicks(60);
   }
   /** Brigitte : marche vers le joueur, arme sa baffe (main qui brille), puis frappe en avançant d’un pas.
    * La baffe est un vrai coup du moteur : mêmes poses que les coups des autres candidats (armer, frapper, revenir). */
@@ -882,14 +867,6 @@ export class BossMatch {
     // Brigitte marche moins vite que les candidats : on corrige son pas.
     const brigitte = this.find(BOSS_IDS.brigitte);
     if (brigitte && brigitte.axis && brigitte.moving && !brigitte.is_ko && !b.slap) brigitte.x -= brigitte.axis * (this.config.prototype.movement.candidate_speed_units_per_second - this.rules.slap.walk_speed) / this.hz;
-    // Le double de « En même temps » disparaît au premier coup.
-    const double = this.find(BOSS_IDS.double);
-    if (double && (double.debate_hp < 1 || double.is_ko)) {
-      s.candidates = s.candidates.filter(c => c !== double);
-      s.attacks = s.attacks.filter(a => a.owner_id !== double.id);
-      b.next_split_tick = s.tick + this.secondsToTicks(this.rules.resplit_seconds);
-      this.emit('BossDoublePopped', { x: double.x });
-    }
     // Chutes dans le vide (haut du perron).
     for (const c of s.candidates) if (!c.is_ko && !c.boss_hidden && s.fall_death_height != null && c.combat.height <= s.fall_death_height) {
       c.debate_hp = 0; c.ko_reason = 'FALL'; c.disappeared = true; this.emit('DebateFall', { candidate_id: c.id });
@@ -905,7 +882,6 @@ export class BossMatch {
     this.updateSegments(macron, brigitte);
     if (player.is_ko) { this.playerDown(); return; }
     if (s.stage === 'perron') this.perronProgress(sim, macron, player);
-    else if (s.stage === 'palais' && this.jupiterDue(macron)) this.startJupiter(macron);
     else if (s.stage === 'palais' && macron.debate_hp <= 0) this.startScene('sortie_palais');
     else if (s.stage === 'brigitte' && brigitte?.is_ko) { b.slap = null; this.startScene('escape'); }
   }

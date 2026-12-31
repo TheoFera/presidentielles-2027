@@ -1241,8 +1241,6 @@
     "continue_seconds": 2.6,
     "macron_hp": { "perron": 90, "palais": 95 },
     "brigitte_hp": 150,
-    "sbire_damage_ratio": 0.4,
-    "melee_tempo": { "palais": 0.4 },
     "max_attackers": 4, "crowd_gap_units": 1.8,
     "waiting_distance_units": 3.5,
     "crs_waves": [2, 3, 4], "crs_damage": 4, "crs_cooldown_seconds": 1.8, "crs_run_speed": 8, "wait_seconds": 1,
@@ -1251,10 +1249,7 @@
     "shockwave_knockback": 14,
     "shockwave_invulnerable_seconds": 2.4,
     "flashball": { "aim_seconds": 1.15, "lock_seconds": 0.3, "shots_per_clip": 3, "between_shots_seconds": 0.7, "reload_seconds": 2.8, "speed": 14, "damage": 6, "knockback": 7, "stun_seconds": 0.45, "radius": 0.3 },
-    "split_after_seconds": 4,
-    "resplit_seconds": 8,
-    "jupiter": { "hp_thresholds": [0.66, 0.33], "rise_seconds": 0.9, "bolts": 3, "aim_seconds": 0.8, "lock_seconds": 0.6, "between_seconds": 0.35, "descend_seconds": 0.8, "follow_speed": 3.8, "radius_units": 1.2, "damage": 10, "knockback": 5, "stun_seconds": 0.35, "landing_distance_units": 3.4, "resplit_seconds": 5 },
-    "double_distance_units": 3.4,
+    "jupiter": { "rise_seconds": 0.9, "bolts": 3, "aim_seconds": 0.8, "lock_seconds": 0.6, "between_seconds": 0.35, "rest_seconds": 2.5, "descend_seconds": 0.8, "follow_speed": 3.8, "radius_units": 1.2, "damage": 10, "knockback": 5, "stun_seconds": 0.35, "landing_distance_units": 3.4 },
     "slap": { "range_units": 3.5, "windup_seconds": 0.5, "lunge_seconds": 0.22, "lunge_units": 2.6, "recovery_seconds": 0.9, "strike_recovery_seconds": 0.35, "reach_units": 0.6, "cooldown_seconds": 0.45, "damage": 12, "knockback": 16, "stun_seconds": 0.75, "double_below_ratio": 0.4, "walk_speed": 3.4 }
   }
 }

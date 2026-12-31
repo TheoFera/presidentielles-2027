@@ -83,7 +83,7 @@ function drawHiddenMacron(renderer, state, macron, time) {
   return { x: x - m.characterHeight * 0.2, y: feetY - m.characterHeight * 0.85 };
 }
 
-const TAG_NAMES = { [BOSS_IDS.macron]: 'Macron', [BOSS_IDS.double]: 'Macron', [BOSS_IDS.attal]: 'Attal', [BOSS_IDS.retailleau]: 'Retailleau', [BOSS_IDS.brigitte]: 'Brigitte' };
+const TAG_NAMES = { [BOSS_IDS.macron]: 'Macron', [BOSS_IDS.attal]: 'Attal', [BOSS_IDS.retailleau]: 'Retailleau', [BOSS_IDS.brigitte]: 'Brigitte' };
 function drawTags(renderer, state, tags, alpha) {
   const { ctx, metrics: m, config } = renderer, placed = [];
   const hz = config.balance.simulation_architecture.fixed_tick_hz, memory = renderer.bossTags ??= {};
@@ -244,8 +244,7 @@ export function drawBossMode(renderer, state, previous, alpha) {
     const h = (old.combat?.height ?? 0) + ((entity.combat?.height ?? 0) - (old.combat?.height ?? 0)) * alpha;
     const support = state.platforms.length ? arenaSupportHeight(state, x, h) ?? Math.min(0, h) : 0;
     renderer.metrics = { ...m, groundY: m.groundY - support * m.characterHeight };
-    // Le double de « En même temps » est un peu translucide… mais à peine.
-    ctx.globalAlpha = fade * (entity.boss_double ? 0.9 : 1);
+    ctx.globalAlpha = fade;
     const lanceur = entity.id === BOSS_IDS.macron && !entity.combat?.attack_id && !entity.combat?.stun_ticks && !entity.moving ? lanceurFrame(state) : null;
     if (lanceur == null || !drawSheetFrame(renderer, 'boss-macron-lanceur', MACRON_LANCEUR[lanceur], renderer.screenX(x), m.groundY - h * m.characterHeight, entity.facing || -1))
       drawStruck(renderer, { ...entity, x, combat: entity.combat && { ...entity.combat, height: Math.max(0, h - support) } }, renderer.screenX(x), state);

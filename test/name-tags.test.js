@@ -39,10 +39,3 @@ test('au boss, chacun est nommé une seule fois, à son entrée', () => {
   // Nouveau combat : tout repart à zéro.
   assert.equal(bossTagOpacity(memory, { tick: 50, candidates }, macron, hz), 1);
 });
-
-test('au boss, le vrai Macron et son double ne se distinguent pas par une étiquette', () => {
-  const macron = { id: 'macron', faction_id: 'macron' }, double = { id: 'double', faction_id: 'macron', boss_double: true };
-  const state = { tick: 10, candidates: [macron, double] };
-  assert.equal(bossTagOpacity({}, state, macron, hz), 0);
-  assert.equal(bossTagOpacity({}, state, double, hz), 0);
-});
