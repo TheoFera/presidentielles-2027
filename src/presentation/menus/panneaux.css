@@ -124,3 +124,5 @@
 /* ——— Avertissement du début : le fond noir reste, il doit être sobre ——— */
 .legal-notice-text h1 { font-weight: 400; letter-spacing: 0; text-transform: none; }
 #legal-notice-accept { font: 400 19px/1 var(--titre); color: #fff; background: linear-gradient(#5fdc3c 48%, #36b81e 48%); border: 3px solid var(--encre); border-radius: 14px; box-shadow: inset 0 3px 0 #ffffff80, 0 0 0 2px #ffffff40; text-shadow: 0 2px 0 #0b4a06; }
+#start-menu[data-papier] .menu-note:empty { display: none; }
+#start-menu[data-papier] .qr-answer-card { align-self: center; padding: 6px 14px; color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; box-shadow: 0 4px 0 #0007; }
