@@ -10,6 +10,7 @@ import { barrierBlockedPosition } from '../src/simulation/minor-ultimates.js';
 import { aiCombatCommands } from '../src/simulation/ai-combat.js';
 import { debateModeTarget } from '../src/simulation/debate-mode.js';
 import { candidateOpacity, flattenScale } from '../src/presentation/personnages/candidate-visibility.js';
+import { drawMinorUltimateEffects } from '../src/presentation/effets/minor-ultimates.js';
 import { minorUltimateAtlases } from '../src/presentation/effets/minor-ultimate-art.js';
 import { visualManifest } from '../src/presentation/rendu/visual-manifest.js';
 import { readPng } from '../scripts/lib/png.mjs';
@@ -536,4 +537,18 @@ test('Poudre : l’ordinateur se trompe de sens puis s’habitue, sans tomber d�
   assert.ok(Math.max(...away.slice(0, match.hz)) > x + .5, 'Elle s’éloigne au début au lieu d’approcher');
   assert.ok(away.at(-1) < Math.max(...away), 'Puis elle revient vers son adversaire');
   assert.equal(lePen.is_ko, false);
+});
+
+test('Poudre : sur téléphone, le nuage et les étoiles se dessinent avec de vraies images, pas des planches libérées', () => {
+  // Sur téléphone, toute planche de `minorUltimateAtlases` est découpée puis libérée : assets.get rend alors de simples repères.
+  const prepared = new Set(Object.values(minorUltimateAtlases).map(atlas => atlas.sprite));
+  let drawn = 0;
+  const ctx = new Proxy({}, { get: (target, key) => key in target ? target[key] : key === 'drawImage'
+    ? image => { assert.ok(!image.preparedOnly, 'planche libérée envoyée à drawImage'); drawn++; } : () => {}, set: (target, key, value) => { target[key] = value; return true; } });
+  const renderer = { ctx, config, metrics: { characterHeight: 100, groundY: 300, groundOffsetRatio: 0 }, screenX: x => x * 40,
+    assets: { get: id => ({ preparedOnly: prepared.has(id) }), load: () => {} } };
+  const { match, s, macron } = macronDuel();
+  match.step([{ type: 'ActivateUltimate', candidateId: macron.id }]);
+  for (let i = 0; i < match.hz * 2; i++) { match.step(); drawMinorUltimateEffects(renderer, s); }
+  assert.ok(drawn > 20);
 });

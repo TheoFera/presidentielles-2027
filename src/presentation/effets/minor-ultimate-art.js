@@ -47,9 +47,6 @@ export const minorUltimateAtlases = {
   // Poudre de Macron : la sortir de la veste, gonfler les joues, souffler, s'épousseter les mains.
   powder: { sprite: 'ultimate-minor-macron-poudre', standingHeight: 701 * .94, // même tête qu'en garde
     frames: [[122,12,289,701,290,713],[648,15,344,698,783,713],[1128,32,473,681,1287,713],[1752,15,319,698,1887,713]] },
-  // Trois bouffées de poudre, de la plus serrée à la plus dissipée, puis la couronne d'étoiles des étourdis.
-  powderEffects: { sprite: 'ultimate-minor-poudre-effets',
-    frames: [[138,264,267,196,271,362],[623,214,383,296,814,362],[1126,175,463,374,1357,362],[1677,223,447,277,1900,362]] },
   // Ippon de Riner : saisir, tirer en pivotant, projeter, finir accroupi. La garde en kimono sert d'étalon.
   ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657 * .8, // même tête qu'en costume
     frames: [[14,127,450,657,207.5,784],[432,146,378,641,602.5,787],[828,168,533,619,1031,787],[1295,307,479,481,1482,788]] },
@@ -59,3 +56,9 @@ export const minorUltimateAtlases = {
 // Lézard de la flûte de Durif : repos, deux pas, surprise. Découpes mesurées, appui au centre du corps.
 export const LIZARD_ATLAS = { sprite: 'ultimate-minor-lezard', referenceWidth: 353,
   frames: [[15,201,353,139,191.5,340],[398,187,349,154,572.5,341],[784,188,346,153,957,341],[1166,162,338,181,1335,343]] };
+
+// Trois bouffées de poudre de Macron, de la plus serrée à la plus dissipée, puis la couronne d'étoiles des étourdis.
+// À part des autres planches : ses grains sont dessinés depuis l'image entière. Dans `minorUltimateAtlases`, l'image
+// serait libérée après découpe sur téléphone, et la dessiner arrêterait la partie.
+export const POWDER_EFFECTS = { sprite: 'ultimate-minor-poudre-effets',
+  frames: [[138,264,267,196],[623,214,383,296],[1126,175,463,374],[1677,223,447,277]] };

@@ -1,12 +1,12 @@
 // « Poudre de perlimpinpin » de Macron : le nuage doré qui avance, puis la tête qui tourne de ceux qui l'ont respiré.
 import { isConfused } from '../../simulation/minor-ultimate-catalog.js';
-import { minorUltimateAtlases } from './minor-ultimate-art.js';
+import { POWDER_EFFECTS } from './minor-ultimate-art.js';
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // Dessin direct (sans isoler une seule forme) : grains et étoiles sont détachés les uns des autres.
 function drawFrame(renderer, index, width) {
-  const atlas = minorUltimateAtlases.powderEffects, image = renderer.assets.get(atlas.sprite);
+  const atlas = POWDER_EFFECTS, image = renderer.assets.get(atlas.sprite);
   if (!image) { void renderer.assets.load(atlas.sprite); return; }
   const [sx, sy, sw, sh] = atlas.frames[index], height = width * sh / sw;
   renderer.ctx.drawImage(image, sx, sy, sw, sh, -width / 2, -height / 2, width, height);
