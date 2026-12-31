@@ -4,7 +4,7 @@
 //  2. Dans le palais : « En même temps », Attal entre par la porte de gauche et Retailleau par celle de
 //     droite, et ils combattent ensemble pendant que
 //     Macron, sur son nuage (« Jupiter »), lance des éclairs. Les deux ministres battus, il redescend et se bat en
-//     duel : il souffle d’abord sa poudre de perlimpinpin, qui inverse la gauche et la droite du joueur jusqu’à la fin.
+//     duel : il souffle d’abord sa poudre de perlimpinpin, qui inverse les commandes du joueur jusqu’à la fin.
 //  3. Haut du perron : Brigitte défend Macron caché derrière le vase, baffes armées qui font tomber du perron.
 // Brigitte battue : l’hélicoptère se pose, Macron s’enfuit en criant « On se reverra ! ».
 // Entre les phases, des scènes jouées par les personnages eux-mêmes (marches, entrées par les portes, fondus).
@@ -769,7 +769,7 @@ export class BossMatch {
     this.emit('BossLightning', { x: j.x });
   }
   /** Duel : à peine redescendu, Macron souffle sa poudre (le vrai ultime). Dès qu’elle atteint le joueur, ou retombe,
-   * sa gauche et sa droite restent inversées jusqu’à la fin du duel (choix de Théo). */
+   * ses commandes restent inversées jusqu’à la fin du duel (choix de Théo). */
   updatePowderDuel(sim, macron, player) {
     const s = this.state, w = s.boss.powder;
     if (!w || !macron || macron.boss_hidden) return;

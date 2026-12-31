@@ -10,7 +10,7 @@ export const MINOR_ULTIMATES = {
   riner: { kind: 'IPPON', name: 'Ippon', summary: 'Revêt son kimono : sa prochaine prise réussie met K.-O. d’un coup.' },
   edouard_philippe: { kind: 'WALL', name: 'Protection CRS', summary: 'Deux CRS l’encadrent et tiennent la ligne.' },
   villepin: { kind: 'SILENCE', name: 'La minute de silence', summary: 'Devient le Général à son micro : les adversaires proches se figent pendant qu’il reprend des forces.' },
-  macron: { kind: 'POWDER', name: 'Poudre de perlimpinpin', summary: 'Souffle une poudre dorée : l’adversaire touché a la gauche et la droite inversées.' },
+  macron: { kind: 'POWDER', name: 'Poudre de perlimpinpin', summary: 'Souffle une poudre dorée : l’adversaire touché a ses commandes inversées (gauche et droite, frapper et sauter).' },
 };
 
 // Le Super Européiste de Glucksmann et la Protection CRS d'Édouard Philippe reprennent des pouvoirs de style
@@ -30,11 +30,14 @@ export const isLizard = (actor, tick) => (actor?.combat?.lizard_until_tick ?? -1
 /** Pendant « La minute de silence » de Villepin : figé debout (les adversaires proches) ou au micro (lui-même). */
 export const isFrozen = actor => !!actor?.combat?.frozen;
 
-/** Aveuglé par la poudre de perlimpinpin de Macron : sa gauche et sa droite sont inversées. */
+/** Aveuglé par la poudre de perlimpinpin de Macron : sa gauche et sa droite sont inversées, et frapper et sauter aussi. */
 export const isConfused = (actor, tick) => (actor?.combat?.confused_until_tick ?? -1) > tick;
-/** Commande telle qu'elle est vraiment exécutée quand la gauche et la droite sont inversées (marche, esquive, coup). */
+/** Commande telle qu'elle est vraiment exécutée sous la poudre : gauche et droite inversées, frapper et sauter échangés.
+ * Le bouton Sauter donne un coup léger (jamais chargé) ; relâcher le bouton Frapper, qui a fait sauter, ne fait rien. */
 export function mirrorCommand(command) {
   if (command.type === 'Move' && command.axis) return { ...command, axis: -command.axis };
-  if (['Dash', 'Attack'].includes(command.type) && command.direction) return { ...command, direction: -command.direction };
-  return command;
+  const mirrored = command.direction ? { ...command, direction: -command.direction } : command;
+  if (['Attack', 'PressAttack'].includes(command.type)) return { ...mirrored, type: 'Jump' };
+  if (command.type === 'Jump') return { ...mirrored, type: 'Attack' };
+  return command.type === 'Dash' ? mirrored : command;
 }

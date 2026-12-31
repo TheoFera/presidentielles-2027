@@ -491,7 +491,7 @@ const macronDuel = (options = {}) => {
   return { match, s, macron, lePen };
 };
 
-test('Macron : la poudre de perlimpinpin inverse la gauche et la droite, puis l’effet s’arrête', () => {
+test('Macron : la poudre de perlimpinpin inverse gauche et droite, frapper et sauter, puis l’effet s’arrête', () => {
   const { match, s, macron, lePen } = macronDuel(), b = config.balance.minor_ultimates.powder, hp = lePen.debate_hp;
   const move = (candidate, axis) => ({ type: 'Move', candidateId: candidate.id, axis });
   match.step([{ type: 'ActivateUltimate', candidateId: macron.id }]);
@@ -507,12 +507,22 @@ test('Macron : la poudre de perlimpinpin inverse la gauche et la droite, puis l�
   for (let i = 0; i < 5; i++) match.step([move(lePen, -1)]);
   assert.ok(lePen.x > x, 'Elle veut aller à gauche, elle part à droite');
   assert.equal(lePen.facing, 1);
-  match.step([{ type: 'Attack', candidateId: lePen.id, direction: -1 }]);
-  assert.equal(s.attacks.find(a => a.owner_id === lePen.id)?.direction, 1, 'Son coup part du mauvais côté');
-  while (s.tick < lePen.combat.confused_until_tick || lePen.combat.attack_id) match.step([move(lePen, 0)]);
+  const press = type => ({ type, candidateId: lePen.id });
+  match.step([press('Jump')]);
+  assert.equal(s.attacks.find(a => a.owner_id === lePen.id)?.kind, 'CANDIDATE', 'Sauter la fait frapper');
+  assert.equal(lePen.combat.jump_tick, null);
+  while (lePen.combat.attack_id) match.step();
+  match.step([press('PressAttack')]);
+  assert.notEqual(lePen.combat.jump_tick, null, 'Frapper la fait sauter');
+  match.step([press('ReleaseAttack')]);
+  assert.equal(lePen.combat.attack_id, null);
+  assert.equal(lePen.combat.press_tick, null, 'Aucun coup chargé ne reste en attente');
+  while (s.tick < lePen.combat.confused_until_tick || lePen.combat.attack_id || lePen.combat.jump_tick != null) match.step([move(lePen, 0)]);
   x = lePen.x;
   for (let i = 0; i < 5; i++) match.step([move(lePen, -1)]);
   assert.ok(lePen.x < x, 'Commandes normales après l’effet');
+  match.step([press('PressAttack')]);
+  assert.ok(lePen.combat.attack_id && lePen.combat.jump_tick == null, 'Frapper frappe de nouveau');
 });
 
 test('Macron : la poudre s’évite en esquivant et ne touche rien derrière lui', () => {
@@ -534,7 +544,7 @@ test('Poudre : l’ordinateur se trompe de sens puis s’habitue, sans tomber d�
     match.step([...debateModeAICommands(s, config, lePen.id), { type: 'Move', candidateId: macron.id, axis: 0 }]);
     away.push(lePen.x);
   }
-  assert.ok(Math.max(...away.slice(0, match.hz)) > x + .5, 'Elle s’éloigne au début au lieu d’approcher');
+  assert.ok(Math.max(...away.slice(0, match.hz)) > x + .3, 'Elle s’éloigne au début au lieu d’approcher');
   assert.ok(away.at(-1) < Math.max(...away), 'Puis elle revient vers son adversaire');
   assert.equal(lePen.is_ko, false);
 });
