@@ -18,7 +18,7 @@ export function setCandidateColors(factions = {}) { candidateColors = Object.fro
 export const avatarFaction = id => Object.keys(STYLE_UNLOCKS).find(f => STYLE_UNLOCKS[f].includes(id)) ?? id;
 export const candidateColor = id => candidateColors[avatarFaction(id)] || '#56708f';
 /** Le même portrait partout (profil, collection, salon, classement) : cadrage et fond du Débat télé. */
-export const portraitFace = id => `<span class="medallion-face" data-avatar="${escape(id)}" style="--candidate-color:${candidateColor(id)}"></span>`;
+export const portraitFace = (id, bust = false) => `<span class="medallion-face"${bust ? ' data-bust' : ''} data-avatar="${escape(id)}" style="--candidate-color:${candidateColor(id)}"></span>`;
 
 /** Candidats possédés : ceux du compte ou de l'appareil, tous pour le profil « betatest ». */
 export const ownedCandidates = profile => isBetatestProfile(profile) ? [...ALL_CANDIDATE_IDS] : profileUnlockIds(profile);
@@ -60,14 +60,14 @@ export function titleContent(card) {
 }
 
 /** Image du buste : le sprite du style (candidats principaux) ou la première image du candidat mineur. */
-export async function avatarImage(id) {
+export async function avatarImage(id, bust = false) {
   const src = MINOR_UNLOCKS.includes(id) ? await selectionPortrait(id) : visualManifest[styleSpriteId(id)]?.file;
-  return src ? framePortrait(src, avatarFaction(id)) : '';
+  return src ? framePortrait(src, avatarFaction(id), bust) : '';
 }
 export function hydrateMedallions(root) {
   root.querySelectorAll('.medallion-face[data-avatar]:not([data-ready])').forEach(face => {
     face.dataset.ready = 'true';
     // Le portrait se pose sur le dégradé à la couleur du candidat (deux couches, voir player-profile.css).
-    void avatarImage(face.dataset.avatar).then(src => { if (src) face.style.backgroundImage = `url("${src}"), var(--face-bg)`; }).catch(() => {});
+    void avatarImage(face.dataset.avatar, 'bust' in face.dataset).then(src => { if (src) face.style.backgroundImage = `url("${src}"), var(--face-bg)`; }).catch(() => {});
   });
 }
