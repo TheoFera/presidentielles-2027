@@ -111,6 +111,10 @@
 .debate-result-panel h2[data-won='false'] { color: #cfc8bb; text-shadow: 0 .07em 0 var(--encre); }
 .debate-result-score { color: #b3262b; letter-spacing: 0; }
 .debate-result-text { color: var(--encre); }
+.debate-ranking li { background: #fff; box-shadow: inset 0 0 0 2px #1c12201f; }
+.debate-ranking li::before { font-weight: 400; color: #b3262b; }
+.debate-ranking small { color: #5a4a55; }
+.debate-result-rounds .debate-round { border-color: var(--encre); }
 .debate-result-actions button { font-weight: 400; text-transform: none; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 14px; box-shadow: 0 4px 0 #0007; text-shadow: none; }
 .debate-result-actions .debate-primary { color: #fff; border-color: var(--encre); background: linear-gradient(#5fdc3c 48%, #36b81e 48%); box-shadow: inset 0 3px 0 #ffffff80, 0 4px 0 #0009; text-shadow: 0 2px 0 #0b4a06; }
 
@@ -126,3 +130,12 @@
 #legal-notice-accept { font: 400 19px/1 var(--titre); color: #fff; background: linear-gradient(#5fdc3c 48%, #36b81e 48%); border: 3px solid var(--encre); border-radius: 14px; box-shadow: inset 0 3px 0 #ffffff80, 0 0 0 2px #ffffff40; text-shadow: 0 2px 0 #0b4a06; }
 #start-menu[data-papier] .menu-note:empty { display: none; }
 #start-menu[data-papier] .qr-answer-card { align-self: center; padding: 6px 14px; color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; box-shadow: 0 4px 0 #0007; }
+/* Téléphone couché : tout le résultat tient sans défiler, boutons compris, même à trois combattants. */
+@media (max-height: 480px) {
+  .debate-result-panel { gap: 5px; padding: 8px 20px 10px; }
+  .debate-result-panel h2 { font-size: 38px; }
+  .debate-result-score { font-size: 24px; }
+  .debate-result-rounds .debate-round { width: 28px; height: 28px; min-width: 0; min-height: 0; }
+  .debate-ranking { gap: 4px; }
+  .debate-ranking li { grid-template-columns: 22px 28px 1fr auto; padding: 2px 10px; }
+}
