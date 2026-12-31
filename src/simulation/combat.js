@@ -493,7 +493,7 @@ function updateTemporaryUnits(sim) {
     const d = combatDelta(state, unit.x, target.x), range = unit.attack_range ?? s.attack_range;
     unit.facing = Math.sign(d) || unit.facing;
     if (Math.abs(d) <= range + config.balance.candidate_combat.target_radius) startNpcAttack(sim, unit, 'CRS', {
-      range, damage: unit.attack_damage ?? s.guard_hit_hidden_damage, knockback: s.guard_knockback,
+      range, damage: unit.attack_damage ?? s.guard_hit_hidden_damage, knockback: unit.attack_knockback ?? s.guard_knockback,
       electoral_damage: s.electoral_damage, cooldown_seconds: unit.attack_cooldown_seconds ?? s.attack_cooldown_seconds });
   }
   const expiredOwners = new Set(state.temporary_units.filter(t => t.expired).map(t => t.id));

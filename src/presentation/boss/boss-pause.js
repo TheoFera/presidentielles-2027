@@ -8,7 +8,7 @@ const PHASES = {
   perron: { number: 1, name: 'Le perron', tips: [
     '<b>Dash</b> pour traverser la ligne de CRS, ou <b>saute</b> par-dessus.',
     'Bouge quand le viseur du flashball se resserre sur toi.',
-    'À chaque tiers de vie perdu, Macron remonte le perron et rappelle des CRS.',
+    'Touche Macron une fois : il remonte le perron et rappelle des CRS.',
   ] },
   palais: { number: 2, name: 'Le palais', tips: [
     '« En même temps » : deux Macron, mais le faux disparaît au premier coup.',

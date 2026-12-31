@@ -132,11 +132,11 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
     const before = match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired).map(u => u.id);
     me(match).x = macron().x - 1;
     macron().combat.invulnerable_until_tick = -1;
-    strike(match, me(match), macron(), macron().debate_hp - macron().debate_initial_hp * (waves.length - wave) / waves.length + 1);
+    strike(match, me(match), macron(), 1);
     run(match, 1);
     assert.equal(match.state.boss.wave, wave);
     assert.equal(match.state.boss.scene?.id, 'vague');
-    assert.ok(macron().debate_hp > 0);
+    assert.ok(Math.abs(macron().debate_hp - macron().debate_initial_hp * (waves.length - wave) / waves.length) < 1e-6);
     let guard = 0;
     while (match.state.phase !== 'FIGHT' && guard++ < hz * 20) match.step();
     // Pendant l’attente du premier geste, chaque CRS reste sur la marche sous ses pieds.
@@ -345,16 +345,15 @@ test('Phase 1 gagnée en frappant sans arrêt : la sortie vers le palais se joue
   for (let i = 1; i < xs.length; i++) assert.ok(Math.abs(xs[i] - xs[i - 1]) < 0.5);
 });
 
-test('Phase 1 : frappé dans le dos, le candidat se tourne vers son agresseur ; K.-O., il reste sur la pente', () => {
+test('Phase 1 : frappé dans le dos, le candidat ne se tourne pas tout seul ; K.-O., il reste sur la pente', () => {
   const match = new BossMatch(config, player, { seed: 3 });
   untilFight(match);
   const p = me(match), s = match.state, crs = s.temporary_units.find(u => u.role === 'CRS');
   s.boss.gun = null; find(match, BOSS_IDS.macron).x = 27; s.temporary_units = [crs];
   p.x = 12; crs.x = 11.3; p.facing = 1; match.perronFooting();
   hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 1, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:dos');
-  match.faceBackHits();
   run(match, 3, () => [{ type: 'Move', candidateId: p.id, axis: 1 }]);
-  assert.equal(p.facing, -1);
+  assert.equal(p.facing, 1);
   p.debate_hp = 0.1; crs.x = 13;
   hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 9, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:ko');
   run(match, hz);
@@ -399,4 +398,17 @@ test('Phase 1 : Macron ne frappe jamais au corps à corps, il ne fait que tirer 
   }
   assert.equal(melee, 0);
   assert.ok(s.boss.gun?.shots > 0 || s.projectiles.some(pr => pr.kind === 'FLASHBALL') || s.boss.gun?.reload_until != null, 'il tire même de près');
+});
+
+test('Phase 1 : en marchant vers les CRS et en frappant, le joueur en bat un sans y laisser sa vie', () => {
+  for (const period of [12, 15, 24]) {
+    const match = new BossMatch(config, player, { seed: 1 });
+    untilFight(match);
+    const id = me(match).id, standing = () => match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired).length, total = standing();
+    let tick = 0;
+    for (; tick < hz * 12 && standing() === total && match.state.phase === 'FIGHT'; tick++) match.step([{ type: 'Move', candidateId: id, axis: 1 },
+      ...(tick % period === 0 ? [{ type: 'PressAttack', candidateId: id }] : tick % period === 4 ? [{ type: 'ReleaseAttack', candidateId: id }] : [])]);
+    assert.ok(standing() < total, `aucun CRS battu en frappant tous les ${period} pas`);
+    assert.ok(me(match).debate_hp > 40, `il ne reste que ${me(match).debate_hp} PV`);
+  }
 });

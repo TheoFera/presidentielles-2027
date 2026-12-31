@@ -285,7 +285,7 @@ export class BossMatch {
       const unit = { id: `temporary:${s.next_temporary_id++}`, power_id: null, owner_id: macron.id, role: 'CRS', faction_id: 'macron', team_id: BOSS_TEAM,
         temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
         x: from, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(delay + Math.abs(from - x) / r.crs_run_speed),
-        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, attack_range: r.crs_attack_range, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
+        expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, attack_range: r.crs_attack_range, attack_knockback: r.crs_knockback, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
       this.fade(unit, 1, 0.3, delay);
       this.walk(unit, x, { speed: r.crs_run_speed, delay, face: -1 });
       s.temporary_units.push(unit);
@@ -297,7 +297,7 @@ export class BossMatch {
     const s = this.state, p = this.playerFighter;
     if (!p || p.is_ko || s.stage !== 'perron') return;
     let pushed = false;
-    // Assez loin pour être hors de portée des matraques (portée des CRS ≈ 1,85).
+    // Assez loin pour être hors de portée des matraques (portée des CRS ≈ 1,05).
     const reach = this.rules.crs_push_units ?? 2.6;
     for (const u of s.temporary_units) {
       const t = u.script_to;
@@ -546,22 +546,8 @@ export class BossMatch {
     this.updateBossScript(sim);
     this.grounded = this.groundedOnPerron();
     sim.step();
-    this.faceBackHits();
     this.afterStep(sim);
   }
-  /** Frappé dans le dos (souvent par un CRS dépassé) : le candidat se retourne vers celui qui le frappe, sinon
-   * l’image de recul le montrerait penché vers l’arrière… tout en glissant vers l’avant. */
-  faceBackHits() {
-    const s = this.state;
-    for (const c of s.candidates) {
-      const h = c.combat?.last_hit;
-      if (h?.tick === s.tick && h.target_id === c.id && h.direction === c.facing && c.combat.stun_ticks > 0) c.boss_turned = -h.direction;
-      // Tant qu’il encaisse (étourdi ou repoussé), il reste tourné ainsi, même si le joueur tient une direction.
-      if (c.boss_turned && (c.combat.stun_ticks > 0 || Math.abs(c.combat.knockback_velocity) > 0.02)) c.facing = c.boss_turned;
-      else c.boss_turned = null;
-    }
-  }
-
   /** Attente du premier geste : personne n’attaque ni ne bouge, mais le moteur tourne pour que chacun garde
    * son animation de garde (sinon tout le monde reste figé sur une image). */
   /** Perron en pente : avant chaque pas, on note qui a les pieds sur le sol (pas en saut ni en plongeon). */
@@ -713,7 +699,7 @@ export class BossMatch {
     const passed = crs.filter(u => player.x > u.post_x + 0.2).sort((a, b) => b.x - a.x);
     for (const u of crs) {
       const rank = passed.indexOf(u);
-      const goal = rank < 0 ? u.post_x : Math.max(u.post_x, player.x - 1.1 - rank * 0.55);
+      const goal = rank < 0 ? u.post_x : Math.max(u.post_x, player.x - 0.95 - rank * 0.55);
       u.hold_x = u.x + Math.max(-step, Math.min(step, goal - u.x));
       u.hold_facing = rank < 0 ? -1 : 1;
     }
@@ -935,11 +921,13 @@ export class BossMatch {
     if (s.stage === 'palais') { b.segments.perron = 0; b.segments.palais = Math.max(0, macron.debate_hp / macron.debate_initial_hp); }
     if (s.stage === 'brigitte') { b.segments.perron = 0; b.segments.palais = 0; b.segments.brigitte = brigitte ? Math.max(0, brigitte.debate_hp / brigitte.debate_initial_hp) : 0; }
   }
-  /** Phase 1 en trois vagues : à chaque tiers de vie perdu, Macron repousse le joueur et rappelle des CRS. */
+  /** Phase 1 en trois vagues : au moindre coup reçu, Macron remonte au poste suivant et rappelle des CRS.
+   * Au dernier poste, ce coup le fait rentrer au palais. */
   perronProgress(sim, macron, player) {
     const s = this.state, b = s.boss, waves = this.rules.crs_waves.length;
-    const floor = macron.debate_initial_hp * (waves - 1 - b.wave) / waves;
-    if (macron.debate_hp > floor + 1e-9) return;
+    // Un coup vaut un tiers de la barre, quels que soient ses dégâts.
+    const full = macron.debate_initial_hp * (waves - b.wave) / waves, floor = macron.debate_initial_hp * (waves - 1 - b.wave) / waves;
+    if (macron.debate_hp > full - 1e-9) return;
     if (b.wave >= waves - 1) { this.startScene('vers_palais'); return; }
     macron.debate_hp = floor;
     b.wave++;
