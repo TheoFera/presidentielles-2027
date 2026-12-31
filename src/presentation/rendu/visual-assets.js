@@ -16,6 +16,8 @@ export class VisualAssets {
     this.failures = new Map();
     this.now = now;
     this.protectedIds = new Set();
+    // Images du combat en cours (débat, boss final), en plus de celles gardées pour la campagne.
+    this.combatIds = new Set();
     this.concurrency = Math.max(1, concurrency);
     this.prepareImage = prepareImage;
     this.queue = [];
@@ -156,10 +158,20 @@ export class VisualAssets {
     const next = new Set(ids);
     // Images gardées jusqu'ici qui ne serviront plus dans cette partie (costumes des styles écartés, candidats
     // absents) : libérées tout de suite, au lieu de rester dans la réserve des images demandées au dessin.
-    for (const id of this.protectedIds) if (!next.has(id) && this.cache.get(id)?.ready) this.cache.delete(id);
+    for (const id of this.protectedIds) if (!next.has(id) && !this.combatIds.has(id) && this.cache.get(id)?.ready) this.cache.delete(id);
     this.protectedIds = next;
     this.trim();
     return this.preload(ids.filter(id => !this.deferred.has(id)));
+  }
+
+  /**
+   * Images d'un débat ou du boss final : gardées pendant tout le combat, même si elles dépassent la petite réserve
+   * à côté des images de la campagne. Sinon des poses sont jetées puis rechargées en plein combat.
+   * holdCombat([]) les rend à la réserve ordinaire.
+   */
+  holdCombat(ids) {
+    this.combatIds = new Set([...ids].filter(id => this.manifest[id]));
+    this.trim();
   }
 
   /**
@@ -175,12 +187,15 @@ export class VisualAssets {
   trim() {
     // Protected artwork may exceed the nominal limit. Keep a small bounded
     // working set alongside it so on-demand images are not immediately evicted.
-    const capacity = Math.max(this.limit, this.protectedIds.size + Math.min(16, Math.floor(this.limit / 4)));
+    const pinned = id => this.protectedIds.has(id) || this.combatIds.has(id);
+    let kept = this.protectedIds.size;
+    for (const id of this.combatIds) if (!this.protectedIds.has(id)) kept++;
+    const capacity = Math.max(this.limit, kept + Math.min(16, Math.floor(this.limit / 4)));
     let loaded = 0;
     for (const entry of this.cache.values()) if (entry.ready) loaded++;
     for (const [id, entry] of this.cache) {
       if (loaded <= capacity) break;
-      if (entry.ready && !this.protectedIds.has(id)) { this.cache.delete(id); loaded--; }
+      if (entry.ready && !pinned(id)) { this.cache.delete(id); loaded--; }
     }
   }
 

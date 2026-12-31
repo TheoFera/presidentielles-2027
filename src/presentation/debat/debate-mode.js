@@ -4,6 +4,7 @@ import { campaignStyles } from '../../simulation/campaign-styles.js';
 import { portraitContent, hydrateSelectionPortraits } from './debate-selection.js';
 import { DEBATE_ARENAS, arenaSupportHeight, drawDebateArena } from './debate-arenas.js';
 import { themeColor, themeIcon, themeName } from './debate-themes.js';
+import { isOutfitSheet } from '../carte/illustrated-world.js';
 import { candidateOpacity } from '../personnages/candidate-visibility.js';
 import { onPlatform } from '../../simulation/combat-actions.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
@@ -266,7 +267,8 @@ export function debateAssetIds(manifest, setup) {
     || setup.fighters.some(f => {
       const faction = f.faction.replace(/_/g, '-');
       return id === `minor-${f.faction}` || id.startsWith(`character-minor-${f.faction}-`)
-        || id === `character-${f.faction}` || id.startsWith(`character-${faction}-`) || id.includes(f.style.replace(/_/g, '-'));
+        || id === `character-${f.faction}` || id.startsWith(`character-${faction}-`) || id.includes(f.style.replace(/_/g, '-'))
+        || isOutfitSheet(id, f.faction, f.style);
     }));
 }
 
