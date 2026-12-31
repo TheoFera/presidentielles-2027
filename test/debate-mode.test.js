@@ -10,6 +10,8 @@ import { MINOR_FACTIONS } from '../src/simulation/world.js';
 import { debateStyles } from '../src/simulation/debate-mode.js';
 import { chooseCandidate, candidatesReady, startRoom, closeRoom } from '../src/network/lobby.js';
 import { debateAssetIds } from '../src/presentation/debat/debate-mode.js';
+import { bossAssetIds } from '../src/presentation/boss/boss-mode.js';
+import { skinAtlasData } from '../src/presentation/personnages/skin-animation-data.js';
 import { visualManifest } from '../src/presentation/rendu/visual-manifest.js';
 import { DEBATE_ARENAS, arenaSupportHeight } from '../src/presentation/debat/debate-arenas.js';
 import { validateConfig } from '../src/config.js';
@@ -648,4 +650,15 @@ test('Ultimes lancés depuis un balcon : invocations, vague, cocktail et bulles 
     for (let i = 0; i < 120 && !molotov?.launched; i++) { run(match); molotov = match.state.projectiles.find(p => p.kind === 'MOLOTOV'); }
     assert.equal(molotov.launch_height, balcony.height);
   }
+});
+
+test('Images du débat et du boss : tous les costumes, y compris Lisnard et le kimono de Riner', () => {
+  const sprites = node => !node || typeof node !== 'object' ? [] : [...(typeof node.sprite === 'string' ? [node.sprite] : []), ...Object.values(node).flatMap(sprites)];
+  for (const [style, data] of Object.entries(skinAtlasData)) {
+    const debate = debateAssetIds(visualManifest, duel('remue_menage', fighter(data.faction, style))), boss = bossAssetIds(visualManifest, data.faction, style);
+    for (const id of sprites(data)) assert.ok(debate.includes(id) && boss.includes(id), `${style} : ${id}`);
+  }
+  const riner = debateAssetIds(visualManifest, duel('remue_menage', fighter('riner', 'riner_standard')));
+  for (const sheet of ['combat', 'movement', 'actions', 'knockout', 'locomotion', 'guard-step']) assert.ok(riner.includes(`character-minor-riner_kimono-${sheet}`), sheet);
+  assert.ok(!debateAssetIds(visualManifest, duel()).some(id => id.includes('riner_kimono') || id.startsWith('character-skin-lisnard-')), 'rien de plus pour les autres');
 });

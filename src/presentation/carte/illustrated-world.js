@@ -38,6 +38,13 @@ export function minorAssetOwner(id) {
   return Object.keys(MINOR_ONLY_ASSETS).find(f => MINOR_ONLY_ASSETS[f].includes(id)) || null;
 }
 
+/**
+ * Planche propre à la tenue d'un combattant, dont le nom ne suit pas celui du candidat ou du style : les costumes
+ * de David Lisnard (camp « philippe ») et le kimono de Riner. Pour les charger avant un débat ou le boss final.
+ */
+export const isOutfitSheet = (id, faction, style) => STYLE_SKINS.some(skin => skin.style === style && skin.ids.has(id))
+  || Object.entries(MINOR_SHEET_OWNERS).some(([sheet, owner]) => owner === faction && id.startsWith(`character-minor-${sheet}-`));
+
 const biomeNames = ['bobo','banlieue','periurbain','campagne','retraites','riches'];
 /**
  * Images gardées en mémoire pendant une campagne. Les petits candidats absents de cette partie (remplaçant non tiré,
