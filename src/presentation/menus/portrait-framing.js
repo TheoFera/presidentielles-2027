@@ -1,9 +1,27 @@
 // Un gros plan commun aux avatars et aux petites cases de sélection.
-// Repères mesurés sur la première pose : le centre du visage diffère de celui du corps.
-const headCenters = { glucksmann: .52, roussel: .48, arthaud: .52, dupont_aignan: .52, retailleau: .55, attal: .52 };
 // Cadres adaptés : un peu plus de recul pour NDA et les tenues de Marine Le Pen.
 const headSizes = { dupont_aignan: .39, le_pen: .44 };
 const portraits = new Map();
+
+/** Centre horizontal de la tête (cheveux et barbe compris), en part de la largeur : milieu des pixels opaques du haut du cadre. */
+export function headCenter(pixels, width, height) {
+  let left = width, right = -1;
+  // Au-dessus des épaules seulement : elles sont décalées par rapport à la tête.
+  for (let y = 0; y < Math.floor(height * .6); y++) for (let x = 0; x < width; x++) {
+    if (pixels[(y * width + x) * 4 + 3] < 128) continue;
+    if (x < left) left = x;
+    if (x > right) right = x;
+  }
+  return right < 0 ? .5 : (left + right + 1) / 2 / width;
+}
+/** Mesure sur une petite copie : la même découpe, sur toute la largeur de la pose. */
+function measuredCenter(image, size) {
+  const canvas = document.createElement('canvas');
+  canvas.height = 96; canvas.width = Math.max(1, Math.round(96 * image.naturalWidth / size));
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(image, 0, -image.naturalHeight * .015, image.naturalWidth, size, 0, 0, canvas.width, canvas.height);
+  return headCenter(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+}
 
 export function framePortrait(src, faction) {
   const key = `${faction}:${src}`;
@@ -14,7 +32,7 @@ export function framePortrait(src, faction) {
       image.onload = () => {
         try {
           const size = image.naturalHeight * (headSizes[faction] ?? .4);
-          const center = image.naturalWidth * (headCenters[faction] ?? .5);
+          const center = image.naturalWidth * measuredCenter(image, size);
           const canvas = document.createElement('canvas');
           canvas.width = canvas.height = 512;
           // Petite marge au-dessus des cheveux ; le cou reste visible sous le visage.

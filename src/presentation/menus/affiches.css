@@ -45,12 +45,12 @@
 .profile-identity .medallion[data-size='lg'] { --medallion-size: clamp(66px, 21cqh, 130px); border-radius: 10px; box-shadow: 0 0 0 3px var(--encre); }
 .profile-identity .medallion[data-tier='none'] { --tier: #fff; }
 .profile-identity .medallion-face { --face-bg: linear-gradient(color-mix(in srgb, var(--candidate-color, #7a6b86) 72%, #fff), var(--candidate-color, #7a6b86)); border-radius: 6px; }
-.profile-identity-main { width: 100%; display: grid; gap: clamp(4px, 2cqh, 14px); }
+.profile-identity-main { container-type: inline-size; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(4px, 2cqh, 14px); }
 #start-menu .profile-name { display: block; margin: 0; font-size: 0; }
 .profile-name-row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.profile-screen .profile-account-name strong { font: 400 clamp(18px, 5cqh, 26px)/1.1 var(--titre); color: var(--encre); letter-spacing: 0; text-align: center; overflow-wrap: anywhere; }
-#start-menu .profile-name input { width: 100%; min-height: 32px; height: 32px; padding: 0; text-align: center; font: 400 24px/1 var(--titre); color: var(--encre); background: none; border: 0; border-bottom: 2px dashed #17131f66; border-radius: 0; box-shadow: none; }
-.profile-name .player-title { margin: 0; padding: 0; border: 0; background: none; color: #b3262b; font: 400 15px/1 var(--titre); }
+.profile-screen .profile-account-name strong { font: 400 min(24px, calc(165cqi / var(--letters, 8)))/1.1 var(--titre); color: var(--encre); letter-spacing: 0; text-align: center; overflow-wrap: anywhere; }
+#start-menu .profile-name input { width: 100%; min-height: 32px; height: 32px; padding: 0; text-align: center; font: 400 min(24px, calc(165cqi / var(--letters, 8)))/1 var(--titre); color: var(--encre); background: none; border: 0; border-bottom: 2px dashed #17131f66; border-radius: 0; box-shadow: none; }
+.profile-name .player-title { margin: 0; padding: 0; border: 0; background: none; color: #b3262b; font: 400 15px/1.05 var(--titre); text-align: center; white-space: normal; text-wrap: balance; }
 .collection-progress { display: grid; grid-template-columns: 1fr 1fr; }
 .collection-progress .profile-meter { display: none; }
 #start-menu .collection-progress p { display: flex; flex-direction: column-reverse; align-items: center; color: #5a4a55; font: 600 12px/1.2 system-ui, sans-serif; }
@@ -58,15 +58,22 @@
 .profile-identity .profile-account-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 #start-menu .profile-account-actions button { flex: 1 1 100%; min-height: 34px; padding: 5px 8px 6px; font: 400 16px/1 var(--titre); border-radius: 11px; }
 #start-menu .profile-account-actions button:not(.menu-primary) { border: 3px solid var(--encre); background: var(--or); color: var(--encre); box-shadow: 0 3px 0 #0007; }
+/* Compte avec classement : deux boutons, donc un portrait et des boutons un peu plus petits sur téléphone. */
+@media (max-height: 500px) {
+  .profile-identity:has(.profile-account-actions button + button) { gap: 4px; padding-block: 15px 8px; }
+  .profile-identity:has(.profile-account-actions button + button) .medallion[data-size='lg'] { --medallion-size: 17cqh; }
+  .profile-identity:has(.profile-account-actions button + button) .profile-identity-main { gap: 4px; }
+  #start-menu .profile-account-actions:has(button + button) button { min-height: 28px; padding-block: 3px 4px; font-size: 14px; }
+}
 .profile-panel { grid-area: 2 / 2; container-type: size; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6cqh, 12px); }
 .profile-panel:not(.profile-collection) { overflow-y: auto; justify-content: safe center; padding: 2px 5px 6px 2px; }
 .profile-panel[hidden] { display: none; }
 .profile-hint { margin: 0; padding: 12px 16px; font: 400 18px/1.3 var(--titre); color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; }
 
-/* Affiches : deux rangées de sept, à la couleur du candidat ; papier passé quand il est verrouillé. */
+/* Affiches : deux rangées de sept, à la couleur du candidat ; papier passé quand il est verrouillé.
+   Le bandeau du nom a la même hauteur partout, avec ou sans ligne de style. */
 .collection-groups { height: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 9px; }
-#start-menu .collection-card { --bandeau: clamp(25px, 7cqw, 34px); position: relative; min-width: 0; border: 3px solid var(--encre); border-radius: 8px; background: var(--candidate-color); box-shadow: 0 4px 0 #0007; }
-#start-menu .collection-card.has-styles { --bandeau: clamp(35px, 9cqw, 48px); }
+#start-menu .collection-card { --bandeau: clamp(33px, 8.6cqw, 46px); position: relative; min-width: 0; border: 3px solid var(--encre); border-radius: 8px; background: var(--candidate-color); box-shadow: 0 4px 0 #0007; }
 #start-menu .collection-pick { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 4px; box-shadow: none; background: linear-gradient(color-mix(in srgb, var(--candidate-color) 72%, #fff), var(--candidate-color) 75%); }
 #start-menu .collection-pick:hover { background: linear-gradient(color-mix(in srgb, var(--candidate-color) 72%, #fff), var(--candidate-color) 75%); }
 #start-menu .collection-pick:active { transform: none; }
@@ -229,8 +236,9 @@
 @media (max-width: 720px) and (orientation: landscape) {
   .profile-tabs { gap: 5px; }
   #start-menu .profile-tabs button { padding-inline: 9px; font-size: 13px; }
+  .profile-screen { grid-template-columns: 154px minmax(0, 1fr); column-gap: 12px; }
   .collection-groups { gap: 6px; }
-  .collection-pick strong { font-size: 10px; }
+  .collection-pick strong { font-size: 9.5px; }
   .collection-card[data-candidate='dupont_aignan'] .collection-pick strong { font-size: 7.5px; }
   .has-styles .collection-pick small { font-size: 7.5px; }
   #start-menu :is(.debate-style, .select-slot) { padding: 3px 6px 4px; font-size: 12px; }

@@ -219,6 +219,8 @@ export class StartMenu {
       void Promise.resolve(this.onAvatar?.(card.dataset.style)).finally(() => { if (this.screen === 'profile') this.profile(); });
     });
     const input = this.element.querySelector('#profile-nickname');
+    // Un long pseudo est écrit plus petit pour tenir sur la carte électorale.
+    input?.addEventListener('input', () => input.closest('.profile-name').style.setProperty('--letters', input.value.length || 1));
     // Connecté à un compte : le pseudo se change dans « Mon compte ».
     if (!input) return;
     const save = () => { const nickname = cleanNickname(input.value); this.account.save({ nickname }); return nickname; };
