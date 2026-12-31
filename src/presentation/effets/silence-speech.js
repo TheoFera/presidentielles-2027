@@ -16,18 +16,38 @@ export function generalPose(progress) {
   return progress < .17 ? 0 : progress < .42 ? 1 : progress < .62 ? 2 : progress < .78 ? 1 : 3;
 }
 
-/** Lueur dorée qui s'installe dans son dos et quelques éclats qui montent : on comprend qu'il se remet, sans texte. */
-function drawRecovery(ctx, x, feet, h, progress, time) {
-  const strength = Math.min(1, progress * 4, (1 - progress) * 6), still = reducedMotion();
-  const pulse = still ? 1 : .9 + .1 * Math.sin(time * 5), radius = h * .72 * pulse, y = feet - h * .55;
-  const glow = ctx.createRadialGradient(x, y, h * .08, x, y, radius);
-  glow.addColorStop(0, '#ffe9a6cc'); glow.addColorStop(.55, '#ffd76a55'); glow.addColorStop(1, '#ffd76a00');
-  ctx.save(); ctx.globalAlpha *= strength; ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
-  if (!still) for (let i = 0; i < 7; i++) {
-    const rise = (time * .55 + i * .37) % 1, side = Math.sin(i * 2.4) * h * .42, size = h * (.016 + (i % 3) * .005);
-    ctx.globalAlpha = strength * Math.sin(Math.PI * rise) * .9; ctx.fillStyle = '#fff0b8';
-    ctx.beginPath(); ctx.arc(x + side + Math.sin(time * 2 + i) * h * .02, feet - h * (.05 + rise * 1.05), size, 0, Math.PI * 2); ctx.fill();
+/**
+ * Halo de soin : une colonne de lumière verte naît à ses pieds, des anneaux et de petites croix montent.
+ * Le code habituel des jeux pour « il regagne de la vie », sans texte. `front` : la moitié qui passe devant lui.
+ */
+function drawRecovery(ctx, x, feet, h, progress, time, front) {
+  const strength = Math.min(1, progress * 5, (1 - progress) * 7), still = reducedMotion(), half = h * .38, top = h * 1.2;
+  if (strength <= 0) return;
+  ctx.save(); ctx.lineCap = 'round';
+  if (!front) {
+    const column = ctx.createLinearGradient(0, feet, 0, feet - top);
+    column.addColorStop(0, '#4dff8ac0'); column.addColorStop(.45, '#4dff8a60'); column.addColorStop(1, '#4dff8a00');
+    ctx.globalAlpha *= strength; ctx.fillStyle = column;
+    // Bords adoucis : trois colonnes emboîtées, sans rectangle visible.
+    for (const size of [1, .8, .6]) {
+      const w = half * size; ctx.globalAlpha = strength * .42;
+      ctx.beginPath(); ctx.ellipse(x, feet, w, h * .07 * size, 0, 0, Math.PI); ctx.lineTo(x - w * .82, feet - top); ctx.lineTo(x + w * .82, feet - top); ctx.closePath(); ctx.fill();
+    }
+  }
+  // Anneaux qui s'élèvent : l'arrière est dessiné avant lui, l'avant par-dessus.
+  for (let i = 0; i < 3; i++) {
+    const rise = still ? (i + .5) / 3 : (time * .8 + i / 3) % 1, fade = Math.sin(Math.PI * rise);
+    ctx.globalAlpha = strength * fade * (front ? .85 : .6); ctx.strokeStyle = '#8dffb4'; ctx.lineWidth = Math.max(1.5, h * .022);
+    ctx.beginPath(); ctx.ellipse(x, feet - rise * h * 1.02, half * (1 - rise * .15), h * .075, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); ctx.stroke();
+  }
+  if (front) for (let i = 0; i < 5; i++) {
+    const rise = still ? (i + .5) / 5 : (time * .6 + i * .37) % 1, side = [-.42, .4, -.3, .47, -.5][i] * h, size = h * (.03 + (i % 3) * .008);
+    const cx = x + side, cy = feet - h * (.1 + rise * 1.05);
+    ctx.globalAlpha = strength * Math.min(1, Math.sin(Math.PI * rise) * 1.6);
+    for (const [color, width] of [['#0e6b35', size * 1.15], ['#7dffa6', size * .7]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(cx - size, cy); ctx.lineTo(cx + size, cy); ctx.moveTo(cx, cy - size); ctx.lineTo(cx, cy + size); ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -39,11 +59,13 @@ export function drawGeneral(renderer, entity, x, state, power) {
   const ground = m.groundY + m.characterHeight * (m.groundOffsetRatio ?? .06), feet = ground - (entity.combat?.height || 0) * m.characterHeight;
   const progress = (state.tick - power.started_tick) / Math.max(1, power.speech_end_tick - power.started_tick);
   const index = generalPose(progress), [sx, sy, sw, sh] = atlas.frames[index], [mx, my, mw, mh] = atlas.mic;
-  drawRecovery(ctx, x, feet, h, progress, state.tick / renderer.config.balance.simulation_architecture.fixed_tick_hz);
+  const time = state.tick / renderer.config.balance.simulation_architecture.fixed_tick_hz;
+  drawRecovery(ctx, x, feet, h, progress, time, false);
   ctx.save(); ctx.fillStyle = '#26313230'; ctx.beginPath(); ctx.ellipse(x, ground, h * .28, 3, 0, 0, Math.PI * 2); ctx.fill();
   ctx.translate(x, feet); ctx.scale(power.direction < 0 ? -1 : 1, 1);
   ctx.drawImage(image, sx, sy, sw, sh, (sx - atlas.head[index] - atlas.center) * k, (sy - atlas.feet) * k, sw * k, sh * k);
   ctx.drawImage(image, mx, my, mw, mh, (mx + 10 - atlas.center) * k, (my + 4 - atlas.feet) * k, mw * k, mh * k);
   ctx.restore();
+  drawRecovery(ctx, x, feet, h, progress, time, true);
   return true;
 }
