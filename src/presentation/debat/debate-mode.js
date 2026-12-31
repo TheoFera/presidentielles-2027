@@ -1,5 +1,6 @@
 import { drawCombatEffects } from '../effets/combat-effects.js';
 import { nameTagHeight } from '../effets/silence-speech.js';
+import { debateTagOpacity, drawLocalMarker, needsLocalMarker } from './name-tags.js';
 import { campaignStyles } from '../../simulation/campaign-styles.js';
 import { portraitContent, hydrateSelectionPortraits } from './debate-selection.js';
 import { DEBATE_ARENAS, arenaSupportHeight, drawDebateArena } from './debate-arenas.js';
@@ -195,12 +196,12 @@ function drawCrowd(renderer, state, time, crowd) {
   ctx.globalAlpha = 1;
 }
 
-function drawNameTag(renderer, state, fighter, x, y, width, text) {
+function drawNameTag(renderer, state, fighter, x, y, width, text, opacity) {
   const { ctx, config } = renderer;
   const label = fighterLabel(config, fighter);
   const local = fighter.id === state.local_candidate_id;
   ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.globalAlpha = fighter.is_ko ? 0.45 : 1;
+  ctx.globalAlpha = opacity * (fighter.is_ko ? 0.45 : 1);
   ctx.fillStyle = local ? '#ffe275' : '#0b1030dd'; ctx.fillRect(x - width / 2, y - 9, width, 18);
   ctx.fillStyle = label.color; ctx.fillRect(x - width / 2, y + 7, width, 3);
   ctx.fillStyle = local ? '#14162e' : '#ffffff'; ctx.fillText(text, x, y);
@@ -226,7 +227,8 @@ export function drawDebateMode(renderer, state, previous, alpha, elapsed = 0) {
   }
   const olds = new Map([...(previous?.candidates || []), ...(previous?.temporary_units || [])].map(e => [e.id, e]));
   const entities = [...state.temporary_units, ...state.candidates].sort((a, b) => Number(!a.is_ko) - Number(!b.is_ko));
-  const tags = [];
+  const tags = [], tagOpacity = debateTagOpacity(state, hz, alpha), marker = tagOpacity < 1 && needsLocalMarker(state);
+  let local = null;
   for (const entity of entities) {
     if (entity.disappeared || entity.expired) continue;
     const old = olds.get(entity.id) || entity;
@@ -237,9 +239,10 @@ export function drawDebateMode(renderer, state, previous, alpha, elapsed = 0) {
     renderer.metrics = { ...m, groundY: m.groundY - support * m.characterHeight };
     renderer.drawPerson({ ...entity, x, combat: entity.combat && { ...entity.combat, height: Math.max(0, h - support) } }, renderer.screenX(x), state);
     renderer.metrics = m;
-    if (entity.role === 'CANDIDAT' && candidateOpacity(entity, state, renderer.config) >= .99) tags.push([entity, renderer.screenX(x), m.groundY - h * m.characterHeight]);
+    if (marker && entity.id === state.local_candidate_id && !entity.is_ko) local = [entity, renderer.screenX(x), m.groundY - h * m.characterHeight];
+    if (tagOpacity && entity.role === 'CANDIDAT' && candidateOpacity(entity, state, renderer.config) >= .99) tags.push([entity, renderer.screenX(x), m.groundY - h * m.characterHeight]);
   }
-  // Étiquettes : quand deux combattants se collent, la seconde monte d’un cran.
+  // Étiquettes, au début seulement : quand deux combattants se collent, la seconde monte d’un cran.
   ctx.font = '800 12px system-ui, sans-serif';
   const placed = [];
   for (const [fighter, feetX, feetY] of tags.sort((a, b) => a[1] - b[1])) {
@@ -253,8 +256,10 @@ export function drawDebateMode(renderer, state, previous, alpha, elapsed = 0) {
     }
     while (placed.some(p => Math.abs(p.x - x) < (p.width + width) / 2 + 2 && Math.abs(p.y - y) < 20)) y -= 21;
     placed.push({ x, y, width });
-    drawNameTag(renderer, state, fighter, x, y, width, text);
+    drawNameTag(renderer, state, fighter, x, y, width, text, tagOpacity);
   }
+  // En ligne, une fois les noms effacés : un simple repère au-dessus de son propre candidat.
+  if (local) drawLocalMarker(ctx, local[1], local[2] - m.characterHeight * nameTagHeight(state, local[0]), 1 - tagOpacity);
   drawCombatEffects(renderer, state, false);
   if (state.map_id === 'studio') drawCrowd(renderer, state, time, updateCrowd(renderer, state, elapsed));
   renderer.metrics = original; renderer.screenX = originalScreenX;
