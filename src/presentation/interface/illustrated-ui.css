@@ -50,11 +50,11 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #857661; }
 #touch-controls { z-index: 2; }
 
 /* La place de l'ultime est réservée : les autres boutons ne bougent pas quand il apparaît. */
-.touch-actions { display: grid; grid-template-columns: repeat(3, 56px); gap: 10px; align-items: end; }
-/* Une seule rangée en bas de l'écran : l'ultime ne monte plus sur la ligne de marche. */
-#touch-controls #ultimate-touch { grid-area: 1 / 1; }
-#touch-controls #jump-touch { grid-area: 1 / 2; }
-#touch-controls #attack-touch { grid-area: 1 / 3; }
+.touch-actions { display: grid; grid-template: repeat(2, 56px) / repeat(2, 56px); gap: 6px 10px; align-items: end; }
+/* L'ultime est juste au-dessus de Frapper, de la même taille, serré pour cacher le moins possible la ligne de marche. */
+#touch-controls #ultimate-touch { grid-area: 1 / 2; }
+#touch-controls #jump-touch { grid-area: 2 / 1; }
+#touch-controls #attack-touch { grid-area: 2 / 2; }
 /* Boutons ronds à symboles. La charge du coup et celle de l'ultime remplissent le bouton de bas en haut. */
 #touch-controls button { box-sizing: border-box; width: 56px; height: 56px; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; border: 3px solid #17131f; border-radius: 50%; background: #fff6e2ee; box-shadow: inset 0 3px 0 #ffffff59, 0 3px 0 #0007; }
 #touch-controls button:active { background: #17131f; }
@@ -72,7 +72,8 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #857661; }
 @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
   #touch-controls { display: flex; }
   #touch-controls .touch-directions, #touch-controls #jump-touch, #touch-controls #attack-touch { display: none; }
-  #touch-controls .touch-actions { margin-left: auto; }
+  #touch-controls .touch-actions { margin-left: auto; grid-template: 56px / 56px; }
+  #touch-controls #ultimate-touch { grid-area: 1 / 1; }
 }
 
 /* K.-O. en campagne : le décor passe en gris, le HUD garde ses couleurs, et un grand décompte
