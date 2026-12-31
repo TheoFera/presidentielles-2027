@@ -1,6 +1,6 @@
 import { DebateSimulation } from './debate-simulation.js';
 import { aiCombatCommands } from './ai-combat.js';
-import { aiNoise } from './ai-settings.js';
+import { aiNoise, aiSettings } from './ai-settings.js';
 import { airborne } from './combat-actions.js';
 import { campaignStyles, isCampaignStyleUnlocked, isMinorCandidateUnlocked } from './campaign-styles.js';
 import { combatState } from './combat-state.js';
@@ -8,7 +8,7 @@ import { initializeMobileCombat } from './mobile-combat.js';
 import { ALL_FACTIONS, isMinorFaction } from './world.js';
 import { arenaNavigationCommands, edgeEscapeCommands, fallSafeCommands } from './debate-navigation.js';
 import { copyStateSharing } from '../network/state-stream.js';
-import { MINOR_ULTIMATES, invisibleToEnemies } from './minor-ultimate-catalog.js';
+import { MINOR_ULTIMATES, invisibleToEnemies, isConfused, mirrorCommand } from './minor-ultimate-catalog.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -330,6 +330,11 @@ export function debateModeAICommands(state, baseConfig, candidateId) {
   const target = debateModeTarget(state, config, c);
   if (!target) return fallSafeCommands(state, config, c, [{ type: 'Move', candidateId, axis: 0 }]);
   // Sur une arène à trous, chaque choix passe par le contrôle anti-chute.
-  return fallSafeCommands(state, config, c, arenaNavigationCommands(state, config, c, target) || edgeEscapeCommands(state, config, c, target)
-    || platformCommands(state, config, c, target) || aiCombatCommands(state, config, c, target));
+  const wanted = arenaNavigationCommands(state, config, c, target) || edgeEscapeCommands(state, config, c, target)
+    || platformCommands(state, config, c, target) || aiCombatCommands(state, config, c, target);
+  if (!isConfused(c, state.tick)) return fallSafeCommands(state, config, c, wanted);
+  // Poudre de perlimpinpin : l'ordinateur se trompe de sens comme un joueur, puis s'y habitue (plus vite en Difficile).
+  // Le contrôle anti-chute porte sur ce qui sera vraiment exécuté ; la simulation inverse ensuite les commandes.
+  const adapted = state.tick - c.combat.confused_tick >= 3 * aiSettings(state, config).reaction_seconds * config.balance.simulation_architecture.fixed_tick_hz;
+  return fallSafeCommands(state, config, c, adapted ? wanted : wanted.map(mirrorCommand)).map(mirrorCommand);
 }

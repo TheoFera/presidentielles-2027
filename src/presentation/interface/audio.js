@@ -227,6 +227,11 @@ function playCue(v, name, t, bus) {
     case 'ippon': v.tone(90, t, 0.25, 'sine', 0.5, bus, 0, 45); v.burst(t, 0.2, 0.3, bus, 'lowpass', 400); playCue(v, 'cheer', t + 0.15, bus); break;
     // Flûte qui change en lézard : petite gamme magique puis coassement.
     case 'lizard': ['C6', 'E6', 'G#6', 'C7'].forEach((note, i) => v.tone(f(n(note)), t + i * 0.05, 0.1, 'sine', 0.09, bus)); v.tone(800, t + 0.22, 0.3, 'square', 0.06, bus, 1500, 200); break;
+    // Poudre de perlimpinpin : long souffle et grelots ; puis tête qui tourne (notes qui montent et redescendent).
+    case 'powder': v.sweep(t, 0.55, 0.16, bus, 'bandpass', 900, 3200, 0.2); ['B6', 'E7', 'G#7', 'B7'].forEach((note, i) => v.tone(f(n(note)), t + 0.35 + i * 0.05, 0.16, 'sine', 0.05, bus)); break;
+    case 'confused': [520, 700, 520, 700, 460].forEach((hz, i) => v.tone(hz, t + i * 0.08, 0.1, 'triangle', 0.1, bus, 0, hz * 0.8)); break;
+    // Éclair de Jupiter : claquement sec, puis grondement.
+    case 'thunder': v.burst(t, 0.09, 0.4, bus, 'highpass', 2200, 0.001); v.kick(t + 0.02, bus, 0.5); v.burst(t + 0.05, 0.8, 0.28, bus, 'lowpass', 420, 0.01); break;
     // Boss final.
     case 'flashball': v.burst(t, 0.05, 0.3, bus, 'bandpass', 1200); v.tone(300, t, 0.08, 'square', 0.08, bus, 1200, 120); v.sweep(t, 0.3, 0.06, bus, 'highpass', 1500, 4000, 0.05); break;
     case 'windup': v.tone(300, t, 0.4, 'sawtooth', 0.05, bus, 1800, 1200); break;
@@ -273,9 +278,9 @@ function playCue(v, name, t, bus) {
   }
 }
 // Durée à calculer pour chaque bruitage (la fin silencieuse est retirée).
-const CUE_SECONDS = { rotor: 2.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8, charge: 0.9 };
+const CUE_SECONDS = { rotor: 2.8, thunder: 1, powder: 0.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8, charge: 0.9 };
 export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'crowd', 'ovation', 'ovation-ultimate', 'ovation-ko', 'hit', 'hit-second', 'hit-heavy', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
-  'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
+  'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'powder', 'confused', 'thunder', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
   'swing', 'swing-heavy', 'swing-small', 'dive', 'charge', 'ready', 'dodge', 'jump', 'land', 'fall', 'clank', 'rustle', 'warning', 'hit-charged', 'charged-h', 'charged-f', 'effort-h', 'effort-f', 'pain-h', 'pain-f', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
 function cueSeconds(name) {
   if (!name.startsWith('jingle:')) return CUE_SECONDS[name] ?? 0.6;
@@ -317,7 +322,7 @@ const OWN_CUES = {
   BardellaGuardianTriggered: 'clank', CandidateTeleported: 'split',
 };
 // Ultimes qui ont leur propre bruitage ; les autres gardent le son commun.
-const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', CHAINSAW: 'dash', BARDELLA: 'clank', BARRIER: 'clank' };
+const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', CHAINSAW: 'dash', BARDELLA: 'clank', BARRIER: 'clank', POWDER: 'powder' };
 // Les prises de voix suivent la silhouette affichée, transformation comprise.
 const fighterVoice = actor => !actor.bardella_form && ['le_pen', 'arthaud', 'brigitte'].includes(actor.faction_id) ? 'f' : 'h';
 /**
@@ -384,7 +389,7 @@ export function soundCues(events = [], since, localId, faction, state = null) {
   return { cues, last };
 }
 
-const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSlap: 'slap', BossSplit: 'split', BossDoublePopped: 'pop', BossShockwave: 'shockwave', BossCrsWave: 'siren', BossReinforcements: 'whistle', BossContinue: 'ready' };
+const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSlap: 'slap', BossSplit: 'split', BossDoublePopped: 'pop', BossShockwave: 'shockwave', BossCrsWave: 'siren', BossReinforcements: 'whistle', BossContinue: 'ready', BossJupiter: 'split', BossJupiterAim: 'windup', BossLightning: 'thunder', BossJupiterLanded: 'land' };
 /**
  * Bruitages du monde autour du joueur (combats des autres, sirènes, meetings adverses, ultimes, boss),
  * placés à gauche ou à droite selon leur position et plus faibles au loin. Hors de portée : ignorés.
@@ -451,6 +456,7 @@ export function spatialCues(events = [], since, state, { listenerX = 0, screenUn
       case 'BuildingClosed': if (event.owner_id !== faction) place('slam', building(event.target_id)?.x, 0.8); break;
       case 'SatchelDetonated': place('explosion', candidate(event.candidate_id)?.x); break;
       case 'Ippon': place('ippon', candidate(event.candidate_id)?.x); break;
+      case 'CandidateConfused': place('confused', candidate(event.target_id)?.x, 0.9); break;
       case 'LizardTransformed': place('lizard', (candidate(event.target_id) ?? state.npcs?.find(npc => npc.id === event.target_id) ?? candidate(event.candidate_id))?.x, 0.9); break;
       default: if (BOSS_CUES[event.type]) place(BOSS_CUES[event.type], event.x); break;
     }

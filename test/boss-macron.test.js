@@ -204,6 +204,49 @@ test('Phase 2 : le joueur au centre, deux Macron de part et d’autre (le vrai �
   }
 });
 
+test('Phase 2, Jupiter : à chaque tiers de vie perdu, Macron monte sur son nuage et lance trois éclairs qu’on esquive en bougeant', () => {
+  const r = config.balance.boss_macron.jupiter;
+  const storm = dodge => {
+    const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
+    let guard = 0;
+    while ((s.phase !== 'FIGHT' || s.boss.waiting) && guard++ < hz * 20) match.step(s.phase === 'FIGHT' ? [{ type: 'Jump', candidateId: s.local_candidate_id }] : []);
+    const macron = find(match, BOSS_IDS.macron), p = match.playerFighter;
+    // Seul l'orage est mesuré : les renforts sont mis de côté.
+    s.candidates = s.candidates.filter(c => ![BOSS_IDS.attal, BOSS_IDS.retailleau].includes(c.id));
+    macron.debate_hp = 1;
+    match.step();
+    assert.ok(s.boss.jupiter, 'Jupiter commence');
+    assert.equal(macron.debate_hp, macron.debate_initial_hp * r.hp_thresholds[0], 'un gros coup ne saute pas l’étape');
+    assert.equal(macron.boss_hidden, true);
+    assert.equal(find(match, BOSS_IDS.double), undefined, 'le double s’évanouit');
+    const hp = p.debate_hp; let strikes = 0, away = 0;
+    for (let i = 0; i < hz * 12 && s.boss.jupiter; i++) {
+      const j = s.boss.jupiter, locked = j.strike_tick != null && s.tick >= j.lock_tick;
+      away = locked ? away || (p.x < 14 ? 1 : -1) : 0;
+      match.step([{ type: 'Move', candidateId: p.id, axis: dodge ? away : 0 }]);
+      strikes = j.shots;
+    }
+    assert.equal(strikes, r.bolts);
+    assert.equal(s.boss.jupiter, null);
+    assert.ok(!macron.boss_hidden && Math.abs(macron.x - p.x) > 1.5, 'il redescend à distance');
+    assert.ok(s.boss.next_split_tick > s.tick, 'le dédoublement reviendra');
+    return hp - p.debate_hp;
+  };
+  assert.equal(storm(true), 0, 'en bougeant, aucun éclair ne touche');
+  assert.ok(storm(false) >= r.damage * 2, 'immobile, on les prend');
+});
+
+test('Phase 2, Jupiter : l’éclair touche aussi Attal s’il est sous le nuage', () => {
+  const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
+  let guard = 0;
+  while ((s.phase !== 'FIGHT' || s.boss.waiting) && guard++ < hz * 20) match.step(s.phase === 'FIGHT' ? [{ type: 'Jump', candidateId: s.local_candidate_id }] : []);
+  const attal = find(match, BOSS_IDS.attal), macron = find(match, BOSS_IDS.macron), p = match.playerFighter;
+  macron.debate_hp = 1; match.step();
+  const hp = attal.debate_hp;
+  for (let i = 0; i < hz * 6 && attal.debate_hp === hp; i++) { p.debate_hp = 100; if (s.boss.jupiter) attal.x = s.boss.jupiter.x + .5; match.step(); }
+  assert.ok(attal.debate_hp < hp);
+});
+
 test('Phase 3 : la baffe de Brigitte jette du perron ; une chute = défaite, élection gagnée sans Macron', () => {
   const match = new BossMatch(config, player, { seed: 8, startAt: 'brigitte' });
   assert.equal(match.state.map_id, 'perron_haut');

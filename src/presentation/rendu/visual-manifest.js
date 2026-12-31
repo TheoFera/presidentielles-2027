@@ -122,6 +122,8 @@ export const visualManifest = {
   "boss-helico": { file: new URL("../../../assets/images/boss/helico-v1.png", import.meta.url).href },
   "boss-rotor": { file: new URL("../../../assets/images/boss/rotor-v1.png", import.meta.url).href },
   "boss-macron-lanceur": { file: new URL("../../../assets/images/candidats/macron/macron-lanceur-v2.png", import.meta.url).href },
+  "boss-macron-jupiter": { file: new URL("../../../assets/images/pouvoirs/macron-jupiter-v1.png", import.meta.url).href },
+  "boss-jupiter-effets": { file: new URL("../../../assets/images/pouvoirs/jupiter-effets-v1.png", import.meta.url).href },
   "boss-macron-cache": { file: new URL("../../../assets/images/candidats/macron/macron-cache-v1.png", import.meta.url).href },
   "debate-elysee": { file: new URL("../../../assets/images/debat/elysee-illustre-v3.png", import.meta.url).href },
   "debate-face-a-face": { file: new URL("../../../assets/images/debat/face-a-face-cadrage-v3.png", import.meta.url).href },

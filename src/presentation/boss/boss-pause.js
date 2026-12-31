@@ -13,7 +13,7 @@ const PHASES = {
   palais: { number: 2, name: 'Le palais', tips: [
     '« En même temps » : deux Macron, mais le faux disparaît au premier coup.',
     'Attal et Retailleau frappent comme en campagne : la phase s’arrête quand le vrai Macron tombe.',
-    'Macron se dédouble à nouveau régulièrement.',
+    'À chaque tiers de vie perdu, il monte sur son nuage : sors du cercle quand il clignote, la foudre arrive.',
   ] },
   brigitte: { number: 3, name: 'Brigitte', tips: [
     'Quand Brigitte arme sa baffe, <b>saute</b> ou recule.',

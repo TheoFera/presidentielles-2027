@@ -368,12 +368,7 @@
     "satchel": { "launch_seconds": 0.3, "speed": 9, "range": 6, "radius": 2.6, "damage": 25, "knockback": 7, "lifetime_seconds": 30, "release_offset": 1.4, "height": 0.45 },
     "flute": { "play_seconds": 0.6, "lower_seconds": 0.35, "speed": 7, "range": 7, "damage": 6, "height": 0.7, "lizard_seconds": 4, "lizard_speed_multiplier": 1 },
     "ippon": { "duration_seconds": 6, "range": 1.6, "windup_seconds": 0.3, "recovery_seconds": 0.4, "knockback": 10, "stun_seconds": 1.2, "throw_distance": 1.1, "throw_seconds": 0.4 },
-    "en_meme_temps": {
-      "range": 8,
-      "fallback_distance": 3,
-      "appearance_seconds": 0.3,
-      "duration_seconds": 4
-    }
+    "powder": { "blow_seconds": 0.45, "lower_seconds": 0.3, "speed": 9, "range": 7, "damage": 12, "height": 0.7, "confused_seconds": 4 }
   },
   "buildings": {
     "permanence": {
@@ -1255,6 +1250,7 @@
     "flashball": { "aim_seconds": 1.15, "lock_seconds": 0.3, "shots_per_clip": 3, "between_shots_seconds": 0.7, "reload_seconds": 2.8, "speed": 14, "damage": 6, "knockback": 7, "stun_seconds": 0.45, "radius": 0.3 },
     "split_after_seconds": 4,
     "resplit_seconds": 8,
+    "jupiter": { "hp_thresholds": [0.66, 0.33], "rise_seconds": 0.9, "bolts": 3, "aim_seconds": 0.8, "lock_seconds": 0.6, "between_seconds": 0.35, "descend_seconds": 0.8, "follow_speed": 3.8, "radius_units": 1.2, "damage": 10, "knockback": 5, "stun_seconds": 0.35, "landing_distance_units": 3.4, "shelter_units": 3.2, "resplit_seconds": 5 },
     "double_distance_units": 3.4,
     "slap": { "range_units": 3.5, "windup_seconds": 0.5, "lunge_seconds": 0.22, "lunge_units": 2.6, "recovery_seconds": 0.9, "strike_recovery_seconds": 0.35, "reach_units": 0.6, "cooldown_seconds": 0.45, "damage": 12, "knockback": 16, "stun_seconds": 0.75, "double_below_ratio": 0.4, "walk_speed": 3.4 }
   }

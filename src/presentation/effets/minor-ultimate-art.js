@@ -11,6 +11,8 @@ export const minorUltimateAssets = {
   'ultimate-minor-barriere': { file: new URL('../../../assets/images/pouvoirs/retailleau-barriere-v1.png', import.meta.url).href },
   'ultimate-minor-lezard': { file: new URL('../../../assets/images/pouvoirs/durif-lezard-v1.png', import.meta.url).href },
   'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v3.png', import.meta.url).href },
+  'ultimate-minor-macron-poudre': { file: new URL('../../../assets/images/pouvoirs/macron-poudre-v1.png', import.meta.url).href },
+  'ultimate-minor-poudre-effets': { file: new URL('../../../assets/images/pouvoirs/poudre-effets-v1.png', import.meta.url).href },
   'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v3.png', import.meta.url).href },
 };
 
@@ -42,6 +44,12 @@ export const minorUltimateAtlases = {
   // Planche v3 : mêmes proportions que la base de Durif (la v2 avait la tête trop petite).
   flute: { sprite: 'ultimate-minor-durif-flute', standingHeight: 738, anatomicalScales: [1, 738/730, 1, 1],
     frames: [[12,15,350,738,145,753],[339,23,392,730,498.5,753],[751,46,399,707,836.5,753],[1156,15,324,738,1281,753]] },
+  // Poudre de Macron : la sortir de la veste, gonfler les joues, souffler, s'épousseter les mains.
+  powder: { sprite: 'ultimate-minor-macron-poudre', standingHeight: 701 * .94, // même tête qu'en garde
+    frames: [[122,12,289,701,290,713],[648,15,344,698,783,713],[1128,32,473,681,1287,713],[1752,15,319,698,1887,713]] },
+  // Trois bouffées de poudre, de la plus serrée à la plus dissipée, puis la couronne d'étoiles des étourdis.
+  powderEffects: { sprite: 'ultimate-minor-poudre-effets',
+    frames: [[138,264,267,196,271,362],[623,214,383,296,814,362],[1126,175,463,374,1357,362],[1677,223,447,277,1900,362]] },
   // Ippon de Riner : saisir, tirer en pivotant, projeter, finir accroupi. La garde en kimono sert d'étalon.
   ippon: { sprite: 'ultimate-minor-riner-ippon', standingHeight: 657 * .8, // même tête qu'en costume
     frames: [[14,127,450,657,207.5,784],[432,146,378,641,602.5,787],[828,168,533,619,1031,787],[1295,307,479,481,1482,788]] },

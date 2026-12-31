@@ -1,4 +1,4 @@
-import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit, combatState } from './combat-state.js';
+import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit } from './combat-state.js';
 import { combatDelta, combatPosition } from './combat-geometry.js';
 import { MINOR_ULTIMATE_KINDS, pendingSatchel, invisibleToEnemies } from './minor-ultimate-catalog.js';
 import { landingHeight, surfaceBelow } from './combat-actions.js';
@@ -73,21 +73,13 @@ export function startMinorUltimate(sim, owner, power) {
       // Il reste planté sur place tant qu'il porte la flûte à la bouche, jusqu'à l'avoir abaissée.
       owner.combat.rooted_until_tick = power.launch_tick + seconds(sim, b.flute.lower_seconds);
       owner.combat.rooted = true; break;
-    case 'EN_MEME_TEMPS': {
-      // Un double apparaît de l'autre côté de l'adversaire le plus proche et rejoue chaque geste en miroir.
-      const s = b.en_meme_temps, target = nearestEnemy(sim.state, owner, s.range, t => t.role === 'CANDIDAT') || nearestEnemy(sim.state, owner, s.range);
-      power.trail = []; power.target_id = target?.id ?? null;
-      power.pivot_x = target?.x ?? combatPosition(sim.state, owner.x + owner.facing * s.fallback_distance);
-      power.expires_tick = tick + seconds(sim, s.appearance_seconds + s.duration_seconds);
-      const x = 2 * power.pivot_x - owner.x;
-      sim.state.temporary_units.push({ id: `temporary:${sim.state.next_temporary_id++}`, power_id: power.id, owner_id: owner.id,
-        role: 'HOLOGRAMME', faction_id: owner.faction_id, ...(owner.team_id ? { team_id: owner.team_id } : {}), temporary: true, expired: false,
-        x: sim.state.debate_bounds ? Math.min(sim.state.debate_bounds.max, Math.max(sim.state.debate_bounds.min, x)) : combatPosition(sim.state, x),
-        follow_offset: 0, facing: -owner.facing, mirror_delay_ticks: 0, mirror_done_id: null, mirrored: true, moving: false,
-        spawn_tick: tick, ready_tick: tick + seconds(sim, s.appearance_seconds), expires_tick: power.expires_tick, hidden_durability: 0,
-        combat: combatState(), persuasion_target_ids: [] });
-      break;
-    }
+    case 'POWDER':
+      // Macron souffle sur sa paume, puis le nuage de poudre part devant lui (même principe que la flûte).
+      Object.assign(power, { launch_tick: tick + seconds(sim, b.powder.blow_seconds), launched: false, travelled: 0,
+        height: (owner.combat.height || 0) + b.powder.height, hit_ids: [] });
+      power.expires_tick = power.launch_tick + seconds(sim, b.powder.range / b.powder.speed) + 1;
+      owner.combat.rooted_until_tick = power.launch_tick + seconds(sim, b.powder.lower_seconds);
+      owner.combat.rooted = true; break;
     case 'IPPON':
       power.expires_tick = tick + seconds(sim, b.ippon.duration_seconds);
       owner.ultimate_effect = { kind: power.kind, expires_tick: power.expires_tick }; break;
@@ -203,6 +195,7 @@ export function updateMinorUltimates(sim) {
     if (p.kind === 'SAUSAGE') updateSausage(sim, owner, p);
     if (p.kind === 'SATCHEL') updateSatchel(sim, owner, p);
     if (p.kind === 'FLUTE') updateFlute(sim, owner, p);
+    if (p.kind === 'POWDER') updatePowder(sim, owner, p);
     if (p.kind === 'DELIVERY') for (const drop of p.impacts) {
       if (drop.done || state.tick < drop.tick) continue;
       drop.done = true;
@@ -266,9 +259,9 @@ export function applyToolHit(sim, actor, target, attack) {
   }
 }
 
-/** Mélodie de Durif : avance en ligne droite ; chaque adversaire touché devient lézard quelques secondes. */
-function updateFlute(sim, owner, p) {
-  const b = settings(sim).flute, radius = sim.config.balance.candidate_combat.target_radius;
+/** Souffle qui avance en ligne droite devant son lanceur (mélodie, poudre) ; chaque adversaire n'est touché qu'une fois. */
+function advanceBreath(sim, owner, p, b, onHit) {
+  const radius = sim.config.balance.candidate_combat.target_radius;
   if (sim.state.tick < p.launch_tick) { p.x = owner.x; p.direction = owner.facing; return; }
   if (!p.launched) { p.launched = true; p.x = owner.x; }
   const step = Math.min(b.speed / sim.hz, b.range - p.travelled);
@@ -276,17 +269,34 @@ function updateFlute(sim, owner, p) {
   for (const target of combatActors(sim.state)) {
     const along = delta(sim, p.x, target.x) * p.direction;
     if (!enemies(owner, target) || p.hit_ids.includes(target.id) || along < -radius || along > step + radius) continue;
-    if (impact(sim, owner, target, p, b.damage, 0, { area_height: p.height, area_radius: .9, direction: p.direction })) {
-      p.hit_ids.push(target.id);
-      target.combat.lizard_until_tick = sim.state.tick + seconds(sim, b.lizard_seconds);
-      target.combat.lizard = true;
-      // Un lézard lâche ce qu'il était en train de faire.
-      if (target.combat.attack_id) { sim.state.attacks = sim.state.attacks.filter(a => a.id !== target.combat.attack_id); target.combat.attack_id = null; }
-      sim.emit('LizardTransformed', { candidate_id: owner.id, target_id: target.id });
-    }
+    if (impact(sim, owner, target, p, b.damage, 0, { area_height: p.height, area_radius: .9, direction: p.direction })) { p.hit_ids.push(target.id); onHit(target); }
   }
   p.x = combatPosition(sim.state, p.x + p.direction * step); p.travelled += step;
   if (sim.state.debate_bounds && (p.x <= sim.state.debate_bounds.min || p.x >= sim.state.debate_bounds.max)) p.travelled = b.range;
+}
+
+/** Mélodie de Durif : chaque adversaire touché devient lézard quelques secondes. */
+function updateFlute(sim, owner, p) {
+  const b = settings(sim).flute;
+  advanceBreath(sim, owner, p, b, target => {
+    target.combat.lizard_until_tick = sim.state.tick + seconds(sim, b.lizard_seconds);
+    target.combat.lizard = true;
+    // Un lézard lâche ce qu'il était en train de faire.
+    if (target.combat.attack_id) { sim.state.attacks = sim.state.attacks.filter(a => a.id !== target.combat.attack_id); target.combat.attack_id = null; }
+    sim.emit('LizardTransformed', { candidate_id: owner.id, target_id: target.id });
+  });
+}
+
+/** Poudre de Macron : chaque adversaire touché confond sa gauche et sa droite quelques secondes (voir mirrorCommand). */
+function updatePowder(sim, owner, p) {
+  const b = settings(sim).powder;
+  advanceBreath(sim, owner, p, b, target => {
+    target.combat.confused_tick = sim.state.tick;
+    target.combat.confused_until_tick = sim.state.tick + seconds(sim, b.confused_seconds);
+    // Une direction tenue ou gardée en mémoire avant la poudre ne compte plus.
+    target.axis = 0; target.dash_buffer_direction = 0; target.dash_buffer_until_tick = -1;
+    sim.emit('CandidateConfused', { candidate_id: owner.id, target_id: target.id });
+  });
 }
 
 /** Riner en kimono : son coup devient une prise lente et courte ; réussie, c'est l'ippon (K.-O. immédiat). */

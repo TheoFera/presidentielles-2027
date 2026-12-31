@@ -1,5 +1,6 @@
 import { DebateMatch, debateFighterIds, debateModeAICommands } from '../simulation/debate-mode.js';
 import { InputTimeline } from './input-timeline.js';
+import { isConfused } from '../simulation/minor-ultimate-catalog.js';
 
 /**
  * Prédiction du débat chez un invité.
@@ -100,10 +101,13 @@ export class DebatePrediction {
     });
     const others = state.candidates.filter(c => c.id !== this.localId).flatMap(c => this.aiIds.has(c.id)
       ? debateModeAICommands(state, this.match.baseConfig, c.id)
-      : [{ type: 'Move', candidateId: c.id, axis: c.axis ?? 0 }]);
+      : [{ type: 'Move', candidateId: c.id, axis: heldAxis(c, state.tick) }]);
     runner.step([...others, ...commands.map(command => ({ ...command, candidateId: this.localId }))]);
   }
 }
+
+/** Touche que tient un autre joueur. `axis` est la direction suivie : sous la poudre de Macron, c'est l'inverse de sa touche. */
+function heldAxis(c, tick) { return isConfused(c, tick - 1) ? -(c.axis ?? 0) || 0 : c.axis ?? 0; }
 
 /**
  * Débat chez l'hôte en multijoueur : il fait avancer le combat avec ses propres commandes, celles

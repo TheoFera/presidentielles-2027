@@ -17,7 +17,7 @@ import { CampaignPrediction } from '../src/network/campaign-prediction.js';
 import { encodePresentationState } from '../src/network/state-stream.js';
 import { retireMinorsForSecondRound } from '../src/simulation/minor-candidates.js';
 import { DEBATE_ONLY_FACTIONS } from '../src/simulation/world.js';
-import { DebateMatch } from '../src/simulation/debate-mode.js';
+import { DebateMatch, debateModeAICommands } from '../src/simulation/debate-mode.js';
 import { minorUltimateGesture, minorBarrierPose } from '../src/presentation/effets/minor-ultimate-gestures.js';
 import { withDeliveryUltimate } from './reserve-ultimates.js';
 import { deliveryPlanePose, deliveryMissilePose } from '../src/presentation/effets/minor-delivery-flight.js';
@@ -480,22 +480,60 @@ test('Riner : en kimono, la prochaine prise réussie est un ippon : l’adversai
   assert.equal(sim.state.powers.some(p => p.kind === 'IPPON'), false);
 });
 
-test('Macron : « En même temps », son double apparaît de l’autre côté et frappe dans l’autre sens, en même temps', () => {
-  const match = new DebateMatch(config, { format: '1v1', map: 'remue_menage', seed: 5,
+const macronDuel = (options = {}) => {
+  const match = new DebateMatch(config, { format: '1v1', map: 'remue_menage', seed: 5, ...options,
     fighters: [{ faction: 'macron', style: 'macron_standard' }, { faction: 'le_pen', style: 'le_pen_souverainiste' }] });
   while (match.state.phase === 'COUNTDOWN') match.step();
   const s = match.state; s.ai_enabled = false;
   const macron = s.candidates.find(c => c.faction_id === 'macron'), lePen = s.candidates.find(c => c.faction_id === 'le_pen');
-  macron.x = 10; macron.facing = 1; lePen.x = 11; macron.special_charge = config.balance.special_charge.required_points;
+  macron.x = 10; macron.facing = 1; lePen.x = 13; lePen.facing = -1; macron.special_charge = config.balance.special_charge.required_points;
+  return { match, s, macron, lePen };
+};
+
+test('Macron : la poudre de perlimpinpin inverse la gauche et la droite, puis l’effet s’arrête', () => {
+  const { match, s, macron, lePen } = macronDuel(), b = config.balance.minor_ultimates.powder, hp = lePen.debate_hp;
+  const move = (candidate, axis) => ({ type: 'Move', candidateId: candidate.id, axis });
   match.step([{ type: 'ActivateUltimate', candidateId: macron.id }]);
-  for (let i = 0; i < 20; i++) match.step();
-  const double = s.temporary_units.find(u => u.owner_id === macron.id);
-  assert.ok(double, 'Le double existe');
-  assert.ok(Math.abs(double.x - (2 * lePen.x - macron.x)) < .3, `Double en miroir : ${double.x}`);
-  assert.equal(double.facing, -macron.facing);
-  const hp = lePen.debate_hp;
-  match.step([{ type: 'Attack', candidateId: macron.id }]);
-  for (let i = 0; i < 20; i++) match.step();
-  assert.ok(hp - lePen.debate_hp >= 12, 'Les deux coups portent en même temps');
-  assert.ok(s.attacks.every(a => a.owner_id !== double.id || a.direction === -1) , 'Le double frappe vers Macron');
+  assert.equal(s.powers[0].kind, 'POWDER');
+  match.step([move(macron, 1)]);
+  match.step([move(macron, 0)]);
+  assert.equal(macron.x, 10, 'Il reste planté pendant qu’il souffle');
+  for (let i = 0; i < match.hz * 2 && !lePen.combat.confused_until_tick; i++) match.step();
+  assert.ok(lePen.combat.confused_until_tick > s.tick);
+  assert.equal(hp - lePen.debate_hp, b.damage);
+  while (lePen.combat.stun_ticks || lePen.combat.hitstop_ticks) match.step();
+  let x = lePen.x;
+  for (let i = 0; i < 5; i++) match.step([move(lePen, -1)]);
+  assert.ok(lePen.x > x, 'Elle veut aller à gauche, elle part à droite');
+  assert.equal(lePen.facing, 1);
+  match.step([{ type: 'Attack', candidateId: lePen.id, direction: -1 }]);
+  assert.equal(s.attacks.find(a => a.owner_id === lePen.id)?.direction, 1, 'Son coup part du mauvais côté');
+  while (s.tick < lePen.combat.confused_until_tick || lePen.combat.attack_id) match.step([move(lePen, 0)]);
+  x = lePen.x;
+  for (let i = 0; i < 5; i++) match.step([move(lePen, -1)]);
+  assert.ok(lePen.x < x, 'Commandes normales après l’effet');
+});
+
+test('Macron : la poudre s’évite en esquivant et ne touche rien derrière lui', () => {
+  const { match, s, macron, lePen } = macronDuel();
+  lePen.x = 8;
+  match.step([{ type: 'ActivateUltimate', candidateId: macron.id }]);
+  for (let i = 0; i < match.hz * 2; i++) match.step();
+  assert.equal(lePen.combat.confused_until_tick, undefined);
+  assert.equal(s.powers.length, 0);
+});
+
+test('Poudre : l’ordinateur se trompe de sens puis s’habitue, sans tomber d’une arène', () => {
+  const { match, s, macron, lePen } = macronDuel({ map: 'elysee' });
+  s.ai_enabled = true; macron.x = 14; lePen.x = 16;
+  lePen.combat.confused_tick = s.tick; lePen.combat.confused_until_tick = s.tick + match.hz * 4;
+  const x = lePen.x, away = [];
+  for (let i = 0; i < match.hz * 4; i++) {
+    macron.debate_hp = lePen.debate_hp = 100;
+    match.step([...debateModeAICommands(s, config, lePen.id), { type: 'Move', candidateId: macron.id, axis: 0 }]);
+    away.push(lePen.x);
+  }
+  assert.ok(Math.max(...away.slice(0, match.hz)) > x + .5, 'Elle s’éloigne au début au lieu d’approcher');
+  assert.ok(away.at(-1) < Math.max(...away), 'Puis elle revient vers son adversaire');
+  assert.equal(lePen.is_ko, false);
 });
