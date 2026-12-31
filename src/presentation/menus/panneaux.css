@@ -1,0 +1,141 @@
+/* Suite d'affiches.css pour les écrans sans illustration : multijoueur, compte, classement (attribut
+   data-papier, posé par start-menu.js), puis choix du style, chargement de campagne, fin de débat,
+   « Tournez votre téléphone » et avertissement du début. Couleurs et police : voir affiches.css. */
+
+/* ——— Feuilles de papier : multijoueur et compte ——— */
+#start-menu[data-papier] { --arcade-ink: var(--encre); --arcade-muted: #5a4a55; --arcade-gold: #b3262b; --arcade-cyan: #1f5fae; --rouge: #b3262b;
+  color: var(--encre); background: linear-gradient(#17131f33, #17131f59), url('../../../assets/images/menus/chargement-philippe.png') center / cover; }
+#start-menu[data-papier] h1 { align-self: center; margin-top: -46px; padding: 5px 16px 7px; transform: rotate(-1.5deg); font: 400 24px/1 var(--titre); letter-spacing: 0; text-transform: none; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 9px; text-shadow: none; box-shadow: 0 3px 0 #0007; }
+#start-menu[data-papier] :is(.menu-intro, .menu-shell > .menu-note, .menu-shell > .menu-status:not(:empty), .multiplayer-form > .menu-status:not(:empty)) { align-self: center; padding: 4px 12px 5px; color: #fff; background: #17131fb3; border-radius: 9px; font-weight: 600; text-align: center; }
+#start-menu[data-papier] :is(.menu-shell, .multiplayer-form) > .menu-status:empty { min-height: 0; }
+#start-menu[data-papier] :is(.tutorial-card, .qr-card) { color: var(--encre); background: var(--papier); border: 3px solid var(--encre) !important; border-radius: 12px; box-shadow: 0 4px 0 #0007; }
+#start-menu[data-papier] :is(.tutorial-card, .qr-card) :is(h2, strong) { color: var(--encre); }
+#start-menu[data-papier] :is(.tutorial-card, .qr-card) h2 { font: 400 clamp(18px, 3cqh, 26px)/1.1 var(--titre); letter-spacing: 0; text-transform: none; }
+#start-menu[data-papier] button:not(.menu-header button, .menu-primary, .menu-link, .auth-button, .account-unlink, .account-delete-link, .account-foot-link) { padding: 7px 16px 8px; font: 400 clamp(16px, 2.4cqh, 21px)/1 var(--titre); letter-spacing: 0; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 14px; box-shadow: 0 4px 0 #0007; }
+#start-menu .menu-primary:hover:not(:disabled) { background: linear-gradient(#5fdc3c 48%, #36b81e 48%); }
+#start-menu[data-papier] button:disabled { opacity: .6; }
+#start-menu[data-papier] .menu-link { color: #fff; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000a; }
+#start-menu[data-papier] :is(input, select):not([type='checkbox']) { min-height: 44px; color: var(--encre); background: #fff; border: 3px solid var(--encre); border-radius: 10px; box-shadow: none; }
+#start-menu[data-papier] input::placeholder { color: #17131f59; }
+#start-menu[data-papier] label { color: var(--encre); font-weight: 700; }
+#start-menu[data-papier] .setup-fields label { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; padding: 3px 4px 3px 12px; background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; }
+#start-menu[data-papier] .setup-fields select { border: 0; }
+#start-menu[data-papier] .online-modes { flex: 1; align-content: center; }
+#start-menu[data-papier] .network-modes .tutorial-card { display: flex; justify-content: flex-start; }
+#start-menu[data-papier] #room-form:not(.tutorial-card) .tutorial-card > .menu-primary { margin-top: auto; }
+#start-menu[data-papier] .online-modes .tutorial-card { min-height: min(200px, 48cqh); }
+#start-menu[data-papier] .online-modes .tutorial-card > :is(button, input) { margin-top: auto; width: 100%; }
+#start-menu[data-papier] .code-input { font: 400 clamp(22px, 4cqh, 32px)/1.2 var(--titre); letter-spacing: .12em; }
+#start-menu[data-papier] .online-modes .tutorial-card > button { margin-top: 0; }
+#start-menu[data-papier] .online-modes .tutorial-card > p { flex: 1; font-size: 15px; }
+
+/* Salle d'attente */
+#start-menu[data-papier] .eyebrow { font: 400 16px/1 var(--titre); letter-spacing: 0; text-transform: none; color: #5a4a55; }
+#start-menu[data-papier] .room-code { font: 400 clamp(38px, 12cqh, 80px)/1 var(--titre); letter-spacing: .08em; color: var(--rouge); }
+#start-menu[data-papier] .waiting-button { min-height: 48px; }
+.waiting-room .waiting-players { background-image: none; }
+#start-menu[data-papier] .waiting-count { font: 400 20px/1 var(--titre); }
+#start-menu[data-papier] .lobby-slots li { border: 2px dashed #17131f66; border-radius: 10px; }
+#start-menu[data-papier] .lobby-slots li[data-ready='true'] { color: var(--encre); background: #fff; border: 3px solid var(--encre); box-shadow: none; }
+#start-menu[data-papier] .lobby-slots li[data-self='true'] { background: #ffe9a8; }
+#start-menu[data-papier] :is(.slot-number, .slot-name) { font-family: var(--titre); font-weight: 400; font-style: normal; }
+#start-menu[data-papier] .slot-number { color: var(--rouge); }
+#start-menu[data-papier] [data-ready='true'] .slot-avatar { color: var(--encre); background: var(--or); border: 2px solid var(--encre); }
+#start-menu[data-papier] .slot-tags em { color: var(--encre) !important; background: var(--papier); border-color: var(--encre); font: 700 11px/1.2 system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+#start-menu[data-papier] .player-title { color: var(--rouge); background: none; border: 0; padding: 0; font: 400 .72em/1.2 var(--titre); letter-spacing: 0; }
+
+/* Compte */
+#start-menu[data-papier] :is(.account-gate, .account-onboarding, .account-settings) { align-content: safe center; }
+#start-menu[data-papier] .account-brand { padding: 4px 10px 5px; font: 400 14px/1 var(--titre); letter-spacing: 0; text-transform: none; color: var(--encre); background: var(--or); border: 2px solid var(--encre); border-radius: 7px; box-shadow: none; }
+#start-menu[data-papier] :is(.account-pitch > p, .account-optin, .account-identities li > span) { color: var(--encre); }
+#start-menu[data-papier] .account-perks span { color: var(--encre); background: var(--or); clip-path: none; border-radius: 7px; }
+#start-menu[data-papier] .account-field { letter-spacing: 0; text-transform: none; font-size: 14px; color: #5a4a55; }
+#start-menu[data-papier] :is(.account-field, .account-name-field) input { font: 400 clamp(20px, 3.4cqh, 28px)/1 var(--titre); letter-spacing: 0; box-shadow: none; }
+#start-menu[data-papier] .account-name-field input:not(:focus) { background: none; border-color: transparent transparent #17131f4d; border-radius: 0; }
+#start-menu[data-papier] :is(.account-optin, .account-identities li, .leaderboard-stats div) { background: #fff; border: 2px solid #17131f33; border-radius: 9px; }
+#start-menu[data-papier] .account-optin:has(input:checked) { background: #ffe9a8; border-color: var(--encre); }
+#start-menu[data-papier] .account-optin-box { background: #fff; border: 3px solid var(--encre); border-radius: 7px; box-shadow: none; }
+#start-menu[data-papier] .account-optin input:checked + .account-optin-box { background: var(--or); }
+#start-menu[data-papier] .account-avatar { font: 400 28px/1 var(--titre); color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 50%; box-shadow: none; clip-path: none; }
+#start-menu[data-papier] .auth-button { border: 3px solid var(--encre); border-radius: 12px; box-shadow: 0 3px 0 #0006; }
+#start-menu[data-papier] .account-foot { border-top-color: #17131f33; }
+#start-menu[data-papier] :is(.account-delete-link, .account-foot-link, .account-unlink):hover { color: var(--rouge); background: none; }
+#start-menu[data-papier] .account-delete.account-delete { color: #fff; background: #d8343c; }
+#start-menu[data-papier] .menu-status[data-tone='ok'] { color: #1f7a22; }
+#start-menu[data-papier] :is(.menu-status[data-tone='error'], #account-error, .tutorial-card #pair-error) { color: var(--rouge); }
+
+/* Classement */
+#start-menu[data-papier] .leaderboard .leaderboard-tabs button[aria-selected='false'] { background: var(--papier); }
+#start-menu[data-papier] .leaderboard-tabs [aria-selected='true'] { color: var(--encre); background: var(--or); border-color: var(--encre); box-shadow: 0 4px 0 #0007; }
+#start-menu[data-papier] .leaderboard-rank :is(strong, span) { color: var(--rouge); text-shadow: none; text-transform: none; font-weight: 400; letter-spacing: 0; }
+#start-menu[data-papier] .leaderboard-rank span { color: var(--encre); }
+#start-menu[data-papier] .leaderboard-stats dt { letter-spacing: 0; text-transform: none; }
+#start-menu[data-papier] .leaderboard-list li { color: var(--encre); background: var(--papier); border: 2px solid var(--encre); border-radius: 9px; }
+#start-menu[data-papier] .leaderboard-list li[data-me='true'] { background: #ffe9a8; box-shadow: none; }
+#start-menu[data-papier] .leaderboard-list :is(strong, .leaderboard-elo) { font-weight: 400; letter-spacing: 0; }
+#start-menu[data-papier] .leaderboard-pos { font-weight: 400; color: var(--encre); background: #17131f1a; border-radius: 8px; clip-path: none; }
+#start-menu[data-papier] .leaderboard-list li:nth-child(-n+3) .leaderboard-pos { background: var(--or); }
+
+/* ——— Choix du style de campagne : trois affiches à la couleur du style ——— */
+#campaign-styles { background: linear-gradient(#17131f33, #17131f59), url('../../../assets/images/menus/chargement-philippe.png') center / cover; }
+#campaign-styles h1 { align-self: center; padding: 5px 16px 7px; transform: rotate(-1deg); font: 400 24px/1 var(--titre); letter-spacing: 0; text-transform: none; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 9px; box-shadow: 0 3px 0 #0007; }
+#campaign-styles > p { color: #fff; font-weight: 600; text-shadow: 0 1px 3px #000; }
+#campaign-styles .campaign-style-card { width: 100%; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; color: var(--encre); border: 4px solid var(--encre); border-radius: 12px; background: linear-gradient(color-mix(in srgb, var(--style-accent) 60%, #fff), var(--style-accent) 75%); box-shadow: 0 5px 0 #0007; }
+#campaign-styles .campaign-style-card:not(:disabled):is(:hover, :focus-visible) { outline: 5px solid var(--or); outline-offset: 0; transform: none; box-shadow: 0 5px 0 #0007; }
+#campaign-styles .campaign-style-card canvas { flex: 1 1 0; min-height: 0; padding-top: 8px; box-sizing: border-box; object-position: bottom; }
+#campaign-styles .campaign-style-card :is(h2, .campaign-style-biome, .campaign-style-ultimate, small) { box-sizing: border-box; width: 100%; margin: 0; padding: 0 8px; background: var(--papier); }
+#campaign-styles .campaign-style-card h2 { padding-top: 7px; border-top: 4px solid var(--encre); font: 400 clamp(17px, 2.3vw, 26px)/1.1 var(--titre); }
+#campaign-styles .campaign-style-card .campaign-style-biome { padding-block: 2px 3px; font: 600 13px/1.2 system-ui, sans-serif; color: #5a4a55; }
+#campaign-styles .campaign-style-card .campaign-style-ultimate { padding-block: 5px 7px; font: 400 15px/1.1 var(--titre); color: #b3262b; }
+#campaign-styles .campaign-style-card small { padding-bottom: 7px; color: #5a4a55; }
+#campaign-styles .campaign-style-status { position: absolute; z-index: 1; inset: 8px auto auto 8px; padding: 3px 8px 4px; font: 400 13px/1 var(--titre); letter-spacing: 0; color: var(--encre); background: var(--or); border: 2px solid var(--encre); border-radius: 7px; }
+#campaign-styles .campaign-style-card:disabled { background: linear-gradient(#c9c5b9, #a5a196); color: #5d5861; }
+#campaign-styles .campaign-style-card:disabled :is(h2, .campaign-style-biome, .campaign-style-ultimate, small) { background: #d9d4c6; color: #5d5861; }
+#campaign-styles .campaign-style-card:disabled canvas { filter: grayscale(1) contrast(.75) brightness(1.15); opacity: .55; }
+#campaign-styles .campaign-style-card:disabled::after { display: none; }
+#campaign-styles .campaign-style-lock { top: 10px; left: auto; right: 10px; width: 34px; padding: 0; border: 0; border-radius: 0; background: var(--cadenas) center / contain no-repeat; box-shadow: none; font-size: 0; animation: none; transform: none; }
+#campaign-styles .campaign-style-cancel { color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 14px; font: 400 17px/1 var(--titre); }
+
+/* ——— Chargement de la campagne : consignes sur papier ——— */
+.loading-guide h2 { padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(7 * var(--u)); transform: rotate(-1.5deg); font: 400 calc(17 * var(--u))/1 var(--titre); letter-spacing: 0; text-transform: none; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 8px; }
+#start-menu .loading-tips p { color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; box-shadow: 0 4px 0 #0007; padding-block: calc(14 * var(--u)); }
+.loading-tips strong { font: 400 calc(19 * var(--u))/1 var(--titre); letter-spacing: 0; text-transform: none; color: var(--encre); }
+.loading-tips small { color: #4b3d48; }
+.loading-tips p > span { color: var(--encre); background: var(--or); border: 2px solid var(--encre); }
+.loading-tips kbd { color: var(--encre); background: #fff; border-color: var(--encre); }
+
+/* ——— Fin d'un Débat télé ——— */
+.debate-result-panel { color: var(--encre); background: var(--papier); border: 4px solid var(--encre); border-radius: 16px; box-shadow: 0 6px 0 #0008; }
+.debate-result-eyebrow { font: 600 clamp(12px, 1.4cqw, 16px)/1.2 system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #5a4a55; }
+.debate-result-panel h2 { font: 400 clamp(34px, 7cqw, 90px)/1 var(--titre); letter-spacing: 0; color: var(--or); -webkit-text-stroke: .13em var(--encre); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--encre); }
+.debate-result-panel h2[data-won='false'] { color: #cfc8bb; text-shadow: 0 .07em 0 var(--encre); }
+.debate-result-score { color: #b3262b; letter-spacing: 0; }
+.debate-result-text { color: var(--encre); }
+.debate-ranking li { background: #fff; box-shadow: inset 0 0 0 2px #1c12201f; }
+.debate-ranking li::before { font-weight: 400; color: #b3262b; }
+.debate-ranking small { color: #5a4a55; }
+.debate-result-rounds .debate-round { border-color: var(--encre); }
+.debate-result-actions button { font-weight: 400; text-transform: none; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 14px; box-shadow: 0 4px 0 #0007; text-shadow: none; }
+.debate-result-actions .debate-primary { color: #fff; border-color: var(--encre); background: linear-gradient(#5fdc3c 48%, #36b81e 48%); box-shadow: inset 0 3px 0 #ffffff80, 0 4px 0 #0009; text-shadow: 0 2px 0 #0b4a06; }
+
+/* ——— « Tournez votre téléphone » ——— */
+#landscape-gate { background: linear-gradient(#17131f33, #17131f66), url('../../../assets/images/menus/chargement-philippe.png') center / cover; }
+#landscape-gate h2 { padding: 8px 18px 10px; transform: rotate(-1.5deg); font: 400 28px/1.05 var(--titre); text-transform: none; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 10px; box-shadow: 0 4px 0 #0007; }
+#landscape-gate p { padding: 5px 14px 6px; color: #fff; font-weight: 600; background: #17131fb3; border-radius: 9px; }
+.rotate-phone { color: var(--encre); background: var(--papier); border-color: var(--encre); box-shadow: 0 5px 0 #0007; }
+#landscape-fullscreen { padding: 8px 24px 10px; font: 400 21px/1 var(--titre); color: #fff; background: linear-gradient(#5fdc3c 48%, #36b81e 48%); border: 3px solid var(--encre); border-radius: 14px; box-shadow: inset 0 3px 0 #ffffff80, 0 4px 0 #0009; text-shadow: 0 2px 0 #0b4a06; }
+
+/* ——— Avertissement du début : le fond noir reste, il doit être sobre ——— */
+.legal-notice-text h1 { font-weight: 400; letter-spacing: 0; text-transform: none; }
+#legal-notice-accept { font: 400 19px/1 var(--titre); color: #fff; background: linear-gradient(#5fdc3c 48%, #36b81e 48%); border: 3px solid var(--encre); border-radius: 14px; box-shadow: inset 0 3px 0 #ffffff80, 0 0 0 2px #ffffff40; text-shadow: 0 2px 0 #0b4a06; }
+#start-menu[data-papier] .menu-note:empty { display: none; }
+#start-menu[data-papier] .qr-answer-card { align-self: center; padding: 6px 14px; color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; box-shadow: 0 4px 0 #0007; }
+/* Téléphone couché : tout le résultat tient sans défiler, boutons compris, même à trois combattants. */
+@media (max-height: 480px) {
+  .debate-result-panel { gap: 5px; padding: 8px 20px 10px; }
+  .debate-result-panel h2 { font-size: 38px; }
+  .debate-result-score { font-size: 24px; }
+  .debate-result-rounds .debate-round { width: 28px; height: 28px; min-width: 0; min-height: 0; }
+  .debate-ranking { gap: 4px; }
+  .debate-ranking li { grid-template-columns: 22px 28px 1fr auto; padding: 2px 10px; }
+}

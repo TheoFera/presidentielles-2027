@@ -23,6 +23,8 @@ const mobileLandscape =() => { if (!APP_BUILD && window.matchMedia('(any-pointer
  */
 export const menuZoom = (width, height) => Math.round(Math.min(2.2, Math.max(1, Math.min(width / 1060, height / 600))) * 100) / 100;
 
+const ILLUSTRATED_SCREENS = new Set(['home', 'players', 'candidates', 'loading', 'profile', 'debate', 'debate-lobby', 'debate-loading']);
+
 export class StartMenu {
   /** `saved()` : résumé de la campagne sauvegardée, ou `null` (voir menus/saved-campaign.js). */
   constructor({ prepare, play, multiplayer, combat, audio = null, account = null, ads = null, debate = null, arrivalSeconds = 0, saved = () => null }) {
@@ -56,6 +58,8 @@ export class StartMenu {
     this.stopFading();
     this.back = back;
     this.screen = screen; this.generation++; this.element.dataset.screen = screen;
+    // Écrans sans illustration (multijoueur, compte) : feuilles de papier sur une rue floutée, voir panneaux.css.
+    this.element.toggleAttribute('data-papier', !ILLUSTRATED_SCREENS.has(screen));
     this.element.hidden = false; this.game.inert = true;
     const left = screen !== 'home' ? '<button id="menu-back" aria-label="Retour" title="Retour"></button>' : this.account ? profileButton(this.account.get()) : '<span></span>';
     const sound = this.audio ? '<button id="menu-sound" aria-pressed="false"></button>' : '';

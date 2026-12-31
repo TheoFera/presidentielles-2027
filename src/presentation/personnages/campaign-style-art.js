@@ -24,9 +24,6 @@ export function paintStylePortrait(canvas, _config, _faction, style) {
   image.onload = () => {
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    const glow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * .7);
-    glow.addColorStop(0, style.skin.accent + '99'); glow.addColorStop(1, '#0b132600');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
     const ch = Math.min(h * .97, w * .92 * image.naturalHeight / image.naturalWidth), cw = ch * image.naturalWidth / image.naturalHeight;
     ctx.drawImage(image, (w - cw) / 2, h - ch, cw, ch);
     canvas.dataset && (canvas.dataset.loaded = 'true');

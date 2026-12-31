@@ -11,6 +11,8 @@ const MINORS = {
   glucksmann: { name: 'Glucksmann', color: '#d9719f' }, roussel: { name: 'Roussel', color: '#9b59b6' },
   arthaud: { name: 'Arthaud', color: '#e8231c' }, dupont_aignan: { name: 'Dupont-Aignan', color: '#179c94' },
   retailleau: { name: 'Retailleau', color: '#5bbbe8' }, attal: { name: 'Attal', color: '#ee9322' },
+  durif: { name: 'Durif', color: '#c9b26b' }, riner: { name: 'Riner', color: '#2f6fd1' },
+  edouard_philippe: { name: 'Philippe', color: '#3d7ed8' }, villepin: { name: 'Villepin', color: '#8f7bb8' },
 };
 const person = id => CANDIDATES.find(c => c.id === id);
 const escape = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
