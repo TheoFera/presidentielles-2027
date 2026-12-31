@@ -1,0 +1,8 @@
+Dominique de Villepin, ancien Premier ministre et ancien ministre des Affaires étrangères, très grand (1,93 m) et élancé. La DEUXIÈME image jointe est une PHOTO de lui : elle sert uniquement à la RESSEMBLANCE du visage et de la coiffure (inutile de chercher sur le web). La troisième image montre un autre personnage du jeu, seulement pour le style.
+Traits à respecter, pour qu'on le reconnaisse au premier coup d'œil :
+- cheveux argentés presque blancs, épais et LISSES, coiffés en arrière avec du volume au-dessus du front, longueur COURTE À MOYENNE : l'oreille est ENTIÈREMENT dégagée, la nuque est nette. Surtout PAS de boucles, PAS de cheveux longs, rien qui descende dans le cou ;
+- visage long et noble, front haut, pommettes hautes, mâchoire carrée, menton fort, nez droit ; yeux étroits, un peu plissés et profonds ; sourcils gris expressifs, un sourcil relevé ; rides du sourire marquées ; lèvres fines, petit sourire en coin ; rasé de près, pas de lunettes ;
+- teint HÂLÉ, exactement la même couleur de peau sur le visage, le cou, l'oreille et les DEUX MAINS ;
+- regard intense de poète exalté, menton légèrement levé.
+Le visage est peint en aplats simples avec des contours encrés épais, comme celui du gabarit : pas de rendu photographique, pas de grain de peau.
+Costume bleu nuit bien coupé, chemise blanche, cravate sombre, chaussures noires brillantes. Corps un peu plus élancé que le gabarit, même grosse tête de caricature. Laisse au moins 40 pixels transparents au-dessus des cheveux et autour du personnage.
