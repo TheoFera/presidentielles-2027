@@ -50,7 +50,7 @@
 .profile-name-row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .profile-screen .profile-account-name strong { font: 400 clamp(18px, 5cqh, 26px)/1.1 var(--titre); color: var(--encre); letter-spacing: 0; text-align: center; overflow-wrap: anywhere; }
 #start-menu .profile-name input { width: 100%; min-height: 32px; height: 32px; padding: 0; text-align: center; font: 400 24px/1 var(--titre); color: var(--encre); background: none; border: 0; border-bottom: 2px dashed #17131f66; border-radius: 0; box-shadow: none; }
-.profile-name .player-title { margin: 0; padding: 0; border: 0; background: none; color: #b3262b; font: 400 15px/1 var(--titre); }
+.profile-name .player-title { margin: 0; padding: 0; border: 0; background: none; color: #b3262b; font: 400 15px/1.05 var(--titre); white-space: normal; text-align: center; max-width: 100%; }
 .collection-progress { display: grid; grid-template-columns: 1fr 1fr; }
 .collection-progress .profile-meter { display: none; }
 #start-menu .collection-progress p { display: flex; flex-direction: column-reverse; align-items: center; color: #5a4a55; font: 600 12px/1.2 system-ui, sans-serif; }

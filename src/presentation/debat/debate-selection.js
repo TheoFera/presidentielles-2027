@@ -87,7 +87,8 @@ export function rosterContent(config, fighters, active, { disabled = false, unav
     const selected = fighters[active]?.faction === c.id;
     const markers = fighters.map((f, i) => f.faction === c.id ? `<span class="select-marker" style="--player-color:${PLAYER_COLORS[i]}">${f.badge || (i ? `IA ${i}` : 'J1')}</span>` : '').join('');
     // Candidat mineur verrouillé : il se débloque en le mettant K.-O. en campagne, puis en gagnant l’élection.
-    const locked = c.minor && !disabled && unavailable(c.id);
+    // Déjà choisi pour ce débat (candidat à tenue unique) : seulement grisé, avec le repère du combattant.
+    const locked = c.minor && !disabled && unavailable(c.id) && !fighters.some(f => f.faction === c.id);
     // Verrouillé, le personnage mystère n'a ni nom ni visage : seulement « ? ».
     const mystery = locked && c.id === MYSTERY_ID;
     return `<button class="select-tile" data-faction="${c.id}" aria-label="${mystery ? 'Personnage mystère' : escape(c.name)}${locked ? ' · verrouillé' : ''}" ${locked ? `title="${mystery ? MYSTERY_HINT : 'Mettre KO en campagne et gagner l’élection pour débloquer'}"` : ''} aria-pressed="${selected}" ${disabled || unavailable(c.id) ? 'disabled' : ''} ${locked ? 'data-locked' : ''} ${mystery ? 'data-mystery' : ''} style="--candidate-color:${mystery ? MYSTERY_COLOR : config.prototype.presentation.factions[c.id].color}">${mystery ? mysteryPortrait() : portraitContent(c.id)}<span class="select-markers" aria-hidden="true">${markers}</span>${locked ? '<span class="lock-icon" aria-hidden="true"></span>' : ''}<strong>${mystery ? MYSTERY_NAME : escape(c.short)}</strong></button>`;
