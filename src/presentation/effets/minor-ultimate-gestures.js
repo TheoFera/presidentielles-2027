@@ -17,6 +17,15 @@ export function minorUltimateGesture(power, tick, hz, balance, distanceToOwner =
     if (age < play + balance.flute.lower_seconds) return { atlas: 'flute', index: 3 };
     return null;
   }
+  // Macron sort la poudre de sa veste, la pose sur sa paume, souffle, puis s'époussette les mains.
+  if (power.kind === 'POWDER') {
+    const blow = balance.powder.blow_seconds;
+    if (age < blow * .4) return { atlas: 'powder', index: 0 };
+    if (age < blow) return { atlas: 'powder', index: 1 };
+    if (age < blow + balance.powder.lower_seconds) return { atlas: 'powder', index: 2 };
+    if (age < blow + balance.powder.lower_seconds + .35) return { atlas: 'powder', index: 3 };
+    return null;
+  }
   const sausage = power.kind === 'SAUSAGE';
   if (!sausage && power.kind !== 'SATCHEL') return null;
   const atlas = sausage ? 'sausageThrow' : 'satchelThrow';

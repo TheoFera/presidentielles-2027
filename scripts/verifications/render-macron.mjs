@@ -1,4 +1,4 @@
-// Aperçu d'Emmanuel Macron en Débat télé et de son ultime « En même temps », avec la vraie simulation et le vrai rendu.
+// Aperçu d'Emmanuel Macron en Débat télé et de son ultime « Poudre de perlimpinpin », avec la vraie simulation et le vrai rendu.
 // Sortie : artifacts/ultimes-mineurs/macron.png. Chrome : CAMPAIGN_TEST_NODE_MODULES, CAMPAIGN_TEST_URL.
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
@@ -29,12 +29,12 @@ scene('Macron · marche', (match, m) => steps(match, 6, () => [{ type: 'Move', c
 scene('Macron · coup', (match, m) => { match.step([{ type: 'Attack', candidateId: m.id }]); steps(match, 4); });
 scene('Macron · K.-O.', (match, m) => { m.debate_hp = 1; m.is_ko = true; m.ko_started_tick = match.state.tick - 60; });
 const ulti = (match, m) => { m.special_charge = 100; match.step([{ type: 'ActivateUltimate', candidateId: m.id }]); };
-scene('En même temps · apparition', (match, m) => { ulti(match, m); steps(match, 3); });
-scene('En même temps · en place', (match, m) => { ulti(match, m); steps(match, 20); });
-scene('En même temps · double coup', (match, m) => { ulti(match, m); steps(match, 20); match.step([{ type: 'Attack', candidateId: m.id }]); steps(match, 4); });
-scene('En même temps · Macron recule', (match, m) => { ulti(match, m); steps(match, 20); steps(match, 8, () => [{ type: 'Move', candidateId: m.id, axis: -1 }]); });
+scene('Poudre · main dans la veste', (match, m) => { ulti(match, m); steps(match, 4); });
+scene('Poudre · paume', (match, m) => { ulti(match, m); steps(match, 20); });
+scene('Poudre · il souffle', (match, m, l) => { l.x = 13.5; ulti(match, m); steps(match, 38); });
+scene('Poudre · adversaire étourdi', (match, m, l) => { l.x = 12.5; ulti(match, m); steps(match, 58); });
 const output = path.resolve('artifacts/ultimes-mineurs'); await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, channel: 'chrome' }), errors = [];
+const browser = await chromium.launch({ headless: true, ...(process.env.CAMPAIGN_TEST_CHROMIUM ? {} : { channel: 'chrome' }) }), errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 640 } }); page.on('pageerror', e => errors.push(e.message));
   await page.route('**/ultimes-review', r => r.fulfill({ contentType: 'text/html', body: '<html lang="fr"><body style="margin:0"><canvas width="1600" height="640"></canvas></body></html>' }));

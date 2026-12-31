@@ -9,7 +9,7 @@ export const MINOR_ULTIMATES = {
   durif: { kind: 'FLUTE', name: 'Flûte cosmique', summary: 'Une mélodie qui change les adversaires en lézards : ils ne peuvent plus frapper.' },
   riner: { kind: 'IPPON', name: 'Ippon', summary: 'Revêt son kimono : sa prochaine prise réussie met K.-O. d’un coup.' },
   edouard_philippe: { kind: 'WALL', name: 'Protection CRS', summary: 'Deux CRS l’encadrent et tiennent la ligne.' },
-  macron: { kind: 'EN_MEME_TEMPS', name: 'En même temps', summary: 'Un second Macron surgit de l’autre côté de l’adversaire et frappe en même temps que lui.' },
+  macron: { kind: 'POWDER', name: 'Poudre de perlimpinpin', summary: 'Souffle une poudre dorée : l’adversaire touché a la gauche et la droite inversées.' },
 };
 
 // Le Super Européiste de Glucksmann et la Protection CRS d'Édouard Philippe reprennent des pouvoirs de style
@@ -25,3 +25,12 @@ export const pendingSatchel = (state, actor) => state.powers.find(p => p.owner_i
 
 /** Transformé en lézard par la flûte de Durif : ne peut ni frapper ni lancer d'ultime, avance lentement. */
 export const isLizard = (actor, tick) => (actor?.combat?.lizard_until_tick ?? -1) > tick;
+
+/** Aveuglé par la poudre de perlimpinpin de Macron : sa gauche et sa droite sont inversées. */
+export const isConfused = (actor, tick) => (actor?.combat?.confused_until_tick ?? -1) > tick;
+/** Commande telle qu'elle est vraiment exécutée quand la gauche et la droite sont inversées (marche, esquive, coup). */
+export function mirrorCommand(command) {
+  if (command.type === 'Move' && command.axis) return { ...command, axis: -command.axis };
+  if (['Dash', 'Attack'].includes(command.type) && command.direction) return { ...command, direction: -command.direction };
+  return command;
+}

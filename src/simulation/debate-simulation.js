@@ -6,6 +6,7 @@ import { movementBlocked, canTurnDuringLightStun, combatState, interrupted } fro
 import { beginCombatTick, activateUltimate, requestAttack, separateCandidates, updateCombat, wallBlockedPosition } from './combat.js';
 import { combatPosition } from './combat-geometry.js';
 import { candidateTravelSpeed } from './vehicles.js';
+import { isConfused, mirrorCommand } from './minor-ultimate-catalog.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -43,6 +44,7 @@ export class DebateSimulation {
   applyCommand(command) {
     const c = this.state.candidates.find(c => c.id === command.candidateId);
     if (!c || this.state.eliminated_faction) return;
+    if (isConfused(c, this.state.tick)) command = mirrorCommand(command);
     if (mobileCommand(this, c, command, activateUltimate)) return;
     if (command.type === 'Move' && [-1, 0, 1].includes(command.axis)) c.axis = command.axis;
     if (command.type === 'SetCampaignActive' && typeof command.active === 'boolean') c.campaign_active = command.active;

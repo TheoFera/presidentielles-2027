@@ -2,7 +2,8 @@
 // Trois phases dans le moteur de combat du mode Débat (DebateSimulation) :
 //  1. Perron de l’Élysée : ligne de CRS (traversable en dash), Macron tire au flashball et recule d’une marche par vague.
 //  2. Dans le palais : « En même temps » (le vrai Macron est toujours celui de droite), Attal entre
-//     par la porte de gauche et Retailleau par celle de droite.
+//     par la porte de gauche et Retailleau par celle de droite. À chaque tiers de vie perdu, « Jupiter » : Macron
+//     s’allonge sur un nuage, intouchable, et lance trois éclairs sur ce qui se trouve dessous.
 //  3. Haut du perron : Brigitte défend Macron caché derrière le vase, baffes armées qui font tomber du perron.
 // Brigitte battue : l’hélicoptère se pose, Macron s’enfuit en criant « On se reverra ! ».
 // Entre les phases, des scènes jouées par les personnages eux-mêmes (marches, entrées par les portes, fondus).
@@ -12,7 +13,7 @@ import { createFighter, debateConfig, debateModeAICommands } from './debate-mode
 import { aiCombatCommands } from './ai-combat.js';
 import { airborne, diving, startPlatformFall } from './combat-actions.js';
 import { startNpcAttack } from './combat.js';
-import { combatState } from './combat-state.js';
+import { combatState, hit } from './combat-state.js';
 import { isMinorFaction } from './world.js';
 import { copyStateSharing } from '../network/state-stream.js';
 
@@ -159,7 +160,7 @@ export function screenFadeAt(state, tick) {
   return f.from + (f.to - f.from) * k;
 }
 /** Phrases de combat (bulles courtes, sans arrêter l’action). */
-const SHOUTS = { reload: 'Recharge…', slap: 'Tiens !' };
+const SHOUTS = { reload: 'Recharge…', slap: 'Tiens !', jupiter: 'Par Jupiter !' };
 
 export class BossMatch {
   /** player : { faction, style } du candidat élu. */
@@ -188,7 +189,7 @@ export class BossMatch {
         // Barre de vie : un segment par phase (perron, palais, Brigitte).
         segments: { perron: 1, palais: 1, brigitte: 1 },
         scene: null, shout: null, stage_started_tick: 0,
-        wave: 0, gun: null, splits: 0, next_split_tick: null,
+        wave: 0, gun: null, splits: 0, next_split_tick: null, jupiter: null, jupiter_count: 0,
         slap: null, slap_ready_tick: 0, heli: null, fight_started_tick: null,
       },
     };
@@ -225,7 +226,7 @@ export class BossMatch {
     const player = createFighter(this.baseConfig, this.player, s.local_candidate_id, stage === 'palais' ? 4 : stage === 'brigitte' ? 8 : 3, s.world.length);
     Object.assign(player, { team_id: 'joueur', debate_hp: hp, debate_initial_hp: hp, facing: 1 });
     const boss = s.boss;
-    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, next_split_tick: null, splits: 0, shout: null, heli: null });
+    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, next_split_tick: null, splits: 0, jupiter: null, jupiter_count: 0, shout: null, heli: null });
     if (stage === 'perron') {
       const macron = this.bossFighter(BOSS_IDS.macron, 'macron', BOSS_DOOR_X.perron, this.rules.macron_hp.perron);
       s.candidates = [player, macron];
@@ -633,6 +634,12 @@ export class BossMatch {
         out.push({ type: 'SetCampaignActive', candidateId: c.id, active: true }, { type: 'Move', candidateId: c.id, axis });
         continue;
       }
+      // Pendant l’orage de Jupiter, Attal et Retailleau s’écartent du nuage : le joueur n’a plus que la foudre à éviter.
+      if (s.boss.jupiter?.land_tick === null && (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau)) {
+        const gap = c.x - s.boss.jupiter.x, side = Math.sign(gap) || 1, near = Math.abs(gap) < this.rules.jupiter.shelter_units;
+        out.push({ type: 'SetCampaignActive', candidateId: c.id, active: true }, { type: 'Move', candidateId: c.id, axis: near ? side : 0 });
+        continue;
+      }
       // Attal et Retailleau se battent comme dans la campagne (même IA, même difficulté que la partie).
       if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands(s, this.baseConfig, c.id))); continue; }
       if (c.id === BOSS_IDS.macron && s.stage === 'perron') { out.push(...this.macronPerronCommands(c, player)); continue; }
@@ -694,7 +701,7 @@ export class BossMatch {
     if (!player || player.is_ko) return;
     if (s.stage === 'perron' && macron && !macron.is_ko) this.updateGun(macron, player);
     if (s.stage === 'perron') this.chaseWithCrs(player);
-    if (s.stage === 'palais') { this.updateSplit(macron, player); }
+    if (s.stage === 'palais') { this.updateSplit(macron, player); this.updateJupiter(sim, macron, player); }
     if (s.stage === 'brigitte') this.updateBrigitte(sim, player);
   }
   /** Phase 1 : une ligne de CRS franchie ne laisse pas filer le joueur. Les CRS dépassés se retournent et le
@@ -743,6 +750,71 @@ export class BossMatch {
     b.split_plan = { left, right, helpers, helper_left: Math.max(bounds.min, left - HELPER_GAP), helper_right: Math.min(bounds.max, right + HELPER_GAP) };
     this.emit('BossSplit', { real_x: right, double_x: left });
     if (helpers) this.emit('BossReinforcements', {});
+  }
+  /** « Jupiter » : un tiers de vie vient d’être perdu (même un gros ultime ne saute pas cette étape). */
+  jupiterDue(macron) {
+    const b = this.state.boss, limit = this.rules.jupiter.hp_thresholds[b.jupiter_count];
+    return !b.jupiter && limit != null && macron.debate_hp <= macron.debate_initial_hp * limit;
+  }
+  /** Macron monte sur son nuage : intouchable (caché du combat), le double s’évanouit. */
+  startJupiter(macron) {
+    const s = this.state, b = s.boss, r = this.rules.jupiter, double = this.find(BOSS_IDS.double);
+    macron.debate_hp = Math.max(macron.debate_hp, macron.debate_initial_hp * r.hp_thresholds[b.jupiter_count]);
+    if (double) {
+      s.candidates = s.candidates.filter(c => c !== double);
+      this.emit('BossDoublePopped', { x: double.x });
+    }
+    s.attacks = s.attacks.filter(a => a.owner_id !== macron.id && a.owner_id !== BOSS_IDS.double);
+    Object.assign(macron, { boss_hidden: true, axis: 0, moving: false, dash_active: false });
+    macron.combat = { ...combatState(), height: 0 };
+    b.next_split_tick = null; b.jupiter_count++;
+    b.jupiter = { x: macron.x, start: s.tick, storm_tick: s.tick + this.secondsToTicks(r.rise_seconds), shots: 0,
+      aim_tick: null, lock_tick: null, strike_tick: null, last_strike_tick: null, descend_tick: null, land_tick: null, land_x: null };
+    this.emit('BossJupiter', { x: macron.x });
+    this.shout('macron', SHOUTS.jupiter, 1.4);
+    this.updateSegments(macron, null);
+  }
+  /** Le nuage glisse au-dessus du joueur, s’arrête (cercle au sol), puis l’éclair tombe droit dessous.
+   * Il frappe tout le monde sous le nuage : attirer Attal ou Retailleau dessous les blesse aussi. */
+  updateJupiter(sim, macron, player) {
+    const s = this.state, b = s.boss, j = b.jupiter, r = this.rules.jupiter, bounds = s.debate_bounds;
+    if (!j || !macron) return;
+    const glide = (goal, speed) => { const step = speed / this.hz; j.x += Math.max(-step, Math.min(step, goal - j.x)); j.x = Math.max(bounds.min, Math.min(bounds.max, j.x)); };
+    if (j.land_tick != null) {
+      glide(j.land_x, r.landing_distance_units / r.descend_seconds);
+      macron.x = j.x;
+      if (s.tick < j.land_tick) return;
+      Object.assign(macron, { boss_hidden: false, facing: Math.sign(player.x - macron.x) || -1 });
+      b.jupiter = null; b.next_split_tick = s.tick + this.secondsToTicks(r.resplit_seconds);
+      this.emit('BossJupiterLanded', { x: macron.x });
+      return;
+    }
+    if (s.tick < j.storm_tick) return;
+    if (j.strike_tick == null) {
+      if (j.shots >= r.bolts) {
+        if (s.tick - j.last_strike_tick < this.secondsToTicks(r.between_seconds)) return;
+        // Il redescend à distance du joueur, du côté où il y a le plus de place.
+        const side = player.x < (bounds.min + bounds.max) / 2 ? 1 : -1;
+        j.land_x = player.x + side * r.landing_distance_units; j.descend_tick = s.tick; j.land_tick = s.tick + this.secondsToTicks(r.descend_seconds);
+        return;
+      }
+      if (j.last_strike_tick != null && s.tick - j.last_strike_tick < this.secondsToTicks(r.between_seconds)) return;
+      j.aim_tick = s.tick; j.lock_tick = s.tick + this.secondsToTicks(r.aim_seconds); j.strike_tick = j.lock_tick + this.secondsToTicks(r.lock_seconds);
+      this.emit('BossJupiterAim', { x: j.x });
+    }
+    macron.x = j.x;
+    if (s.tick < j.lock_tick) { glide(player.x, r.follow_speed); return; }
+    if (s.tick < j.strike_tick) return;
+    j.shots++; j.last_strike_tick = s.tick; j.strike_x = j.x; j.aim_tick = j.lock_tick = j.strike_tick = null;
+    // La foudre n’est du camp de personne : elle a sa propre « équipe » pour pouvoir toucher tous ceux qui sont dessous.
+    const bolt = { id: 'boss:foudre', role: 'FOUDRE', faction_id: 'macron', team_id: 'foudre', x: j.x, facing: 1, combat: combatState() };
+    for (const target of [...s.candidates]) {
+      const d = target.x - j.x;
+      if (Math.abs(d) > r.radius_units) continue;
+      hit(sim, bolt, target, { kind: 'LIGHTNING', ultimate: true, ranged: true, exact_damage: true, damage: r.damage, knockback: r.knockback, stun_seconds: r.stun_seconds,
+        strong: true, no_hitstop: true, electoral_damage: 0, area_height: 1, area_radius: 10, direction: Math.sign(d) || 1 }, `foudre:${s.tick}`);
+    }
+    this.emit('BossLightning', { x: j.x });
   }
   /** Mouvements du dédoublement : le double apparaît et file à gauche, Macron à droite ; les renforts entrent et encadrent. */
   playSplit() {
@@ -853,6 +925,7 @@ export class BossMatch {
     this.updateSegments(macron, brigitte);
     if (player.is_ko) { this.playerDown(); return; }
     if (s.stage === 'perron') this.perronProgress(sim, macron, player);
+    else if (s.stage === 'palais' && this.jupiterDue(macron)) this.startJupiter(macron);
     else if (s.stage === 'palais' && macron.debate_hp <= 0) this.startScene('sortie_palais');
     else if (s.stage === 'brigitte' && brigitte?.is_ko) { b.slap = null; this.startScene('escape'); }
   }

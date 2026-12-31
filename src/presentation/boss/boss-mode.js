@@ -5,6 +5,7 @@ import { drawCombatEffects } from '../effets/combat-effects.js';
 import { arenaSupportHeight } from '../debat/debate-arenas.js';
 import { portraitContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
 import { BossPause } from './boss-pause.js';
+import { drawJupiterBack, drawJupiterFront } from './boss-jupiter.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
 import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_HIDE_X, BOSS_IDS, BOSS_MAPS, screenFadeAt } from '../../simulation/boss-macron.js';
 
@@ -200,6 +201,7 @@ export function drawBossMode(renderer, state, previous, alpha) {
   const shake = reducedMotion() ? 0 : Math.max(0, 1 - shock / 0.35) * 7;
   if (shake) ctx.translate(Math.sin(time * 90) * shake, Math.cos(time * 77) * shake * 0.6);
   drawBackground(renderer, state);
+  drawJupiterBack(renderer, state, previous, alpha);
   // Macron caché derrière le grand vase (redessiné sur lui) passe juste après le décor : le vase ne couvre ni l'hélicoptère ni personne.
   const heads = new Map(), tags = [];
   const hiddenMacron = state.stage === 'brigitte' && state.candidates.find(c => c.id === BOSS_IDS.macron && c.boss_hidden);
@@ -231,6 +233,8 @@ export function drawBossMode(renderer, state, previous, alpha) {
   // Étiquettes au-dessus des têtes, comme au Débat télé (pendant le combat seulement).
   if (state.phase === 'FIGHT') drawTags(renderer, state, tags);
   drawCombatEffects(renderer, state, false);
+  const jupiterHead = drawJupiterFront(renderer, state, previous, alpha);
+  if (jupiterHead) heads.set(BOSS_IDS.macron, jupiterHead);
   // Cris de combat et répliques des scènes, au-dessus de la tête de celui qui parle.
   const speakerHead = speaker => speaker === 'macron' && heli && state.boss.scene?.id === 'escape' && !heads.has(BOSS_IDS.macron) ? { x: heli.x - 20, y: heli.y - m.characterHeight * 0.9 }
     : heads.get(speaker === 'macron' ? BOSS_IDS.macron : BOSS_IDS.brigitte) ?? (speaker === 'macron' ? { x: renderer.screenX(BOSS_DOOR_X[state.map_id] ?? 20), y: m.groundY - m.characterHeight * 1.6 } : null);

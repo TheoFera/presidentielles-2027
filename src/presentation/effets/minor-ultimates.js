@@ -1,5 +1,6 @@
 import { drawMinorExplosion } from './minor-explosions.js';
 import { minorUltimateAtlases } from './minor-ultimate-art.js';
+import { drawPowder, drawConfusedCandidates } from './macron-powder.js';
 import { prepareAtlasFrames } from '../personnages/minor-sprite-images.js';
 import { minorCombatAtlases } from '../personnages/minor-animation-sprites.js';
 import { characterFrameScale } from '../personnages/character-scale.js';
@@ -132,6 +133,7 @@ export function drawMinorUltimateEffects(renderer, state) {
         handGrip(renderer, atlas, gesture.index, hand, direction);
       }
     }
+    if (p.kind === 'POWDER') { drawPowder(renderer, p, state, ground, b.powder); continue; }
     if (p.kind === 'FLUTE') { drawFluteNotes(renderer, p, state, x, ground, age); continue; }
     // Riner enfile son kimono, Édouard Philippe son costume de super-héros, dans le même nuage.
     if (p.kind === 'IPPON' || p.kind === 'EUROPE' && state.candidates.find(c => c.id === p.owner_id)?.minor) { drawKimonoPuff(renderer, state, p, age, ground); continue; }
@@ -216,6 +218,7 @@ export function drawMinorUltimateEffects(renderer, state) {
       }
     }
   }
+  drawConfusedCandidates(renderer, state, ground);
   ctx.restore();
 }
 

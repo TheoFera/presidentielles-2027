@@ -11,6 +11,8 @@ export const minorUltimateAssets = {
   'ultimate-minor-barriere': { file: new URL('../../../assets/images/pouvoirs/retailleau-barriere-v1.png', import.meta.url).href },
   'ultimate-minor-lezard': { file: new URL('../../../assets/images/pouvoirs/durif-lezard-v1.png', import.meta.url).href },
   'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v3.png', import.meta.url).href },
+  'ultimate-minor-macron-poudre': { file: new URL('../../../assets/images/pouvoirs/macron-poudre-v1.png', import.meta.url).href },
+  'ultimate-minor-poudre-effets': { file: new URL('../../../assets/images/pouvoirs/poudre-effets-v1.png', import.meta.url).href },
   'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v3.png', import.meta.url).href },
 };
 
