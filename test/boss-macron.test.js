@@ -173,8 +173,8 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
 
 /** Entre au palais et passe l’attente du premier geste. */
 const enterPalais = match => { let guard = 0; while ((match.state.phase !== 'FIGHT' || match.state.boss.waiting) && guard++ < hz * 20) match.step(match.state.phase === 'FIGHT' ? [{ type: 'Jump', candidateId: match.state.local_candidate_id }] : []); };
-/** Passe l’orage d’entrée : Macron est redescendu. */
-const afterOpening = match => { enterPalais(match); for (let i = 0; i < hz * 15 && match.state.boss.jupiter; i++) { match.playerFighter.debate_hp = 100; match.step(); } assert.equal(match.state.boss.jupiter, null); match.playerFighter.debate_hp = 100; };
+/** Les deux ministres battus : Macron redescend de son nuage. */
+const beatMinisters = match => { for (const id of [BOSS_IDS.attal, BOSS_IDS.retailleau]) find(match, id).debate_hp = 0; for (let i = 0; i < hz * 8 && match.state.boss.jupiter; i++) { match.playerFighter.debate_hp = 100; match.step(); } assert.equal(match.state.boss.jupiter, null); };
 
 test('Phase 2 : sur « En même temps », Attal et Retailleau arrivent de chaque côté et Macron monte sur son nuage, sans double', () => {
   const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' });
@@ -190,10 +190,14 @@ test('Phase 2 : sur « En même temps », Attal et Retailleau arrivent de chaque
   assert.ok(retailleau.x > p.x + 3 && retailleau.boss_alpha === 1, 'Retailleau à droite');
   assert.ok(match.state.boss.jupiter && macron.boss_hidden, 'Macron est déjà sur son nuage');
   assert.equal(macron.debate_hp, macron.debate_initial_hp, 'sans avoir perdu de vie');
-  assert.equal(match.state.boss.jupiter_count, 0, 'les deux orages des tiers de vie restent à venir');
-  // Il lance ses éclairs, redescend, et il n’y a jamais qu’un seul Macron.
-  for (let i = 0; i < hz * 25 && match.state.stage === 'palais'; i++) { p.debate_hp = 100; match.step(); assert.equal(match.state.candidates.filter(c => c.faction_id === 'macron').length, 1); }
-  assert.equal(match.state.boss.jupiter, null);
+  // Il y reste tant que les ministres sont debout, et il n’y a jamais qu’un seul Macron.
+  for (let i = 0; i < hz * 20; i++) { p.debate_hp = 100; attal.debate_hp = retailleau.debate_hp = 100; match.step(); assert.equal(match.state.candidates.filter(c => c.faction_id === 'macron').length, 1); }
+  assert.ok(match.state.boss.jupiter && macron.boss_hidden, 'toujours sur son nuage');
+  // Un seul battu ne suffit pas.
+  attal.debate_hp = 0;
+  for (let i = 0; i < hz * 6; i++) { p.debate_hp = 100; retailleau.debate_hp = 100; match.step(); }
+  assert.ok(attal.is_ko && match.state.boss.jupiter, 'il attend la défaite des deux');
+  beatMinisters(match);
   assert.equal(macron.boss_hidden, false);
   // Attal et Retailleau ont autant de vie que leur candidat de campagne et frappent comme lui.
   for (const c of [attal, retailleau]) {
@@ -202,42 +206,58 @@ test('Phase 2 : sur « En même temps », Attal et Retailleau arrivent de chaque
   }
 });
 
-test('Phase 2, Jupiter : à chaque tiers de vie perdu, Macron monte sur son nuage et lance trois éclairs qu’on esquive en bougeant', () => {
+test('Phase 2, Jupiter : trois éclairs qu’on esquive en bougeant, puis une pause, puis ça recommence', () => {
   const r = config.balance.boss_macron.jupiter;
   const storm = dodge => {
     const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
-  afterOpening(match);
-    const macron = find(match, BOSS_IDS.macron), p = match.playerFighter;
-    // Seul l'orage est mesuré : les renforts sont mis de côté.
-    s.candidates = s.candidates.filter(c => ![BOSS_IDS.attal, BOSS_IDS.retailleau].includes(c.id));
-    // Le joueur repart du centre, remis des coups de l’orage d’entrée.
-    p.x = 14; Object.assign(p.combat, { stun_ticks: 0, knockback_velocity: 0, knockdown_tick: null, invulnerable_until_tick: -1 });
-    macron.debate_hp = 1;
-    match.step();
-    assert.ok(s.boss.jupiter, 'Jupiter commence');
-    assert.equal(macron.debate_hp, macron.debate_initial_hp * r.hp_thresholds[0], 'un gros coup ne saute pas l’étape');
-    assert.equal(macron.boss_hidden, true);
-    const hp = p.debate_hp; let strikes = 0, away = 0;
-    for (let i = 0; i < hz * 12 && s.boss.jupiter; i++) {
-      const j = s.boss.jupiter, locked = j.strike_tick != null && s.tick >= j.lock_tick;
+    enterPalais(match);
+    const p = match.playerFighter, hp = p.debate_hp, strikes = []; let away = 0;
+    // Seul l'orage est mesuré : les ministres sont immobiles, loin du joueur.
+    for (let i = 0; i < hz * 14; i++) {
+      [BOSS_IDS.attal, BOSS_IDS.retailleau].forEach((id, k) => { const c = find(match, id); c.x = k ? 27 : 1; c.debate_hp = 100; c.combat.stun_ticks = 5; });
+      const j = s.boss.jupiter, locked = j.strike_tick != null && s.tick >= j.lock_tick, last = j.last_strike_tick;
       away = locked ? away || (p.x < 14 ? 1 : -1) : 0;
       match.step([{ type: 'Move', candidateId: p.id, axis: dodge ? away : 0 }]);
-      strikes = j.shots;
+      if (s.boss.jupiter.last_strike_tick !== last) strikes.push(s.tick);
     }
-    assert.equal(strikes, r.bolts);
-    assert.equal(s.boss.jupiter, null);
-    assert.ok(!macron.boss_hidden && Math.abs(macron.x - p.x) > 1.5, 'il redescend à distance');
+    assert.ok(strikes.length > r.bolts, 'les éclairs recommencent');
+    assert.ok(strikes[3] - strikes[2] > strikes[1] - strikes[0] + hz, 'une pause après le troisième');
     return hp - p.debate_hp;
   };
   assert.equal(storm(true), 0, 'en bougeant, aucun éclair ne touche');
   assert.ok(storm(false) >= r.damage * 2, 'immobile, on les prend');
 });
 
+test('Phase 2, duel : Macron souffle sa poudre en redescendant, la gauche et la droite restent inversées jusqu’à la fin', () => {
+  for (const dodge of [false, true]) {
+    const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
+    enterPalais(match); beatMinisters(match);
+    const p = match.playerFighter, macron = find(match, BOSS_IDS.macron);
+    let powder = false;
+    for (let i = 0; i < hz * 4 && !s.boss.powder.done; i++) {
+      p.debate_hp = 100; if (dodge) p.combat.invulnerable_until_tick = s.tick + 5;
+      match.step(); powder ||= s.powers.some(q => q.kind === 'POWDER' && q.owner_id === macron.id);
+    }
+    assert.ok(powder && s.boss.powder.done, 'la poudre part tout de suite');
+    // Bien plus long que l’effet normal (4 s) : les commandes sont toujours inversées.
+    for (let i = 0; i < hz * 12; i++) { p.debate_hp = 100; p.x = 14; macron.x = 24; match.step(); }
+    p.combat = { ...p.combat, stun_ticks: 0, knockback_velocity: 0, attack_id: null, knockdown_tick: null };
+    match.step([{ type: 'Move', candidateId: p.id, axis: 1 }]);
+    assert.equal(p.axis, -1);
+    // Macron ne remonte plus sur son nuage ; battu, il s’enfuit et les commandes reviennent.
+    macron.combat.invulnerable_until_tick = -1; macron.debate_hp = 0.5; match.step();
+    assert.equal(s.boss.jupiter, null);
+    macron.debate_hp = 0; match.step();
+    assert.equal(s.boss.scene?.id, 'sortie_palais');
+    match.step();
+    assert.ok(p.combat.confused_until_tick <= s.tick, 'la poudre se dissipe');
+  }
+});
+
 test('Phase 2, Jupiter : l’éclair touche aussi Attal s’il est sous le nuage', () => {
   const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
-  afterOpening(match);
-  const attal = find(match, BOSS_IDS.attal), macron = find(match, BOSS_IDS.macron), p = match.playerFighter;
-  macron.debate_hp = 1; match.step();
+  enterPalais(match);
+  const attal = find(match, BOSS_IDS.attal), p = match.playerFighter;
   const hp = attal.debate_hp;
   for (let i = 0; i < hz * 6 && attal.debate_hp === hp; i++) { p.debate_hp = 100; if (s.boss.jupiter) attal.x = s.boss.jupiter.x + .5; match.step(); }
   assert.ok(attal.debate_hp < hp);

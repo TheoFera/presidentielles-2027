@@ -12,8 +12,8 @@ const PHASES = {
   ] },
   palais: { number: 2, name: 'Le palais', tips: [
     '« En même temps » : Attal et Retailleau t’attaquent ensemble, un de chaque côté.',
-    'Ils frappent comme en campagne : la phase s’arrête quand Macron tombe.',
-    'Dès l’entrée, puis à chaque tiers de vie perdu, il monte sur son nuage : sors du cercle quand il clignote, la foudre arrive.',
+    'Sur son nuage, Macron est intouchable : sors du cercle quand il clignote, la foudre arrive (sur tes adversaires aussi).',
+    'Les deux ministres battus, il redescend et te lance sa poudre : ta gauche et ta droite sont inversées jusqu’à la fin du duel.',
   ] },
   brigitte: { number: 3, name: 'Brigitte', tips: [
     'Quand Brigitte arme sa baffe, <b>saute</b> ou recule.',
