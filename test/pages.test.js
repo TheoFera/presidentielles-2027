@@ -27,6 +27,9 @@ test('Le paquet de l\'application contient uniquement le jeu et charge ses régl
   const image = path => report.webp ? path.replace(/\.png$/, '.webp') : path;
   assert.deepEqual((await readdir(output)).sort(), ['donnees-jeu', 'assets', 'conditions.html', 'confidentialite.html', 'icones', 'index.html', 'manifest.webmanifest', 'src'].sort());
   assert.ok((await readFile(join(output, image('assets/images/candidats/melenchon/melenchon.png')))).length > 0);
+  // Police des menus : chargée par la feuille de style, elle doit suivre avec sa licence.
+  assert.ok((await readFile(join(output, 'src/vendor/lilita-one.woff2'))).length > 0);
+  assert.ok((await readFile(join(output, 'src/vendor/lilita-one-LICENSE.txt'))).length > 0);
   // Ni notes, ni silhouette remplacée par sa version corrigée « -fixed ».
   for (const absent of ['src/vendor/README.md', 'src/AGENTS.md', image('assets/images/habitants/neutres/npc-banlieue-9.png')]) {
     await assert.rejects(stat(join(output, absent)), { code: 'ENOENT' }, absent);

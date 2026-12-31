@@ -9,7 +9,7 @@
 .election-stage [data-faction='le_pen'] { --party: #426594; }
 .election-stage [data-faction='philippe'] { --party: #ba9450; }
 .election-screen { --u: min(1cqw, 1.78cqh); position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--u) * .9); padding-bottom: calc(var(--u) * .9); }
-.election-stage :is(h1, h2, strong, .election-score, .election-third-score, .election-stamp, .election-countdown strong, .election-ticker > b) { font-family: Impact, 'Arial Black', system-ui, sans-serif; font-weight: 900; letter-spacing: .02em; }
+.election-stage :is(h1, h2, strong, .election-score, .election-third-score, .election-stamp, .election-countdown strong, .election-ticker > b) { font-family: 'Lilita One', Impact, 'Arial Black', system-ui, sans-serif; font-weight: 900; letter-spacing: .02em; }
 .election-stage sup { font-size: .55em; line-height: 0; }
 
 /* Fond du plateau, visible seulement autour du face-à-face. */
@@ -18,7 +18,7 @@
 /* Bandeau de chaîne. */
 .election-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1.5); min-height: calc(var(--u) * 3.8); padding: 0 calc(var(--u) * 2); font-size: max(10px, calc(var(--u) * 1.3)); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: linear-gradient(#0c1f4ef2, #050d27f2); box-shadow: 0 calc(var(--u) * .3) 0 #0006; border-bottom: calc(var(--u) * .3) solid; border-image: linear-gradient(90deg, #2457d6 33.3%, #fff 33.3% 66.6%, #e5333b 66.6%) 1; }
 .election-brand { display: flex; align-items: center; gap: .4em; white-space: nowrap; }
-.election-brand b, .election-brand strong { font-family: Impact, 'Arial Black', sans-serif; font-size: 1.3em; letter-spacing: .04em; }
+.election-brand b, .election-brand strong { font-family: 'Lilita One', Impact, 'Arial Black', sans-serif; font-size: 1.3em; letter-spacing: .04em; }
 .election-brand strong { color: var(--gold); }
 .election-flag { width: 1.5em; height: 1em; background: linear-gradient(90deg, #2457d6 33.3%, #fff 33.3% 66.6%, #e5333b 66.6%); border-radius: 2px; box-shadow: 0 0 0 1px #fff6; }
 .election-live { display: flex; align-items: stretch; white-space: nowrap; }
@@ -110,7 +110,7 @@
 .election-countdown { --u: min(1cqw, 1.78cqh); position: absolute; inset: 0; z-index: 5; place-content: center; justify-items: center; gap: calc(var(--u) * .6); background: radial-gradient(ellipse at center, #173f94, #040b1f 72%); }
 .election-countdown p { margin: 0; padding: .2em .9em; font-size: calc(var(--u) * 1.5); font-weight: 900; letter-spacing: .3em; text-transform: uppercase; background: #e5333b; }
 .election-countdown strong { font-size: calc(var(--u) * 12); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 calc(var(--u) * 3) #5cb8ff, 0 calc(var(--u) * .5) 0 #020816; }
-.election-countdown span { font: 900 calc(var(--u) * 2)/1 Impact, 'Arial Black', sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.election-countdown span { font: 900 calc(var(--u) * 2)/1 'Lilita One', Impact, 'Arial Black', sans-serif; letter-spacing: .12em; text-transform: uppercase; }
 .election-countdown span b { color: var(--gold); }
 .election-wipe { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .election-wipe i { position: absolute; top: -10%; bottom: -10%; width: 40%; left: -60%; transform: skewX(-18deg); }

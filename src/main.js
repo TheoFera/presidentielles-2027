@@ -990,9 +990,11 @@ async function start() {
     const chargeRatio = fighter.combat.charge_active ? Math.min(1, heldTicks / (config.balance.candidate_combat.charge_ready_seconds * config.balance.simulation_architecture.fixed_tick_hz)) : 0;
     const attackButton = document.getElementById('attack-touch');
     setClass(attackButton, 'charging', chargeRatio > 0);
+    setClass(attackButton, 'charged', chargeRatio >= 1);
     setStyle(attackButton, '--focus', `${chargeRatio * 100}%`);
-    setText(attackButton, chargeRatio >= 1 ? 'Prête !' : chargeRatio > 0 ? 'Charge…' : 'Frapper');
-    setText(ultimateButton, satchel ? 'Faire éclater' : 'Ultime');
+    setText(attackButton.lastElementChild, chargeRatio >= 1 ? 'Prête !' : chargeRatio > 0 ? 'Charge…' : 'Frapper');
+    setText(ultimateButton.lastElementChild, satchel ? 'Faire éclater' : 'Ultime');
+    setClass(ultimateButton, 'satchel', !!satchel);
     const ready = !!satchel?.launched || ratio >= 1;
     setClass(ultimateButton, 'ready', ready);
     // Lueur qui pulse : avancée ici, à chaque image dessinée, plutôt que par une animation CSS (voir ultimate-pulse.js).

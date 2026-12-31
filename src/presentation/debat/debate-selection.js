@@ -90,7 +90,7 @@ export function rosterContent(config, fighters, active, { disabled = false, unav
     const locked = c.minor && !disabled && unavailable(c.id);
     // Verrouillé, le personnage mystère n'a ni nom ni visage : seulement « ? ».
     const mystery = locked && c.id === MYSTERY_ID;
-    return `<button class="select-tile" data-faction="${c.id}" aria-label="${mystery ? 'Personnage mystère' : escape(c.name)}${locked ? ' · verrouillé' : ''}" ${locked ? `title="${mystery ? MYSTERY_HINT : 'Mettre KO en campagne et gagner l’élection pour débloquer'}"` : ''} aria-pressed="${selected}" ${disabled || unavailable(c.id) ? 'disabled' : ''} ${locked ? 'data-locked' : ''} ${mystery ? 'data-mystery' : ''} style="--candidate-color:${mystery ? MYSTERY_COLOR : config.prototype.presentation.factions[c.id].color}">${mystery ? mysteryPortrait() : portraitContent(c.id)}<span class="select-markers" aria-hidden="true">${markers}</span>${locked ? '<span class="collection-lock" aria-hidden="true">🔒</span>' : ''}<strong>${mystery ? MYSTERY_NAME : escape(c.short)}</strong></button>`;
+    return `<button class="select-tile" data-faction="${c.id}" aria-label="${mystery ? 'Personnage mystère' : escape(c.name)}${locked ? ' · verrouillé' : ''}" ${locked ? `title="${mystery ? MYSTERY_HINT : 'Mettre KO en campagne et gagner l’élection pour débloquer'}"` : ''} aria-pressed="${selected}" ${disabled || unavailable(c.id) ? 'disabled' : ''} ${locked ? 'data-locked' : ''} ${mystery ? 'data-mystery' : ''} style="--candidate-color:${mystery ? MYSTERY_COLOR : config.prototype.presentation.factions[c.id].color}">${mystery ? mysteryPortrait() : portraitContent(c.id)}<span class="select-markers" aria-hidden="true">${markers}</span>${locked ? '<span class="lock-icon" aria-hidden="true"></span>' : ''}<strong>${mystery ? MYSTERY_NAME : escape(c.short)}</strong></button>`;
   }).join('')}</div>`;
 }
 export const PLAYER_COLORS = ['#69dcff', '#ff6685', '#f5d369'];
@@ -99,16 +99,16 @@ export function fighterCardContent(config, fighter, index, { active = false, edi
   const candidate = DEBATE_CANDIDATES.find(c => c.id === fighter?.faction);
   const style = candidate && debateStyles(config, candidate.id).find(s => s.id === fighter.style);
   const label = fighter.label || fighter.badge || (index ? `IA ${index}` : 'J1 · Vous');
-  return `<article class="select-fighter ${active ? 'active' : ''}" style="--player-color:${PLAYER_COLORS[index]};--candidate-color:${candidate ? config.prototype.presentation.factions[candidate.id].color : '#56708f'}">
-    ${editable ? `<button class="select-slot" data-slot="${index}" aria-pressed="${active}" aria-label="Choisir le candidat de ${escape(label)}">${escape(label)}</button>` : `<span class="select-slot">${escape(label)}</span>`}
-    ${portraitContent(candidate?.id)}<div class="select-name"><small>${candidate ? escape(candidate.name) : 'Sélection en cours'}</small><strong>${candidate ? escape(candidate.short) : '…'}</strong>${styles || (style?.ultimate ? `<span>${escape(style.name.split(' · ')[0])}</span>` : '')}</div>
+  return `<article class="select-fighter ${active ? 'active' : ''}" style="--player-color:${PLAYER_COLORS[index]};--candidate-color:${candidate ? config.prototype.presentation.factions[candidate.id].color : '#7a6b86'}">
+    ${portraitContent(candidate?.id)}<div class="select-name"><div class="select-tags">${editable ? `<button class="select-slot" data-slot="${index}" aria-pressed="${active}" aria-label="Choisir le candidat de ${escape(label)}">${escape(label)}</button>` : `<span class="select-slot">${escape(label)}</span>`}${styles || (style?.ultimate ? `<span class="select-style-name">${escape(style.name.split(' · ')[0])}</span>` : '')}</div>
+      <strong>${candidate ? escape(candidate.short) : active ? 'Choisissez' : '…'}</strong></div>
   </article>`;
 }
 export function stylesContent(config, profile, fighter, { ai = false, disabled = false, taken = () => false } = {}) {
   if (!fighter?.faction || MINOR_FACTIONS.includes(fighter.faction)) return '';
   return `<div class="select-styles" role="group" aria-label="Style du candidat">${debateStyles(config, fighter.faction).map(s => {
     const locked = !ai && !debateStyleAvailable(config, profile, fighter.faction, s.id), used = taken(s.id);
-    return `<button class="debate-style" data-style="${s.id}" aria-pressed="${fighter.style === s.id}" ${locked || used || disabled ? 'disabled' : ''} title="${escape(locked ? 'Mettre KO en campagne et gagner l’élection pour débloquer' : used ? 'Déjà sélectionné' : s.ultimate.name)}" style="--style-color:${s.skin.accent}">${locked ? '<span aria-hidden="true">🔒</span> ' : ''}${escape(s.name.split(' · ')[0])}</button>`;
+    return `<button class="debate-style" data-style="${s.id}" aria-pressed="${fighter.style === s.id}" ${locked || used || disabled ? 'disabled' : ''} title="${escape(locked ? 'Mettre KO en campagne et gagner l’élection pour débloquer' : used ? 'Déjà sélectionné' : s.ultimate.name)}" style="--style-color:${s.skin.accent}">${locked ? '<span class="lock-icon" aria-hidden="true"></span>' : ''}${escape(s.name.split(' · ')[0])}</button>`;
   }).join('')}</div>`;
 }
 

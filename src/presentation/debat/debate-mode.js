@@ -59,7 +59,7 @@ function drawStudio(renderer, state, time) {
   const band = sh * 0.06;
   [['#2a55d8', 0], ['#f4f4f4', 1], ['#e2334e', 2]].forEach(([color, i]) => { ctx.fillStyle = color; ctx.fillRect(sx + sw * i / 3, sy + sh - band, sw / 3, band); });
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `900 ${Math.round(sh * 0.22)}px Impact, 'Arial Black', sans-serif`;
+  ctx.font = `900 ${Math.round(sh * 0.22)}px 'Lilita One', Impact, 'Arial Black', sans-serif`;
   ctx.fillStyle = '#10163a'; ctx.fillText('LE GRAND DÉBAT', w / 2 + 3, sy + sh * 0.42 + 3);
   ctx.fillStyle = '#ffe36e'; ctx.fillText('LE GRAND DÉBAT', w / 2, sy + sh * 0.42);
   ctx.font = `800 ${Math.round(sh * 0.1)}px system-ui, sans-serif`; ctx.fillStyle = '#d9e4ff';
@@ -109,7 +109,7 @@ function drawPlatforms(renderer, state, time) {
     const bandY = top + (m.groundY - top) * (central ? 0.28 : 0.35), bandW = half * (central ? 1.3 : 1.05);
     const pulse = 0.65 + 0.35 * Math.sin(time * 3 + p.x);
     ctx.fillStyle = `rgba(99, 237, 255, ${0.25 * pulse})`; ctx.fillRect(x - bandW / 2, bandY - 3, bandW, 16);
-    ctx.fillStyle = '#e9f3ff'; ctx.font = `900 ${central ? 14 : 12}px Impact, 'Arial Black', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e9f3ff'; ctx.font = `900 ${central ? 14 : 12}px 'Lilita One', Impact, 'Arial Black', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(central ? 'DÉBAT 2027' : '2027', x, bandY + 5);
     // Plateau du dessus.
     ctx.fillStyle = '#0a0f25'; ctx.fillRect(x - half, top + 2, half * 2, 8);
@@ -187,7 +187,7 @@ function drawCrowd(renderer, state, time, crowd) {
   for (const shout of crowd.shouts) {
     const x = shout.x * w, y = m.groundY + (h - m.groundY) * 0.1 - shout.age * 26;
     ctx.globalAlpha = Math.max(0, 1 - shout.age / 1.6);
-    ctx.font = "900 18px Impact, 'Arial Black', sans-serif";
+    ctx.font = "900 18px 'Lilita One', Impact, 'Arial Black', sans-serif";
     ctx.fillStyle = '#10163a'; ctx.fillText(shout.text, x + 2, y + 2);
     ctx.fillStyle = '#ffe36e'; ctx.fillText(shout.text, x, y);
   }

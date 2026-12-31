@@ -6,7 +6,7 @@
 // En haut, un emplacement par déblocage possible (🎁 gratuit, 🎬 contre une pub) : la carte choisie y passe
 // et elle est enregistrée aussitôt (une fermeture de l'appli pendant la pub ne la fait pas perdre) ;
 // le tampon « Débloqué » n'arrive que quand l'enregistrement est confirmé.
-import { hydrateMedallions, portraitFace } from './player-card.js';
+import { candidateColor, hydrateMedallions, portraitFace } from './player-card.js';
 import { unlockLabel } from '../interface/knockout-reveal.js';
 
 const escape = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -28,7 +28,7 @@ export function texts(offer, step, failed, saved) {
   const n = offer.choices.length;
   const kicker = offer.won ? 'Victoire !' : 'Élection perdue';
   if (step === 'free' && n === 1) return { kicker, title: 'Ton candidat à débloquer', text: `Tu as mis K.-O. ${unlockLabel(offer.choices[0]).name}. Débloque-le !` };
-  if (step === 'free') return { kicker, title: 'Choisis ton candidat', text: `Tu as mis K.-O. ${n} candidats. Choisis celui que tu débloques.` };
+  if (step === 'free') return { kicker, title: 'Choisis ton candidat', text: `Tu as mis K.-O. ${n} candidats. Choisis celui que tu débloques.${offer.rewarded ? ' Ensuite, un 2ᵉ contre une pub.' : ''}` };
   if (step === 'ad') return { kicker, title: offer.won ? 'Un 2ᵉ candidat ?' : 'Seconde chance',
     text: 'Regarde une pub jusqu’au bout pour en débloquer un.' };
   // Récapitulatif : le tampon des emplacements dit « Débloqué », le titre donne les noms.
@@ -38,7 +38,7 @@ export function texts(offer, step, failed, saved) {
 
 function card(id) {
   const { name, style } = unlockLabel(id);
-  return `<button type="button" class="unlock-card" role="radio" aria-checked="false" data-id="${escape(id)}">
+  return `<button type="button" class="unlock-card" role="radio" aria-checked="false" data-id="${escape(id)}" style="--candidate-color:${candidateColor(id)}">
     ${portraitFace(id)}<strong>${escape(name)}</strong>${style ? `<small>${escape(style)}</small>` : ''}</button>`;
 }
 
@@ -65,9 +65,11 @@ export function openUnlockChoice({ offer, getAd, ad: firstAd = null, save = asyn
   root.hidden = true;
   root.innerHTML = `<div class="unlock-choice-panel" role="dialog" aria-modal="true" aria-labelledby="unlock-choice-title" aria-describedby="unlock-choice-text">
       <p class="unlock-choice-kicker"></p><h2 id="unlock-choice-title"></h2>
-      <div class="unlock-slots">${slots.map(kind => `<span class="unlock-slot" data-kind="${kind}"><i class="unlock-slot-icon" aria-hidden="true">${kind === 'free' ? '🎁' : '🎬'}</i></span>`).join('')}</div>
       <p class="unlock-choice-text" id="unlock-choice-text"></p>
+      <div class="unlock-posters">
+      <div class="unlock-slots">${slots.map(kind => `<span class="unlock-slot" data-kind="${kind}"><i class="unlock-slot-icon" aria-hidden="true">${kind === 'free' ? '🎁' : '🎬'}</i></span>`).join('')}</div>
       <div class="unlock-choice-cards" role="radiogroup" aria-labelledby="unlock-choice-title">${offer.choices.map(card).join('')}</div>
+      </div>
       <p class="unlock-choice-status" role="status"></p>
       <div class="unlock-choice-actions"><button type="button" class="unlock-choice-secondary"></button><button type="button" class="unlock-choice-primary"></button></div>
       <button type="button" class="unlock-choice-later">← Résultats</button>
@@ -99,10 +101,10 @@ export function openUnlockChoice({ offer, getAd, ad: firstAd = null, save = asyn
       const id = ids[i] ?? null;
       if ((el.dataset.id ?? '') !== (id ?? '')) {
         if (id) {
-          el.dataset.id = id;
-          el.insertAdjacentHTML('beforeend', `<span class="unlock-slot-face">${portraitFace(id)}</span><b class="unlock-slot-stamp">Débloqué</b>`);
+          el.dataset.id = id; el.style.setProperty('--candidate-color', candidateColor(id));
+          el.insertAdjacentHTML('beforeend', `<span class="unlock-slot-face">${portraitFace(id)}</span><strong>${escape(unlockLabel(id).name)}</strong><b class="unlock-slot-stamp">Débloqué</b>`);
           hydrateMedallions(el);
-        } else { delete el.dataset.id; el.querySelectorAll('.unlock-slot-face, .unlock-slot-stamp').forEach(x => x.remove()); }
+        } else { delete el.dataset.id; el.querySelectorAll('.unlock-slot-face, .unlock-slot-stamp, strong').forEach(x => x.remove()); }
       }
       const target = !id && !saving && (now === 'free' ? el.dataset.kind === 'free' : now === 'ad' && el.dataset.kind === 'ad') && i === ids.length;
       el.dataset.state = id ? slotSave[i] ?? 'filled' : target ? 'next' : 'empty';

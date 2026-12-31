@@ -10,7 +10,7 @@ import { drawJupiterBack, drawJupiterFront } from './boss-jupiter.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
 import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_HIDE_X, BOSS_IDS, BOSS_MAPS, screenFadeAt } from '../../simulation/boss-macron.js';
 
-const IMPACT = "Impact, 'Arial Black', sans-serif";
+const IMPACT = "'Lilita One', Impact, 'Arial Black', sans-serif";
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Brigitte n’a pas encore de portrait de sélection : celui de Macron en attendant.
 // Médaillon de Brigitte : découpé dans sa pose debout, comme ceux des candidats secondaires (debate-selection.js).

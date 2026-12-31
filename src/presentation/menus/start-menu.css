@@ -11,7 +11,7 @@
 .menu-brand, #start-menu .eyebrow, .mode-number, .candidate-badge { font: 800 clamp(10px, 1.3cqh, 13px)/1.3 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .menu-brand { color: var(--arcade-cyan); }
 #start-menu .eyebrow { color: var(--arcade-gold); }
-#start-menu h1, #results h1, #campaign-styles h1 { font-family: Impact, 'Arial Black', system-ui, sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: .025em; }
+#start-menu h1, #results h1, #campaign-styles h1 { font-family: 'Lilita One', Impact, 'Arial Black', system-ui, sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: .025em; }
 #start-menu h1 { font-size: clamp(23px, 5.5cqh, 48px); line-height: 1.04; margin: 0; text-shadow: 3px 3px #483057; }
 #start-menu h1:focus { outline: none; }
 #start-menu p { margin: 0; line-height: 1.35; }
@@ -29,14 +29,14 @@
 .home-title h1 span { display: block; font-size: 1.9em; color: var(--arcade-gold); text-shadow: 3px 3px #ce5965, 6px 6px #572557; line-height: 1; }
 .arcade-cast { position: relative; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; min-height: 0; border-bottom: 4px solid var(--arcade-pink); background: linear-gradient(transparent 35%, #40316633); }
 .arcade-cast img { width: 33.33%; height: 95%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 12px #63edff35); }
-.versus { position: absolute; bottom: 8%; left: 42%; color: var(--arcade-gold); font: italic 900 clamp(28px, 6cqh, 64px)/1 Impact, sans-serif; text-shadow: 4px 4px #d14868; }
+.versus { position: absolute; bottom: 8%; left: 42%; color: var(--arcade-gold); font: italic 900 clamp(28px, 6cqh, 64px)/1 'Lilita One', Impact, sans-serif; text-shadow: 4px 4px #d14868; }
 .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .menu-home .mode-grid, .home-note { grid-column: 1 / -1; }
 #start-menu .mode-card { display: grid; gap: 8px; text-align: center; padding: clamp(12px, 3cqh, 26px); border-color: var(--arcade-cyan); background: linear-gradient(120deg, #143751, #182641); }
 #start-menu .mode-card:last-child { border-color: var(--arcade-pink); background: linear-gradient(120deg, #3e224f, #1c2241); }
 .mode-number { color: var(--arcade-cyan); }
 .mode-card:last-child .mode-number { color: #ff97b9; }
-.mode-card strong { font-family: Impact, 'Arial Black', sans-serif; text-transform: uppercase; font-size: clamp(21px, 4cqh, 36px); letter-spacing: .05em; }
+.mode-card strong { font-family: 'Lilita One', Impact, 'Arial Black', sans-serif; text-transform: uppercase; font-size: clamp(21px, 4cqh, 36px); letter-spacing: .05em; }
 .mode-card small { font-size: 13px; color: #d1daee; font-weight: 500; }
 .home-note { text-align: center; font-family: ui-monospace, monospace; letter-spacing: .08em; }
 .candidate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2cqw, 22px); flex: 1; min-height: 0; padding: 4px; }
@@ -45,7 +45,7 @@
 .candidate-badge { color: var(--arcade-muted); }
 [aria-pressed="true"] .candidate-badge { color: var(--arcade-gold); }
 .candidate-card img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(4px 6px 0 #0004); }
-.candidate-card strong { font-size: clamp(15px, 2.7cqw, 28px); font-family: Impact, 'Arial Black', sans-serif; letter-spacing: .035em; text-transform: uppercase; }
+.candidate-card strong { font-size: clamp(15px, 2.7cqw, 28px); font-family: 'Lilita One', Impact, 'Arial Black', sans-serif; letter-spacing: .035em; text-transform: uppercase; }
 .candidate-card small { color: var(--arcade-muted); font-size: 13px; line-height: 1.3; font-weight: 450; }
 .menu-footer { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: auto; }
 .menu-footer > * { min-width: 0; }
@@ -73,7 +73,7 @@
 #legal-notice.closing { opacity: 0; pointer-events: none; transition: opacity .5s ease-in .35s; }
 #legal-notice.closing .legal-notice-text { opacity: 0; transition: opacity .35s ease-in; }
 @keyframes legal-notice-in { from { opacity: 0; transform: translateY(6px); } }
-.legal-notice-text h1 { margin: 0; font: 900 clamp(22px, 5vw, 30px)/1.1 Impact, 'Arial Black', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ffd75a; }
+.legal-notice-text h1 { margin: 0; font: 900 clamp(22px, 5vw, 30px)/1.1 'Lilita One', Impact, 'Arial Black', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ffd75a; }
 .legal-notice-text p { margin: 0; text-wrap: pretty; hyphens: manual; }
 .legal-notice-text .legal-notice-lead { font-size: 1.15em; line-height: 1.4; color: #fff; text-wrap: balance; }
 .legal-notice-text .legal-notice-motto { font-style: italic; color: #b5b0a5; text-wrap: balance; }
@@ -137,7 +137,7 @@
 .lobby-player.vacant { border-color: #465372; background: #10182b; }
 .lobby-player.vacant img { opacity: .45; filter: grayscale(1); }
 .lobby-player img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.lobby-player strong { font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(14px, 2.8cqw, 24px); text-transform: uppercase; }
+.lobby-player strong { font-family: 'Lilita One', Impact, 'Arial Black', sans-serif; font-size: clamp(14px, 2.8cqw, 24px); text-transform: uppercase; }
 .lobby-player p { font-size: 12px; color: var(--arcade-muted); }
 /* Player-facing in-game menus share the cabinet. The developer panel is independent. */
 #results { position: fixed; inset: 0; width: 100%; height: var(--menu-height, 100dvh); max-height: none; max-width: none; transform: none; border: 0; border-radius: 0; padding: clamp(12px, 3vmin, 32px); background: radial-gradient(ellipse at 50% 0, #283658, #090f24 80%); color: var(--arcade-ink); overflow: hidden; z-index: 7; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 12px; font-size: 16px; }

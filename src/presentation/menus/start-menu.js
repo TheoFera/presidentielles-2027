@@ -3,6 +3,8 @@ import { enterLandscape, syncOrientation, toggleFullscreen } from '../interface/
 import { profileButton, profileContent, cleanNickname, collectionCardContent } from './player-profile.js';
 import { hydrateMedallions, playerCard, rememberTitle } from './player-card.js';
 import { isBetatestProfile } from '../../simulation/campaign-styles.js';
+import { DEBATE_FORMATS } from '../../simulation/debate-mode.js';
+import { fighterCardContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
 import { showDebateSetup, defaultDebateSetup, emptyDebateSetup } from '../debat/debate-menu.js';
 import { APP_BUILD } from '../../app-build.js';
 import { GAME_VERSION } from '../../version.js';
@@ -55,7 +57,7 @@ export class StartMenu {
     this.back = back;
     this.screen = screen; this.generation++; this.element.dataset.screen = screen;
     this.element.hidden = false; this.game.inert = true;
-    const left = screen !== 'home' ? '<button id="menu-back">← Retour</button>' : this.account ? profileButton(this.account.get()) : '<span></span>';
+    const left = screen !== 'home' ? '<button id="menu-back" aria-label="Retour" title="Retour"></button>' : this.account ? profileButton(this.account.get()) : '<span></span>';
     const sound = this.audio ? '<button id="menu-sound" aria-pressed="false"></button>' : '';
     this.element.innerHTML = `<div class="menu-shell"><header class="menu-header">${left}<span class="menu-tools">${sound}${APP_BUILD || installed() ? '' : '<button id="menu-fullscreen" aria-label="Passer en plein écran" title="Plein écran">⛶</button>'}</span></header>${title ? `<h1 ${screen === 'candidates' ? 'class="visually-hidden"' : ''} tabindex="-1">${title}</h1>` : ''}${content}</div>${screen === 'home' ? `<p class="menu-version">v${GAME_VERSION}</p>` : ''}`;
     this.element.querySelector('#menu-back')?.addEventListener('click', back);
@@ -140,7 +142,11 @@ export class StartMenu {
   }
   /** Chargement du combat. En multijoueur, l’appareil confirme seul qu’il est prêt, puis attend les autres. */
   async debateLoading(setup, { multiplayer = null } = {}) {
-    this.page('debate-loading', 'Direction le plateau !', '<div class="debate-loading"><p id="loading-status" role="status">Préparation du combat…</p><progress class="menu-loading" max="1" value="0" aria-label="Chargement du combat"></progress><span id="loading-percent" aria-hidden="true">0 %</span></div><footer class="menu-footer"><span></span><button id="start-campaign" class="menu-primary arcade-button" disabled>Chargement…</button></footer>', () => multiplayer ? this.home() : this.debate());
+    const { config } = this.debateMode, fighters = setup.fighters.slice(0, DEBATE_FORMATS[setup.format]);
+    const versus = fighters.slice(1).map((_, i) => `<span class="select-versus${i ? ' select-versus-second' : ''}" aria-hidden="true">VS</span>`).join('');
+    this.page('debate-loading', 'Direction le plateau !', `<div class="select-stage" data-count="${fighters.length}" aria-hidden="true">${fighters.map((f, i) => fighterCardContent(config, f, i)).join('')}${versus}</div>
+      <div class="debate-loading"><p id="loading-status" role="status">Direction le plateau !</p><progress class="menu-loading" max="1" value="0" aria-label="Chargement du combat"></progress><span id="loading-percent" aria-hidden="true">0 %</span><button id="start-campaign" class="menu-primary arcade-button" disabled>Chargement…</button></div>`, () => multiplayer ? this.home() : this.debate());
+    hydrateSelectionPortraits(this.element);
     const generation = this.generation;
     const button = this.element.querySelector('#start-campaign');
     try {

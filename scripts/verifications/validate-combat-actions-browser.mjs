@@ -52,9 +52,10 @@ try {
   }));
   const [jump, ultimate, attack] = boxes;
   assert.ok(jump.right < attack.x); assert.equal(jump.y, attack.y);
-  assert.equal(ultimate.x, attack.x); assert.ok(ultimate.bottom < attack.y);
+  // Une seule rangée : l'ultime ne remonte pas sur la ligne de marche.
+  assert.ok(ultimate.right < jump.x); assert.equal(ultimate.y, attack.y);
   await page.screenshot({ path: path.join(output, 'commandes-paysage.png') });
-  report.flows.push('Sauter à gauche de Frapper ; Ultime au-dessus ; progression visible à 60 %.');
+  report.flows.push('Ultime, Sauter et Frapper sur une seule rangée ; progression visible à 60 %.');
 
   await load();
   await page.keyboard.down('Space');

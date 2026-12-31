@@ -27,8 +27,8 @@ L'accueil propose deux modes, chacun **Solo** (contre l'ordinateur) ou **Multijo
 |---|---|---|
 | Marcher | ← → (ou Q/D, A/D) | flèches |
 | Esquiver (dash) | double appui sur ← ou → | double appui |
-| Sauter | ↑ ou Z | Sauter |
-| Frapper / coup chargé | Espace ou J ; maintenir 1 s pour charger ; en l'air, coup plongeant | Frapper |
+| Sauter | ↑ ou Z | flèche vers le haut |
+| Frapper / coup chargé | Espace ou J ; maintenir 1 s pour charger ; en l'air, coup plongeant | poing |
 | Ultime (jauge pleine) | R | Ultime |
 | Convaincre un électeur | s'arrêter près de lui | idem |
 | Acheter un bâtiment, un service | rester devant le panneau de prix | idem |
@@ -67,7 +67,7 @@ Presidentielles 2027/
 │  │  ├─ comptes/                       écrans des comptes PartageTonJeu
 │  │  └─ debogage/                      panneau F3
 │  ├─ network/                          multijoueur, comptes, publicités
-│  └─ vendor/                           bibliothèques tierces (QR codes) et leurs licences
+│  └─ vendor/                           bibliothèque de QR codes, police Lilita One, et leurs licences
 ├─ donnees-jeu/                         les 5 fichiers JSON d'équilibrage et de carte
 ├─ assets/images/                       toutes les images du jeu (détail ci-dessous)
 ├─ scripts/                             serveur local, export web, application Android
