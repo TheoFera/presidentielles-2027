@@ -3,7 +3,7 @@ import { expressedScores } from './election-results.js';
 import { CAMPAIGN_STYLES } from '../../simulation/campaign-styles.js';
 import { ALL_FACTIONS } from '../../simulation/world.js';
 import { nextTier, ratingTier } from '../../simulation/player-titles.js';
-import { DEBATE_CANDIDATES } from '../debat/debate-selection.js';
+import { DEBATE_CANDIDATES, MYSTERY_COLOR, MYSTERY_HINT, MYSTERY_ID, MYSTERY_NAME, mysteryPortrait } from '../debat/debate-selection.js';
 import { candidateColor, medallionContent, playerCard, portraitFace, titleContent } from './player-card.js';
 
 /* Profil du joueur : pseudo, médaillon (avatar + palier), titre, collection de candidats
@@ -89,13 +89,16 @@ export function collectionCardContent(card, candidateId, shown = null) {
   const index = Math.max(0, candidate.styles.findIndex(s => s.id === (shown ?? (candidate.styles.some(x => x.id === card.avatar) ? card.avatar : candidate.styles.find(x => owned.has(x.id))?.id))));
   const style = candidate.styles[index], has = owned.has(style.id), current = card.avatar === style.id, several = candidate.styles.length > 1;
   const ownedCount = candidate.styles.filter(s => owned.has(s.id)).length;
-  const label = `${candidate.name}${style.detail ? ` ${style.detail}` : ''}`;
-  const help = has ? `${label} : ${current ? 'ton avatar' : 'toucher pour en faire ton avatar'}` : `${label} : mets-le K.-O. en campagne et gagne l’élection pour le débloquer.`;
-  return `<div class="collection-card${current ? ' is-avatar' : ''}" data-candidate="${candidate.id}" data-style="${style.id}" ${has ? '' : 'data-locked'} data-hint="${escape(has ? 'Choisir comme avatar' : 'Mettre KO en campagne et gagner l’élection pour débloquer')}" style="--candidate-color:${candidateColor(style.id)}">
-    <button type="button" class="collection-pick" data-collection="${style.id}" aria-label="${escape(help)}">${portraitFace(style.id)}${has ? '' : '<span class="collection-lock" aria-hidden="true">🔒</span>'}
-      <strong>${escape(candidate.name)}</strong><small>${escape(style.detail) || '&nbsp;'}</small></button>
+  // Personnage mystère pas encore débloqué : ni nom, ni visage, ni couleur.
+  const mystery = !has && candidate.id === MYSTERY_ID, name = mystery ? MYSTERY_NAME : candidate.name;
+  const label = mystery ? 'Personnage mystère' : `${candidate.name}${style.detail ? ` ${style.detail}` : ''}`;
+  const lockedHint = mystery ? MYSTERY_HINT : 'Mettre KO en campagne et gagner l’élection pour débloquer';
+  const help = has ? `${label} : ${current ? 'ton avatar' : 'toucher pour en faire ton avatar'}` : mystery ? MYSTERY_HINT : `${label} : mets-le K.-O. en campagne et gagne l’élection pour le débloquer.`;
+  return `<div class="collection-card${current ? ' is-avatar' : ''}" data-candidate="${candidate.id}" data-style="${style.id}" ${has ? '' : 'data-locked'} ${mystery ? 'data-mystery' : ''} data-hint="${escape(has ? 'Choisir comme avatar' : lockedHint)}" style="--candidate-color:${mystery ? MYSTERY_COLOR : candidateColor(style.id)}">
+    <button type="button" class="collection-pick" data-collection="${style.id}" aria-label="${escape(help)}">${mystery ? mysteryPortrait('medallion-face') : portraitFace(style.id)}${has ? '' : '<span class="collection-lock" aria-hidden="true">🔒</span>'}
+      <strong>${escape(name)}</strong><small>${escape(mystery ? '' : style.detail) || '&nbsp;'}</small></button>
     <span class="collection-pips" role="group" aria-label="${ownedCount} style${ownedCount > 1 ? 's' : ''} débloqué${ownedCount > 1 ? 's' : ''} sur ${candidate.styles.length}">${candidate.styles.map((s, i) =>
-      `<button type="button" class="collection-pip${owned.has(s.id) ? ' is-owned' : ''}" data-show="${s.id}" aria-label="${escape(s.detail || candidate.name)}${owned.has(s.id) ? '' : ' (verrouillé)'}" aria-pressed="${i === index}" ${several ? '' : 'tabindex="-1"'}></button>`).join('')}</span>
+      `<button type="button" class="collection-pip${owned.has(s.id) ? ' is-owned' : ''}" data-show="${s.id}" aria-label="${escape(mystery ? name : s.detail || candidate.name)}${owned.has(s.id) ? '' : ' (verrouillé)'}" aria-pressed="${i === index}" ${several ? '' : 'tabindex="-1"'}></button>`).join('')}</span>
     ${current ? '<em>Avatar</em>' : ''}</div>`;
 }
 /** Progression de la collection : candidats possédés (au moins un style) et styles possédés. */

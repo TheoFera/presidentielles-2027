@@ -210,3 +210,5 @@ body.debate-mode #notice, body.debate-mode #network-status { display: none !impo
 
 /* Les petits portraits utilisent le même gros plan carré que les avatars. */
 .debate-fighter .select-portrait[data-closeup] img, .debate-ranking .select-portrait[data-closeup] img { width: 100%; height: 100%; object-fit: contain; }
+/* Personnage mystère (pas encore débloqué) : un grand « ? » à la place du visage. */
+.mystery-face { display: grid; place-items: center; color: #8794b4; font: 900 clamp(26px, 6cqh, 58px)/1 system-ui, sans-serif; text-shadow: 0 2px 0 #0008; }
