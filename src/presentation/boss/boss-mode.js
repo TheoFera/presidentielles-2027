@@ -2,6 +2,7 @@
 // et interface HTML (barre de vie du boss, répliques, reprises, écran de fin).
 // Décors et personnages du boss sont dessinés au canevas en attendant leurs illustrations.
 import { drawCombatEffects } from '../effets/combat-effects.js';
+import { nameTagHeight } from '../effets/silence-speech.js';
 import { arenaSupportHeight } from '../debat/debate-arenas.js';
 import { portraitContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
 import { BossPause } from './boss-pause.js';
@@ -90,7 +91,7 @@ function drawTags(renderer, state, tags) {
     const text = local ? `VOUS · ${faction?.name ?? ''}` : TAG_NAMES[fighter.id] ?? faction?.name ?? '';
     const width = ctx.measureText(text).width + 14;
     const x = Math.max(width / 2 + 4, Math.min(renderer.width - width / 2 - 4, feetX));
-    let y = feetY - m.characterHeight * 1.08;
+    let y = feetY - m.characterHeight * nameTagHeight(state, fighter);
     while (placed.some(p => Math.abs(p.x - x) < (p.width + width) / 2 + 2 && Math.abs(p.y - y) < 20)) y -= 21;
     placed.push({ x, y, width });
     ctx.fillStyle = local ? '#ffe275' : '#0b1030dd'; ctx.fillRect(x - width / 2, y - 9, width, 18);

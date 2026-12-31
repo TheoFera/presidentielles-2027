@@ -7,6 +7,10 @@ const GENERAL_SIZE = 1.1;
 
 export const speaking = (power, tick) => power?.kind === 'SILENCE' && tick < power.speech_end_tick;
 
+/** Hauteur de l'étiquette du nom, en tailles de personnage : elle monte pour laisser voir le képi du Général. */
+export const nameTagHeight = (state, fighter) =>
+  state.powers?.some(power => power.owner_id === fighter.id && speaking(power, state.tick)) ? 1.24 : 1.08;
+
 /** Pose du discours : il lit sa feuille, parle, lève le bras, reparle, puis la main sur le cœur. */
 export function generalPose(progress) {
   return progress < .17 ? 0 : progress < .42 ? 1 : progress < .62 ? 2 : progress < .78 ? 1 : 3;

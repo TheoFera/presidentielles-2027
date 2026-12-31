@@ -1,4 +1,5 @@
 import { drawCombatEffects } from '../effets/combat-effects.js';
+import { nameTagHeight } from '../effets/silence-speech.js';
 import { campaignStyles } from '../../simulation/campaign-styles.js';
 import { portraitContent, hydrateSelectionPortraits } from './debate-selection.js';
 import { DEBATE_ARENAS, arenaSupportHeight, drawDebateArena } from './debate-arenas.js';
@@ -244,7 +245,7 @@ export function drawDebateMode(renderer, state, previous, alpha, elapsed = 0) {
     const text = `${fighter.id === state.local_candidate_id ? 'VOUS' : fighter.remote_player ? 'JOUEUR' : 'IA'} · ${fighterLabel(renderer.config, fighter).name}`;
     const width = ctx.measureText(text).width + 14;
     const x = Math.max(width / 2 + 4, Math.min(renderer.width - width / 2 - 4, feetX));
-    let y = feetY - m.characterHeight * 1.08;
+    let y = feetY - m.characterHeight * nameTagHeight(state, fighter);
     if (arena) for (const p of state.platforms) {
       const top = m.groundY - p.height * m.characterHeight;
       if (Math.abs(y - top) < 16 && Math.abs(x - renderer.screenX(p.x)) < p.half_width * m.pixelsPerUnit + width / 2) y = top - 20;
