@@ -131,3 +131,19 @@ test('Tirage des remplaçants à part : il varie sans changer le reste de la par
   resumed.importSnapshot(other.exportSnapshot());
   assert.equal(lineup(resumed), lineup(other));
 });
+
+test('Listes de candidats : du plus au moins probable en campagne, Macron en dernier', async () => {
+  const { orderByAppearance } = await import('../src/simulation/minor-candidates.js');
+  const { ALL_FACTIONS } = await import('../src/simulation/world.js');
+  const { DEBATE_CANDIDATES, orderDebateCandidates } = await import('../src/presentation/debat/debate-selection.js');
+  const config = campaignConfig();
+  assert.deepEqual(orderByAppearance(config, ALL_FACTIONS), ['melenchon', 'le_pen', 'philippe', 'glucksmann', 'roussel', 'arthaud', 'retailleau',
+    'dupont_aignan', 'durif', 'attal', 'riner', 'edouard_philippe', 'macron']);
+  // Les chances réglées décident : un remplaçant plus probable que son titulaire passe devant lui.
+  config.balance.minor_candidates.appearance_chance.durif = .8;
+  orderDebateCandidates(config);
+  const ids = DEBATE_CANDIDATES.map(c => c.id);
+  assert.ok(ids.indexOf('durif') < ids.indexOf('dupont_aignan'));
+  assert.equal(ids.at(-1), 'macron');
+  orderDebateCandidates(campaignConfig());
+});

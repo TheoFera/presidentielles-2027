@@ -76,16 +76,15 @@ const ICONS = {
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
 /** Collection : une carte par candidat, ses styles à l'intérieur (un losange par style, à toucher pour l'afficher).
-    Aucun candidat n'est mis à part : ils sont rangés de la gauche à la droite de l'échiquier politique. */
-const COLLECTION_ORDER = ['arthaud', 'roussel', 'melenchon', 'glucksmann', 'attal', 'philippe', 'retailleau', 'dupont_aignan', 'le_pen'];
-const COLLECTION = [...DEBATE_CANDIDATES].sort((a, b) => COLLECTION_ORDER.indexOf(a.id) - COLLECTION_ORDER.indexOf(b.id)).map(c => ({ id: c.id, name: c.short, styles: CAMPAIGN_STYLES[c.id]
+    Même ordre que la sélection du Débat télé : du plus au moins probable en campagne, Macron en dernier. */
+const collection = () => DEBATE_CANDIDATES.map(c => ({ id: c.id, name: c.short, styles: CAMPAIGN_STYLES[c.id]
   ? CAMPAIGN_STYLES[c.id].map(s => ({ id: s.id, detail: s.name.split(' · ')[0] }))
   : [{ id: c.id, detail: '' }] }));
 const LADDER_NAMES = { campaign: '★ Campagne', debate: '⚔ Débat télé' };
 
 /** Une carte de candidat, montrant le style `shown` (par défaut : l'avatar s'il est de ce candidat, sinon son premier style débloqué). */
 export function collectionCardContent(card, candidateId, shown = null) {
-  const candidate = COLLECTION.find(c => c.id === candidateId), owned = new Set(card.unlocks);
+  const candidate = collection().find(c => c.id === candidateId), owned = new Set(card.unlocks);
   const index = Math.max(0, candidate.styles.findIndex(s => s.id === (shown ?? (candidate.styles.some(x => x.id === card.avatar) ? card.avatar : candidate.styles.find(x => owned.has(x.id))?.id))));
   const style = candidate.styles[index], has = owned.has(style.id), current = card.avatar === style.id, several = candidate.styles.length > 1;
   const ownedCount = candidate.styles.filter(s => owned.has(s.id)).length;
@@ -103,13 +102,13 @@ export function collectionCardContent(card, candidateId, shown = null) {
 }
 /** Progression de la collection : candidats possédés (au moins un style) et styles possédés. */
 export function collectionCounts(card) {
-  const owned = new Set(card.unlocks), styled = COLLECTION.filter(c => c.styles.length > 1);
-  return { candidates: COLLECTION.filter(c => c.styles.some(s => owned.has(s.id))).length, candidateTotal: COLLECTION.length,
+  const owned = new Set(card.unlocks), styled = collection().filter(c => c.styles.length > 1);
+  return { candidates: collection().filter(c => c.styles.some(s => owned.has(s.id))).length, candidateTotal: collection().length,
     styles: styled.reduce((n, c) => n + c.styles.filter(s => owned.has(s.id)).length, 0), styleTotal: styled.reduce((n, c) => n + c.styles.length, 0) };
 }
 
 function collectionContent(card) {
-  return `<div class="collection-groups">${COLLECTION.map(c => collectionCardContent(card, c.id)).join('')}</div>`;
+  return `<div class="collection-groups">${collection().map(c => collectionCardContent(card, c.id)).join('')}</div>`;
 }
 
 function soloContent(profile) {

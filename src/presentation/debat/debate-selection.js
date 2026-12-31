@@ -1,6 +1,7 @@
 import { framePortrait } from '../menus/portrait-framing.js';
 import { CANDIDATES, portrait } from '../menus/arcade-content.js';
 import { MINOR_FACTIONS } from '../../simulation/world.js';
+import { orderByAppearance } from '../../simulation/minor-candidates.js';
 import { debateStyles, debateStyleAvailable } from '../../simulation/debate-mode.js';
 import { minorStandingAtlases, MINOR_ANIMATION_FILES } from '../personnages/minor-animation-sprites.js';
 import { MINOR_SPRITES } from '../personnages/minor-sprites.js';
@@ -12,6 +13,13 @@ const MINOR_NAMES = [
   ['Sylvain Durif', 'Durif'], ['Teddy Riner', 'Riner'], ['Édouard Philippe', 'Philippe'], ['Emmanuel Macron', 'Macron'],
 ];
 export const DEBATE_CANDIDATES = [...CANDIDATES, ...MINOR_FACTIONS.map((id, i) => ({ id, name: MINOR_NAMES[i][0], short: MINOR_NAMES[i][1], minor: true }))];
+/** Range toutes les listes de candidats (Débat télé, collection du profil…) du plus au moins probable à rencontrer
+    en campagne, selon les chances réglées dans game_balance.json ; Macron, le personnage mystère, en dernier.
+    Appelé une fois au démarrage, la configuration chargée. */
+export function orderDebateCandidates(config) {
+  const order = orderByAppearance(config, DEBATE_CANDIDATES.map(c => c.id));
+  DEBATE_CANDIDATES.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+}
 /** Personnage mystère (choix de Théo) : tant qu'il n'est pas débloqué, Macron n'a ni nom, ni visage, ni couleur à l'écran.
     Il se dévoile au combat final, après une élection gagnée en solo. */
 export const MYSTERY_ID = 'macron';
