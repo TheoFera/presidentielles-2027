@@ -74,14 +74,14 @@ Réutilise la clé de téléversement des versions précédentes : **ne crée pa
 
 Après la construction, envoie `android/app/build/outputs/bundle/release/app-release.aab`. Garde aussi `android/app/build/outputs/mapping/release/mapping.txt` : il permet de rendre lisibles les rapports de plantage du code Android optimisé. Le fichier AAB produit par Gradle inclut normalement cette correspondance.
 
-Nom de la version dans la Play Console : **1.0.9**. Notes de mise à jour à copier dans le champ français :
+Nom de la version dans la Play Console : **1.0.9**. Notes de mise à jour à copier dans le champ français (elles ne dévoilent pas le boss final ni le personnage mystère : c'est une surprise) :
 
 ```text
 <fr-FR>
-Boss final : une fois élu, affrontez Macron à l'Élysée, jusqu'à Brigitte et l'hélicoptère.
+Une fois élu, une dernière épreuve vous attend…
 David Lisnard remplace Édouard Philippe, avec trois styles et leurs ultimes.
 Nouveaux rivaux tirés au hasard : Sylvain Durif, Teddy Riner, Édouard Philippe.
-Macron jouable en Débat télé une fois battu.
+Un personnage mystère à débloquer en Débat télé.
 Nouvelles musiques et bruitages, volumes réglables.
 Nouvel écran d'accueil.
 Consentement aux pubs demandé après la première partie.

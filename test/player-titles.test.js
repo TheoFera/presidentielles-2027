@@ -85,3 +85,23 @@ test('Collection : une carte par candidat, styles à l’intérieur, compteurs c
   assert.match(locked, /aria-label="2 styles débloqués sur 3"/);
   assert.equal(collectionCardContent(playerCard(profile), 'roussel').split('data-show=').length - 1, 1, 'un seul style : un seul losange');
 });
+
+test('Macron reste un personnage mystère tant qu’il n’est pas débloqué (collection et Débat télé)', async () => {
+  const { collectionCardContent } = await import('../src/presentation/menus/player-profile.js');
+  const { playerCard } = await import('../src/presentation/menus/player-card.js');
+  const { rosterContent } = await import('../src/presentation/debat/debate-selection.js');
+  const config = campaignConfig();
+  const visible = html => html.replace(/data-(candidate|style|faction|collection|show)="[^"]*"/g, '');
+  const locked = collectionCardContent(playerCard({}), 'macron');
+  assert.match(locked, /data-mystery/);
+  assert.doesNotMatch(visible(locked), /macron|data-avatar/i, 'ni nom ni visage');
+  assert.match(locked, /\?\?\?/);
+  const owned = collectionCardContent(playerCard({ unlocked_minor_candidates: ['macron'] }), 'macron');
+  assert.doesNotMatch(owned, /data-mystery/);
+  assert.match(owned, /Macron/);
+  const roster = rosterContent(config, [{ faction: 'le_pen' }], 0, { unavailable: id => id === 'macron' });
+  const tile = roster.match(/<button class="select-tile" data-faction="macron"[^]*?<\/button>/)[0];
+  assert.match(tile, /data-mystery/);
+  assert.doesNotMatch(visible(tile), /macron|data-portrait/i);
+  assert.match(rosterContent(config, [{ faction: 'le_pen' }], 0).match(/data-faction="macron"[^]*?<\/button>/)[0], /<strong>Macron<\/strong>/);
+});

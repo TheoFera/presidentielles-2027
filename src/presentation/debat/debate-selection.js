@@ -12,6 +12,13 @@ const MINOR_NAMES = [
   ['Sylvain Durif', 'Durif'], ['Teddy Riner', 'Riner'], ['Édouard Philippe', 'Philippe'], ['Emmanuel Macron', 'Macron'],
 ];
 export const DEBATE_CANDIDATES = [...CANDIDATES, ...MINOR_FACTIONS.map((id, i) => ({ id, name: MINOR_NAMES[i][0], short: MINOR_NAMES[i][1], minor: true }))];
+/** Personnage mystère (choix de Théo) : tant qu'il n'est pas débloqué, Macron n'a ni nom, ni visage, ni couleur à l'écran.
+    Il se dévoile au combat final, après une élection gagnée en solo. */
+export const MYSTERY_ID = 'macron';
+export const MYSTERY_NAME = '???';
+export const MYSTERY_HINT = 'Personnage mystère : gagne l’élection en solo pour le rencontrer.';
+export const MYSTERY_COLOR = '#56708f';
+export const mysteryPortrait = (className = 'select-portrait') => `<span class="${className} mystery-face" aria-hidden="true">?</span>`;
 export const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const portraits = new Map();
 // Visage de la référence v6 conservé sur une pose immobile dédiée aux menus.
@@ -73,7 +80,9 @@ export function rosterContent(config, fighters, active, { disabled = false, unav
     const markers = fighters.map((f, i) => f.faction === c.id ? `<span class="select-marker" style="--player-color:${PLAYER_COLORS[i]}">${f.badge || (i ? `IA ${i}` : 'J1')}</span>` : '').join('');
     // Candidat mineur verrouillé : il se débloque en le mettant K.-O. en campagne, puis en gagnant l’élection.
     const locked = c.minor && !disabled && unavailable(c.id);
-    return `<button class="select-tile" data-faction="${c.id}" aria-label="${escape(c.name)}${locked ? ' · verrouillé' : ''}" ${locked ? `title="${c.id === 'macron' ? 'Battre Macron à l’Élysée, après l’élection, pour le débloquer' : 'Mettre KO en campagne et gagner l’élection pour débloquer'}"` : ''} aria-pressed="${selected}" ${disabled || unavailable(c.id) ? 'disabled' : ''} ${locked ? 'data-locked' : ''} style="--candidate-color:${config.prototype.presentation.factions[c.id].color}">${portraitContent(c.id)}<span class="select-markers" aria-hidden="true">${markers}</span>${locked ? '<span class="collection-lock" aria-hidden="true">🔒</span>' : ''}<strong>${escape(c.short)}</strong></button>`;
+    // Verrouillé, le personnage mystère n'a ni nom ni visage : seulement « ? ».
+    const mystery = locked && c.id === MYSTERY_ID;
+    return `<button class="select-tile" data-faction="${c.id}" aria-label="${mystery ? 'Personnage mystère' : escape(c.name)}${locked ? ' · verrouillé' : ''}" ${locked ? `title="${mystery ? MYSTERY_HINT : 'Mettre KO en campagne et gagner l’élection pour débloquer'}"` : ''} aria-pressed="${selected}" ${disabled || unavailable(c.id) ? 'disabled' : ''} ${locked ? 'data-locked' : ''} ${mystery ? 'data-mystery' : ''} style="--candidate-color:${mystery ? MYSTERY_COLOR : config.prototype.presentation.factions[c.id].color}">${mystery ? mysteryPortrait() : portraitContent(c.id)}<span class="select-markers" aria-hidden="true">${markers}</span>${locked ? '<span class="collection-lock" aria-hidden="true">🔒</span>' : ''}<strong>${mystery ? MYSTERY_NAME : escape(c.short)}</strong></button>`;
   }).join('')}</div>`;
 }
 export const PLAYER_COLORS = ['#69dcff', '#ff6685', '#f5d369'];

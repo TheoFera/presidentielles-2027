@@ -188,3 +188,4 @@
 .menu-keyboard .profile-screen { display: flex; flex-direction: column; justify-content: center; overflow: visible; }
 .menu-keyboard .profile-screen > :not(.profile-identity), .menu-keyboard .profile-identity > :not(.profile-identity-main), .menu-keyboard .profile-identity-main > :not(.profile-name) { display: none; }
 .menu-keyboard .profile-identity { display: block; flex: none; animation: none; }
+.collection-card[data-mystery] .medallion-face { display: grid; place-items: center; filter: none; color: #8794b4; font: 900 clamp(26px, 4.5cqh, 52px)/1 system-ui, sans-serif; }
