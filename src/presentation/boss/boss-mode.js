@@ -188,6 +188,24 @@ function drawShout(renderer, text, x, y) {
   lines.forEach((t, i) => ctx.fillText(t, bx, y - 4 - h + 4.5 + lineHeight * (i + 0.5)));
 }
 
+/** Frappé dans le dos ? Le joueur garde le sens qu'il a choisi. L'image de recul le pencherait en arrière alors
+ * qu'il est poussé en avant : on rend plutôt l'angle dont il bascule vers l'avant (radians), ou null sinon.
+ * Cela dure tant qu'il est étourdi ou encore poussé. */
+export function backHitLean(entity, hz) {
+  const c = entity.combat, h = c?.last_hit;
+  if (entity.role !== 'CANDIDAT' || entity.is_ko || !(c.stun_ticks > 0 || Math.abs(c.knockback_velocity) > 0.02) || c.attack_id || entity.dash_active || c.knockdown_tick != null || c.jump_tick != null
+    || h?.target_id !== entity.id || h.direction !== entity.facing) return null;
+  return entity.facing * 0.24 * Math.min(1, c.stun_ticks / (hz * 0.15));
+}
+function drawStruck(renderer, entity, x, state) {
+  const lean = backHitLean(entity, renderer.config.balance.simulation_architecture.fixed_tick_hz);
+  if (lean == null) { renderer.drawPerson(entity, x, state); return; }
+  const { ctx, metrics: m } = renderer, feet = m.groundY + m.characterHeight * ((m.groundOffsetRatio ?? .06) - (entity.combat.height || 0));
+  ctx.save();
+  ctx.translate(x, feet); ctx.rotate(lean); ctx.translate(-x, -feet);
+  try { renderer.drawPerson({ ...entity, moving: entity.moving && !entity.combat.stun_ticks, combat: { ...entity.combat, stun_ticks: 0, knockback_velocity: 0 } }, x, state); } finally { ctx.restore(); }
+}
+
 /** Images à charger : planches des candidats du boss (Attal, Retailleau, le joueur), CRS et ultimes. */
 export function bossAssetIds(manifest, faction, style) {
   return Object.keys(manifest).filter(id => id.startsWith('boss-') || id.startsWith('ultimate-') || id.startsWith('character-ultimate-') || id.startsWith('crs-')
@@ -230,7 +248,7 @@ export function drawBossMode(renderer, state, previous, alpha) {
     ctx.globalAlpha = fade * (entity.boss_double ? 0.9 : 1);
     const lanceur = entity.id === BOSS_IDS.macron && !entity.combat?.attack_id && !entity.combat?.stun_ticks && !entity.moving ? lanceurFrame(state) : null;
     if (lanceur == null || !drawSheetFrame(renderer, 'boss-macron-lanceur', MACRON_LANCEUR[lanceur], renderer.screenX(x), m.groundY - h * m.characterHeight, entity.facing || -1))
-      renderer.drawPerson({ ...entity, x, combat: entity.combat && { ...entity.combat, height: Math.max(0, h - support) } }, renderer.screenX(x), state);
+      drawStruck(renderer, { ...entity, x, combat: entity.combat && { ...entity.combat, height: Math.max(0, h - support) } }, renderer.screenX(x), state);
     ctx.globalAlpha = 1;
     renderer.metrics = m;
     const feetY = m.groundY - h * m.characterHeight;

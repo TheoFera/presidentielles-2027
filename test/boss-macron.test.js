@@ -4,6 +4,7 @@ import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { validateConfig } from '../src/config.js';
 import { BossMatch, PERRON_RAMP, BOSS_IDS, bossEligible } from '../src/simulation/boss-macron.js';
 import { DebateSimulation } from '../src/simulation/debate-simulation.js';
+import { backHitLean } from '../src/presentation/boss/boss-mode.js';
 import { hit } from '../src/simulation/combat-state.js';
 
 const config = validateConfig(campaignConfig());
@@ -132,11 +133,12 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
     const before = match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired).map(u => u.id);
     me(match).x = macron().x - 1;
     macron().combat.invulnerable_until_tick = -1;
-    strike(match, me(match), macron(), macron().debate_hp - macron().debate_initial_hp * (waves.length - wave) / waves.length + 1);
+    strike(match, me(match), macron(), 1);
     run(match, 1);
     assert.equal(match.state.boss.wave, wave);
     assert.equal(match.state.boss.scene?.id, 'vague');
-    assert.ok(macron().debate_hp > 0);
+    assert.ok(Math.abs(match.state.boss.segments.perron - (waves.length - wave) / waves.length) < 1e-6, 'la barre baisse d’un tiers dès le coup');
+    assert.ok(Math.abs(macron().debate_hp - macron().debate_initial_hp * (waves.length - wave) / waves.length) < 1e-6);
     let guard = 0;
     while (match.state.phase !== 'FIGHT' && guard++ < hz * 20) match.step();
     // Pendant l’attente du premier geste, chaque CRS reste sur la marche sous ses pieds.
@@ -156,8 +158,9 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
     height = macron().combat.height;
   }
   macron().combat.invulnerable_until_tick = -1;
-  strike(match, me(match), macron(), 999);
+  strike(match, me(match), macron(), 1);
   run(match, 1);
+  assert.equal(match.state.boss.segments.perron, 0);
   assert.equal(match.state.boss.scene?.id, 'vers_palais');
   assert.equal(match.state.boss.segments.perron, 0);
   assert.ok(macron().debate_hp > 0, 'Macron reste debout pour rentrer dans le palais');
@@ -345,16 +348,17 @@ test('Phase 1 gagnée en frappant sans arrêt : la sortie vers le palais se joue
   for (let i = 1; i < xs.length; i++) assert.ok(Math.abs(xs[i] - xs[i - 1]) < 0.5);
 });
 
-test('Phase 1 : frappé dans le dos, le candidat se tourne vers son agresseur ; K.-O., il reste sur la pente', () => {
+test('Phase 1 : frappé dans le dos, le candidat ne se tourne pas tout seul ; K.-O., il reste sur la pente', () => {
   const match = new BossMatch(config, player, { seed: 3 });
   untilFight(match);
   const p = me(match), s = match.state, crs = s.temporary_units.find(u => u.role === 'CRS');
   s.boss.gun = null; find(match, BOSS_IDS.macron).x = 27; s.temporary_units = [crs];
   p.x = 12; crs.x = 11.3; p.facing = 1; match.perronFooting();
   hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 1, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:dos');
-  match.faceBackHits();
   run(match, 3, () => [{ type: 'Move', candidateId: p.id, axis: 1 }]);
-  assert.equal(p.facing, -1);
+  assert.equal(p.facing, 1);
+  assert.ok(backHitLean(p, hz) > 0, 'il bascule vers l’avant');
+  assert.equal(backHitLean({ ...p, facing: -1 }, hz), null, 'frappé de face : l’image de recul habituelle');
   p.debate_hp = 0.1; crs.x = 13;
   hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 9, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:ko');
   run(match, hz);
@@ -399,4 +403,29 @@ test('Phase 1 : Macron ne frappe jamais au corps à corps, il ne fait que tirer 
   }
   assert.equal(melee, 0);
   assert.ok(s.boss.gun?.shots > 0 || s.projectiles.some(pr => pr.kind === 'FLASHBALL') || s.boss.gun?.reload_until != null, 'il tire même de près');
+});
+
+test('Phase 1 : en marchant vers les CRS et en frappant, le joueur en bat un sans y laisser sa vie', () => {
+  for (const period of [12, 15, 24]) {
+    const match = new BossMatch(config, player, { seed: 1 });
+    untilFight(match);
+    const id = me(match).id, standing = () => match.state.temporary_units.filter(u => u.role === 'CRS' && !u.expired).length, total = standing();
+    let tick = 0;
+    for (; tick < hz * 12 && standing() === total && match.state.phase === 'FIGHT'; tick++) match.step([{ type: 'Move', candidateId: id, axis: 1 },
+      ...(tick % period === 0 ? [{ type: 'PressAttack', candidateId: id }] : tick % period === 4 ? [{ type: 'ReleaseAttack', candidateId: id }] : [])]);
+    assert.ok(standing() < total, `aucun CRS battu en frappant tous les ${period} pas`);
+    assert.ok(me(match).debate_hp > 40, `il ne reste que ${me(match).debate_hp} PV`);
+  }
+});
+
+test('Phase 2, Jupiter : Attal et Retailleau continuent d’attaquer pendant l’orage', () => {
+  const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
+  let guard = 0;
+  while ((s.phase !== 'FIGHT' || s.boss.waiting) && guard++ < hz * 20) match.step(s.phase === 'FIGHT' ? [{ type: 'Jump', candidateId: s.local_candidate_id }] : []);
+  find(match, BOSS_IDS.macron).debate_hp = 1;
+  match.step();
+  assert.ok(s.boss.jupiter);
+  const attackers = new Set();
+  for (let i = 0; i < hz * 12 && s.boss.jupiter; i++) { match.playerFighter.debate_hp = 100; match.step(); for (const a of s.attacks) attackers.add(a.owner_id); }
+  assert.ok(attackers.has(BOSS_IDS.attal) && attackers.has(BOSS_IDS.retailleau), [...attackers].join());
 });
