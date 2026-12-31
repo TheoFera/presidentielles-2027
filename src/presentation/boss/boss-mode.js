@@ -3,6 +3,7 @@
 // Décors et personnages du boss sont dessinés au canevas en attendant leurs illustrations.
 import { drawCombatEffects } from '../effets/combat-effects.js';
 import { nameTagHeight } from '../effets/silence-speech.js';
+import { bossTagOpacity } from '../debat/name-tags.js';
 import { arenaSupportHeight } from '../debat/debate-arenas.js';
 import { portraitContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
 import { isOutfitSheet } from '../carte/illustrated-world.js';
@@ -83,10 +84,13 @@ function drawHiddenMacron(renderer, state, macron, time) {
 }
 
 const TAG_NAMES = { [BOSS_IDS.macron]: 'Macron', [BOSS_IDS.double]: 'Macron', [BOSS_IDS.attal]: 'Attal', [BOSS_IDS.retailleau]: 'Retailleau', [BOSS_IDS.brigitte]: 'Brigitte' };
-function drawTags(renderer, state, tags) {
+function drawTags(renderer, state, tags, alpha) {
   const { ctx, metrics: m, config } = renderer, placed = [];
+  const hz = config.balance.simulation_architecture.fixed_tick_hz, memory = renderer.bossTags ??= {};
   ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const [fighter, feetX, feetY] of tags.sort((a, b) => a[1] - b[1])) {
+    const opacity = bossTagOpacity(memory, state, fighter, hz, alpha);
+    if (!opacity) continue;
     const local = fighter.id === state.local_candidate_id;
     const faction = config.prototype.presentation.factions[fighter.faction_id];
     const text = local ? `VOUS · ${faction?.name ?? ''}` : TAG_NAMES[fighter.id] ?? faction?.name ?? '';
@@ -95,10 +99,12 @@ function drawTags(renderer, state, tags) {
     let y = feetY - m.characterHeight * nameTagHeight(state, fighter);
     while (placed.some(p => Math.abs(p.x - x) < (p.width + width) / 2 + 2 && Math.abs(p.y - y) < 20)) y -= 21;
     placed.push({ x, y, width });
+    ctx.globalAlpha = opacity;
     ctx.fillStyle = local ? '#ffe275' : '#0b1030dd'; ctx.fillRect(x - width / 2, y - 9, width, 18);
     ctx.fillStyle = local ? faction?.color ?? '#fff' : fighter.faction_id === 'brigitte' ? '#d23663' : '#e2342e'; ctx.fillRect(x - width / 2, y + 7, width, 3);
     ctx.fillStyle = local ? '#14162e' : '#ffffff'; ctx.fillText(text, x, y);
   }
+  ctx.globalAlpha = 1;
 }
 
 // ——— Effets du boss ———
@@ -232,8 +238,8 @@ export function drawBossMode(renderer, state, previous, alpha) {
     if (entity.role === 'CANDIDAT') heads.set(entity.id, { x: renderer.screenX(x), y: feetY - m.characterHeight * 1.12 });
     if (entity.role === 'CANDIDAT' && !entity.is_ko && fade > 0.5) tags.push([entity, renderer.screenX(x), feetY]);
   }
-  // Étiquettes au-dessus des têtes, comme au Débat télé (pendant le combat seulement).
-  if (state.phase === 'FIGHT') drawTags(renderer, state, tags);
+  // Étiquettes au-dessus des têtes : 3 secondes à la première apparition de chacun.
+  if (state.phase === 'FIGHT') drawTags(renderer, state, tags, alpha);
   drawCombatEffects(renderer, state, false);
   const jupiterHead = drawJupiterFront(renderer, state, previous, alpha);
   if (jupiterHead) heads.set(BOSS_IDS.macron, jupiterHead);
