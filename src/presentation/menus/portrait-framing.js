@@ -23,8 +23,9 @@ function measuredCenter(image, size) {
   return headCenter(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
 }
 
-export function framePortrait(src, faction) {
-  const key = `${faction}:${src}`;
+/** `bust` : cadre en hauteur pour les affiches, la tête en haut et le buste dessous ; sinon un carré sur le visage. */
+export function framePortrait(src, faction, bust = false) {
+  const key = `${faction}:${bust}:${src}`, ratio = bust ? 1.8 : 1, side = bust ? 360 : 512;
   if (!portraits.has(key)) {
     const job = new Promise((resolve, reject) => {
       const image = new Image();
@@ -34,9 +35,9 @@ export function framePortrait(src, faction) {
           const size = image.naturalHeight * (headSizes[faction] ?? .4);
           const center = image.naturalWidth * measuredCenter(image, size);
           const canvas = document.createElement('canvas');
-          canvas.width = canvas.height = 512;
+          canvas.width = side; canvas.height = side * ratio;
           // Petite marge au-dessus des cheveux ; le cou reste visible sous le visage.
-          canvas.getContext('2d').drawImage(image, center - size / 2, -image.naturalHeight * .015, size, size, 0, 0, 512, 512);
+          canvas.getContext('2d').drawImage(image, center - size / 2, -image.naturalHeight * .015, size, size * ratio, 0, 0, side, side * ratio);
           canvas.toBlob(blob => blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('Portrait indisponible.')), 'image/png');
         } catch (error) { reject(error); }
       };
