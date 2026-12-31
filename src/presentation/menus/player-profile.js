@@ -157,8 +157,8 @@ export const PROFILE_TABS = [['collection', 'Candidats'], ['solo', 'Solo'], ['on
 export function profileContent(profile, { tab = 'collection' } = {}) {
   const card = playerCard(profile), counts = collectionCounts(card);
   const name = profile.account?.username
-    ? `<p class="profile-name profile-account-name"><span class="profile-name-row"><strong>${escape(profile.account.username)}</strong>${titleContent(card)}</span></p>`
-    : `<label class="profile-name">Pseudo<span class="profile-name-row"><input id="profile-nickname" maxlength="${NICKNAME_MAX}" autocomplete="nickname" spellcheck="false" value="${escape(cleanNickname(profile.nickname))}">${titleContent(card)}</span></label>`;
+    ? `<p class="profile-name profile-account-name" style="--letters:${profile.account.username.length}"><span class="profile-name-row"><strong>${escape(profile.account.username)}</strong>${titleContent(card)}</span></p>`
+    : `<label class="profile-name" style="--letters:${cleanNickname(profile.nickname).length || 1}">Pseudo<span class="profile-name-row"><input id="profile-nickname" maxlength="${NICKNAME_MAX}" autocomplete="nickname" spellcheck="false" value="${escape(cleanNickname(profile.nickname))}">${titleContent(card)}</span></label>`;
   return `<div class="profile-screen">
     <section class="profile-identity">
       <span class="profile-card-title">Carte électorale</span>
