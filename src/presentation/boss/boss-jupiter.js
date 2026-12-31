@@ -3,9 +3,11 @@
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Planches mesurées (x, y, largeur, hauteur, appui x, appui y).
-const POSES = [[0,0,1,1,0,1],[0,0,1,1,0,1],[0,0,1,1,0,1],[0,0,1,1,0,1]];
-const POSE_SCALE = 1;
-const CLOUD = [0,0,1,1], BOLT = [0,0,1,1], IMPACT = [0,0,1,1];
+const POSES = [[13,266,517,314,271,573],[553,112,522,461,811,573],[1098,269,518,304,1356,573],[1639,266,522,314,1897,573]];
+// Tête de 190 px sur cette planche : même taille à l’écran que Macron debout.
+const POSE_SCALE = 0.352 / 190;
+// Creux du nuage où il s’allonge, et pointe de l’éclair, en part de leur largeur ou hauteur.
+const CLOUD = [33,254,1052,318], CLOUD_SEAT = 0.36, BOLT = [1170,9,338,705], BOLT_TIP = 0.21, IMPACT = [1577,142,558,435];
 
 function sheet(renderer, id) {
   const image = renderer.assets.get(id);
@@ -59,14 +61,14 @@ export function drawJupiterFront(renderer, state, previous, alpha) {
     if (since < 0.22) {
       const top = y + cloudHeight * 0.3, length = ground - top, boltWidth = Math.min(length * BOLT[2] / BOLT[3], h * 0.8);
       ctx.save(); ctx.globalAlpha = 1 - Math.max(0, since - 0.12) / 0.1;
-      ctx.drawImage(effects, ...BOLT, strikeX - boltWidth / 2, top, boltWidth, length); ctx.restore();
+      ctx.drawImage(effects, ...BOLT, strikeX - boltWidth * BOLT_TIP, top, boltWidth, length); ctx.restore();
     }
     const width = h * (1.15 + since * 0.8), impactHeight = width * IMPACT[3] / IMPACT[2];
     ctx.save(); ctx.globalAlpha = 1 - (since / 0.45) ** 2;
     ctx.drawImage(effects, ...IMPACT, strikeX - width / 2, ground - impactHeight, width, impactHeight); ctx.restore();
   }
   ctx.save(); ctx.globalAlpha = shown;
-  if (effects) ctx.drawImage(effects, ...CLOUD, x - cloudWidth / 2, y - cloudHeight * 0.3, cloudWidth, cloudHeight);
+  if (effects) ctx.drawImage(effects, ...CLOUD, x - cloudWidth / 2, y - cloudHeight * CLOUD_SEAT, cloudWidth, cloudHeight);
   const pose = POSES[j.land_tick != null ? 3 : since < 0.4 ? 2 : j.strike_tick != null ? 1 : 0], k = h * POSE_SCALE;
   if (poses) { const [sx, sy, w, ph, ax, ay] = pose; ctx.drawImage(poses, sx, sy, w, ph, x + (sx - ax) * k, y + (sy - ay) * k, w * k, ph * k); }
   ctx.restore();

@@ -1,14 +1,15 @@
 // « Poudre de perlimpinpin » de Macron : le nuage doré qui avance, puis la tête qui tourne de ceux qui l'ont respiré.
 import { isConfused } from '../../simulation/minor-ultimate-catalog.js';
-import { prepareAtlasFrames } from '../personnages/minor-sprite-images.js';
 import { minorUltimateAtlases } from './minor-ultimate-art.js';
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-function frameOf(renderer, index) {
+// Dessin direct (sans isoler une seule forme) : grains et étoiles sont détachés les uns des autres.
+function drawFrame(renderer, index, width) {
   const atlas = minorUltimateAtlases.powderEffects, image = renderer.assets.get(atlas.sprite);
-  if (!image) { void renderer.assets.load(atlas.sprite); return null; }
-  return prepareAtlasFrames(image, atlas)[index];
+  if (!image) { void renderer.assets.load(atlas.sprite); return; }
+  const [sx, sy, sw, sh] = atlas.frames[index], height = width * sh / sw;
+  renderer.ctx.drawImage(image, sx, sy, sw, sh, -width / 2, -height / 2, width, height);
 }
 
 /** Le nuage grossit en avançant et s'efface en fin de course ; deux bouffées plus petites le suivent. */
@@ -23,12 +24,10 @@ export function drawPowder(renderer, p, state, ground, balance) {
     const puffX = x - p.direction * i * h * (.3 + progress * .12);
     // La traîne ne repasse pas sur Macron.
     if ((puffX - mouth) * p.direction < 0) continue;
-    const frame = frameOf(renderer, Math.max(0, Math.min(2, Math.floor(progress * 3 + .6)) - i));
-    if (!frame) break;
-    const width = h * (.42 + progress * .5) * (1 - i * .22), height = width * frame.height / frame.width;
+    const frame = Math.max(0, Math.min(2, Math.floor(progress * 3 + .6)) - i), width = h * (.5 + progress * .6) * (1 - i * .22);
     ctx.save(); ctx.globalAlpha = Math.min(1, (1 - progress) * 4 + .25) * (1 - i * .15);
     ctx.translate(puffX, y + Math.sin(time * 7 + i * 1.7) * h * .04); ctx.scale(p.direction, 1);
-    ctx.drawImage(frame, -width / 2, -height / 2, width, height); ctx.restore();
+    drawFrame(renderer, frame, width); ctx.restore();
   }
   ctx.restore();
 }
@@ -42,12 +41,8 @@ export function drawConfusedCandidates(renderer, state, ground) {
     const left = (c.combat.confused_until_tick - state.tick) / hz, sway = reducedMotion() ? 0 : Math.sin(time * 6);
     // Les dernières fractions de seconde clignotent : le joueur sait que ses commandes vont revenir.
     if (left < .8 && Math.floor(time * 8) % 2) continue;
-    const frame = frameOf(renderer, 3);
     ctx.save();
-    if (frame) {
-      const width = h * .62, height = width * frame.height / frame.width;
-      ctx.save(); ctx.translate(x, feet - h * .98); ctx.rotate(sway * .09); ctx.drawImage(frame, -width / 2, -height / 2, width, height); ctx.restore();
-    }
+    ctx.save(); ctx.translate(x, feet - h * .9); ctx.rotate(sway * .09); drawFrame(renderer, 3, h * .62); ctx.restore();
     const size = h * .13, y = feet - h * 1.42;
     ctx.lineJoin = 'round'; ctx.strokeStyle = '#23201e'; ctx.lineWidth = Math.max(2, h * .035);
     for (const [side, color] of [[-1, '#ff6a5c'], [1, '#5fb0ff']]) {

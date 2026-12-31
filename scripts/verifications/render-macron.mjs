@@ -21,6 +21,7 @@ function scene(label, setup) {
   const state = structuredClone(s); state.candidates = state.candidates.map(c => ({ ...c, x: 100 + (c.x - 10) }));
   state.temporary_units = state.temporary_units.map(u => ({ ...u, x: 100 + (u.x - 10) }));
   state.attacks = state.attacks.map(a => ({ ...a, x: a.x == null ? a.x : 100 + (a.x - 10) }));
+  state.powers = state.powers.map(p => ({ ...p, x: 100 + (p.x - 10) }));
   scenes.push({ label, state });
 }
 const steps = (match, n, cmd = () => []) => { for (let i = 0; i < n; i++) match.step(cmd()); };
@@ -29,10 +30,10 @@ scene('Macron · marche', (match, m) => steps(match, 6, () => [{ type: 'Move', c
 scene('Macron · coup', (match, m) => { match.step([{ type: 'Attack', candidateId: m.id }]); steps(match, 4); });
 scene('Macron · K.-O.', (match, m) => { m.debate_hp = 1; m.is_ko = true; m.ko_started_tick = match.state.tick - 60; });
 const ulti = (match, m) => { m.special_charge = 100; match.step([{ type: 'ActivateUltimate', candidateId: m.id }]); };
-scene('Poudre · main dans la veste', (match, m) => { ulti(match, m); steps(match, 4); });
-scene('Poudre · paume', (match, m) => { ulti(match, m); steps(match, 20); });
-scene('Poudre · il souffle', (match, m, l) => { l.x = 13.5; ulti(match, m); steps(match, 38); });
-scene('Poudre · adversaire étourdi', (match, m, l) => { l.x = 12.5; ulti(match, m); steps(match, 58); });
+scene('Poudre · main dans la veste', (match, m) => { ulti(match, m); steps(match, 3); });
+scene('Poudre · paume', (match, m) => { ulti(match, m); steps(match, 9); });
+scene('Poudre · il souffle', (match, m, l) => { l.x = 16; ulti(match, m); steps(match, 21); });
+scene('Poudre · adversaire étourdi', (match, m, l) => { l.x = 12.5; ulti(match, m); steps(match, 34); });
 const output = path.resolve('artifacts/ultimes-mineurs'); await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, ...(process.env.CAMPAIGN_TEST_CHROMIUM ? {} : { channel: 'chrome' }) }), errors = [];
 try {
