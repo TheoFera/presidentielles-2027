@@ -155,8 +155,8 @@ async function start() {
   // aussi ces mesures. Le numéro ne capte pas les appuis (rien ne change sous le doigt) : on regarde où tombe l'appui.
   let versionTaps = [];
   document.addEventListener('pointerup', event => {
-    const version = !perfShown && document.querySelector('#start-menu .menu-version');
-    const box = version?.getBoundingClientRect();
+    if (perfShown) return;
+    const box = document.querySelector('#start-menu .menu-version')?.getBoundingClientRect();
     if (!box?.width || event.clientX < box.left - 12 || event.clientX > box.right + 12 || event.clientY < box.top - 12 || event.clientY > box.bottom + 12) return;
     const now = performance.now();
     versionTaps = [...versionTaps.filter(time => now - time < 3000), now];
