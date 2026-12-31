@@ -620,12 +620,6 @@ export class BossMatch {
         out.push({ type: 'SetCampaignActive', candidateId: c.id, active: true }, { type: 'Move', candidateId: c.id, axis });
         continue;
       }
-      // Pendant l’orage de Jupiter, Attal et Retailleau s’écartent du nuage : le joueur n’a plus que la foudre à éviter.
-      if (s.boss.jupiter?.land_tick === null && (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau)) {
-        const gap = c.x - s.boss.jupiter.x, side = Math.sign(gap) || 1, near = Math.abs(gap) < this.rules.jupiter.shelter_units;
-        out.push({ type: 'SetCampaignActive', candidateId: c.id, active: true }, { type: 'Move', candidateId: c.id, axis: near ? side : 0 });
-        continue;
-      }
       // Attal et Retailleau se battent comme dans la campagne (même IA, même difficulté que la partie).
       if (c.id === BOSS_IDS.attal || c.id === BOSS_IDS.retailleau) { out.push(...this.spaced(c, player, fighters, debateModeAICommands(s, this.baseConfig, c.id))); continue; }
       if (c.id === BOSS_IDS.macron && s.stage === 'perron') { out.push(...this.macronPerronCommands(c, player)); continue; }

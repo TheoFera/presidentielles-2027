@@ -15,10 +15,10 @@ function sheet(renderer, id) {
   return image;
 }
 
-/** Hauteur du nuage (base) à l’écran : au-dessus des têtes, sous les barres de vie. */
+/** Hauteur du nuage (base) à l’écran : haut dans le ciel, la tête de Macron juste sous les barres de vie. */
 function cloudLevel(renderer) {
   const { metrics: m, height } = renderer;
-  return Math.max(height * 0.42, m.groundY - m.characterHeight * 2.05);
+  return Math.min(m.groundY - m.characterHeight * 2.05, height * 0.17 + m.characterHeight * 0.8);
 }
 function cloudPlace(renderer, state, previous, alpha) {
   const j = state.boss.jupiter, m = renderer.metrics, old = previous?.boss?.jupiter?.x ?? j.x, tick = state.tick + alpha;

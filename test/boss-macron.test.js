@@ -415,3 +415,15 @@ test('Phase 1 : en marchant vers les CRS et en frappant, le joueur en bat un san
     assert.ok(me(match).debate_hp > 40, `il ne reste que ${me(match).debate_hp} PV`);
   }
 });
+
+test('Phase 2, Jupiter : Attal et Retailleau continuent d’attaquer pendant l’orage', () => {
+  const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
+  let guard = 0;
+  while ((s.phase !== 'FIGHT' || s.boss.waiting) && guard++ < hz * 20) match.step(s.phase === 'FIGHT' ? [{ type: 'Jump', candidateId: s.local_candidate_id }] : []);
+  find(match, BOSS_IDS.macron).debate_hp = 1;
+  match.step();
+  assert.ok(s.boss.jupiter);
+  const attackers = new Set();
+  for (let i = 0; i < hz * 12 && s.boss.jupiter; i++) { match.playerFighter.debate_hp = 100; match.step(); for (const a of s.attacks) attackers.add(a.owner_id); }
+  assert.ok(attackers.has(BOSS_IDS.attal) && attackers.has(BOSS_IDS.retailleau), [...attackers].join());
+});
