@@ -164,3 +164,22 @@ test('Débat à 2 joueurs + 1 IA : une coupure ne dérègle pas l’IA', () => {
   assert.ok(mean(run.error(run.ids[1], after)) < 0.01);
   assert.ok(mean(run.error(run.ids[2], after)) < 0.02);
 });
+
+test('Poudre de Macron : chez l’invité, un autre joueur étourdi continue sa marche sans osciller, puis repart du bon côté', () => {
+  const run = remaining => {
+    const match = new DebateMatch(config, duel);
+    while (match.state.phase !== 'FIGHT') match.step([]);
+    const [other, local] = match.state.candidates, hold = [{ type: 'Move', candidateId: other.id, axis: 1 }];
+    other.x = 12; local.x = 20;
+    other.combat.confused_tick = match.state.tick; other.combat.confused_until_tick = match.state.tick + remaining;
+    match.step(hold); match.step(hold);
+    const prediction = new DebatePrediction(new DebateMatch(config, duel), local.id);
+    prediction.authoritative({ ...match.getState(), input_acks: { [local.id]: 0 }, ai_seed: match.state.rng_state });
+    for (let i = 0; i < 8; i++) {
+      match.step(hold); prediction.step([]);
+      const seen = prediction.state.candidates.find(c => c.id === other.id);
+      assert.ok(Math.abs(seen.x - match.state.candidates[0].x) < 1e-9, `pas ${i} : ${seen.x} au lieu de ${match.state.candidates[0].x}`);
+    }
+  };
+  run(100); run(5);
+});
