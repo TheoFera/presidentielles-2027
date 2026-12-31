@@ -148,7 +148,20 @@ async function start() {
   renderer.drawBoss = (...args) => drawBossMode(renderer, ...args);
   ensureBossFactions(config);
   // `?perf` : mesures de fluidité à l'écran (téléphones), chargées seulement sur demande.
-  if (perfWanted()) import('./presentation/debogage/perf-overlay.js').then(module => module.installPerfOverlay(renderer, audio)).catch(() => {});
+  let perfShown = false;
+  const showPerf = () => { perfShown = true; import('./presentation/debogage/perf-overlay.js').then(module => module.installPerfOverlay(renderer, audio)).catch(() => {}); };
+  if (perfWanted()) showPerf();
+  // Dans l'application, pas d'adresse à modifier : 5 appuis rapides sur le numéro de version du menu affichent
+  // aussi ces mesures. Le numéro ne capte pas les appuis (rien ne change sous le doigt) : on regarde où tombe l'appui.
+  let versionTaps = [];
+  document.addEventListener('pointerup', event => {
+    const version = !perfShown && document.querySelector('#start-menu .menu-version');
+    const box = version?.getBoundingClientRect();
+    if (!box?.width || event.clientX < box.left - 12 || event.clientX > box.right + 12 || event.clientY < box.top - 12 || event.clientY > box.bottom + 12) return;
+    const now = performance.now();
+    versionTaps = [...versionTaps.filter(time => now - time < 3000), now];
+    if (versionTaps.length >= 5) showPerf();
+  }, { passive: true });
   // Pendant l'avertissement, les images de la campagne se chargent déjà en arrière-plan.
   // Tous les candidats qui peuvent être tirés pour la campagne (le tirage des remplaçants change à chaque partie),
   // mais pas Macron (Débat télé) ni Brigitte (boss) ; au lancement, keep() libère les remplaçants non tirés.
