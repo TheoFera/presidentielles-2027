@@ -597,3 +597,14 @@ test('Villepin : l’ordinateur garde la minute de silence pour quand il est ble
   owner.resistance = 100; assert.equal(wants(), false);
   owner.resistance = 50; assert.equal(wants(), true);
 });
+
+test('Villepin : figé, on ne fait plus éclater un cartable déjà lancé et un plongeon retombe droit', () => {
+  const { sim, owner, target } = setup('villepin'), attal = sim.state.candidates.find(c => c.faction_id === 'attal');
+  attal.x = 104; attal.facing = -1; attal.special_charge = config.balance.special_charge.required_points;
+  activateUltimate(sim, attal); tick(sim, 12);
+  assert.equal(ultimateBlockedReason(sim, attal), null, 'Le cartable est prêt à éclater');
+  Object.assign(target.combat, { jump_tick: sim.state.tick - 5, jump_base: 0, height: .9, dive_tick: sim.state.tick }); target.x = 103; target.facing = -1;
+  activateUltimate(sim, owner);
+  assert.match(ultimateBlockedReason(sim, attal), /silence/);
+  tick(sim, 20); assert.equal(target.x, 103); assert.equal(target.combat.height, 0);
+});

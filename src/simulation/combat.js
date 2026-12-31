@@ -213,10 +213,10 @@ function startCandidateAttack(sim, actor) {
 export function ultimateBlockedReason(sim, actor) {
   if (!actor || actor.eliminated || actor.is_ko || !actor.campaign_active) return 'Ultime indisponible : candidat hors combat.';
   if (!activeCampaignStyle(sim.config, actor)) return 'Choisis d’abord un style à ton QG.';
+  if (actor.combat.frozen) return 'Minute de silence : attends la fin du discours.';
   const satchel = pendingSatchel(sim.state, actor);
   if (satchel) return actor.combat.stun_ticks > 0 ? 'Personnage étourdi : attends de reprendre le contrôle.' : satchel.launched ? null : 'Lancer du cartable en cours.';
   if (actor.combat.lizard) return 'Transformé en lézard : attends de retrouver forme humaine.';
-  if (actor.combat.frozen) return 'Minute de silence : attends la fin du discours.';
   if (actor.bardella_guardian_armed) return 'Bardellisation déjà armée : elle se déclenchera au prochain KO.';
   if (activeCampaignStyle(sim.config, actor).ultimate.kind === 'BARDELLA' && actor.bardellisation_used) return 'Bardellisation déjà utilisée pour cette vie.';
   if (actor.ultimate_effect) return 'Un effet d’ultime est encore actif.';

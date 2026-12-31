@@ -105,7 +105,8 @@ function updateDive(sim, actor) {
   const speed = pressMoveFactor(state, sim.config, actor);
   const nextHeight = c.height - b.dive_vertical_speed * speed / hz;
   c.height = state.fall_death_height != null ? nextHeight : Math.max(0, nextHeight);
-  const x = actor.x + actor.facing * b.dive_horizontal_speed * speed / hz;
+  // Figé par la minute de silence en plein plongeon : il retombe droit, sans avancer.
+  const x = c.frozen ? actor.x : actor.x + actor.facing * b.dive_horizontal_speed * speed / hz;
   actor.x = barrierBlockedPosition(sim, actor, combatPosition(state, x));
   let landed = false;
   if (state.platforms?.length) {
