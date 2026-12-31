@@ -1,4 +1,4 @@
-import { ALL_FACTIONS, MINOR_FACTIONS, MINOR_SLOT_FACTIONS, ALTERNATE_MINOR_FACTIONS, isMinorFaction, ringDelta } from './world.js';
+import { FACTIONS, ALL_FACTIONS, MINOR_FACTIONS, MINOR_SLOT_FACTIONS, ALTERNATE_MINOR_FACTIONS, isMinorFaction, ringDelta } from './world.js';
 import { aiNoise } from './ai-settings.js';
 import { aiCombatCommands } from './ai-combat.js';
 import { nearestEnemy } from './combat-state.js';
@@ -59,6 +59,27 @@ export function minorLineup(config, seed) {
     }
     return entry;
   });
+}
+
+/**
+ * Chance de rencontrer un candidat en campagne : 1 pour les principaux et les titulaires sans remplaçant,
+ * la chance réglée pour un remplaçant, le reste pour son titulaire, 0 pour un candidat sans place sur la carte.
+ */
+export function candidateAppearanceChance(config, faction) {
+  if (FACTIONS.includes(faction)) return 1;
+  const chances = minorSettings(config).appearance_chance || {};
+  const entry = minorSlotEntry(config, faction);
+  if (!entry) return 0;
+  if (entry.faction_id !== faction) return chances[faction] ?? .5;
+  return Math.max(0, 1 - (entry.alternates || []).reduce((sum, a) => sum + (chances[a.faction_id] ?? .5), 0));
+}
+
+/** Ordre des listes de candidats : du plus au moins probable en campagne (principaux d'abord à chance égale),
+    les candidats sans place sur la carte à la fin, Macron, le personnage mystère, toujours le dernier. */
+export function orderByAppearance(config, ids) {
+  const rank = id => id === 'macron' ? -2 : candidateAppearanceChance(config, id);
+  return ids.map((id, index) => ({ id, index, chance: rank(id), main: FACTIONS.includes(id) }))
+    .sort((a, b) => b.chance - a.chance || b.main - a.main || a.index - b.index).map(c => c.id);
 }
 
 /** Permanence attribuée au mineur par la carte (son QG, même fermé pendant un K.-O.). */

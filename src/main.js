@@ -12,6 +12,7 @@ import { GameAudio, SoundDirector } from './presentation/interface/audio.js';
 import { InterstitialAds } from './presentation/menus/ads.js';
 import { CombatPoseTracker } from './presentation/personnages/melenchon-combat.js';
 import { recordMatchResult } from './presentation/menus/player-profile.js';
+import { orderDebateCandidates } from './presentation/debat/debate-selection.js';
 import { playerCard, rememberTitle, setCandidateColors } from './presentation/menus/player-card.js';
 import { clearKnockoutReveals, showKnockoutReveal } from './presentation/interface/knockout-reveal.js';
 import { RespawnCountdown } from './presentation/interface/respawn-countdown.js';
@@ -86,6 +87,7 @@ function showError(error, duringGame = false) {
 async function start() {
   showLegalNotice();
   const config = await loadConfig();
+  orderDebateCandidates(config);
   const profile = loadCampaignProfile();
   try { saveCampaignProfile(profile); } catch { console.warn('Le profil ne peut pas être enregistré dans ce navigateur.'); }
   // Le profil reste le même objet : les simulations et l'écran des styles gardent leur référence.
