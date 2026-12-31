@@ -1,0 +1,237 @@
+/* Menus « affiches de campagne » : papier crème, contour d'encre, aplats aux couleurs des candidats.
+   Chargé en dernier. Boutons ronds du haut, bouton vert principal, profil, sélection et chargement
+   du Débat télé, déblocage de fin de partie. */
+:root { --encre: #17131f; --papier: #fff6e2; --or: #ffce3a; --titre: 'Lilita One', 'Arial Black', sans-serif;
+  --cadenas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2317131f' d='M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10zm3 0h4V7a2 2 0 0 0-4 0z'/%3E%3C/svg%3E"); }
+.lock-icon { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.12em; background: var(--cadenas) center / contain no-repeat; }
+
+/* ——— Boutons communs ——— */
+#start-menu .menu-header button { min-height: 0; height: 42px; border: 3px solid var(--encre); background: var(--papier); color: var(--encre); box-shadow: 0 3px 0 #0007; }
+#start-menu .menu-header :is(#menu-back, #menu-sound, #menu-fullscreen, #menu-mix) { width: 42px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+#start-menu #menu-back::before { content: ''; width: 20px; height: 20px; background: currentColor; clip-path: polygon(0 50%, 55% 0, 55% 32%, 100% 32%, 100% 68%, 55% 68%, 55% 100%); }
+#start-menu .menu-header #menu-sound svg { width: 24px; height: 24px; }
+#start-menu .menu-header #menu-sound[aria-pressed='true'] { color: #c3262e; }
+#start-menu .menu-header #menu-profile { border-radius: 22px; padding: 0 14px 0 6px; }
+#start-menu #menu-profile span { letter-spacing: 0; }
+#start-menu .menu-primary { min-height: 44px; padding: 8px 20px 9px; font: 400 clamp(17px, 2.6cqh, 24px)/1 var(--titre); letter-spacing: 0; color: #fff; border: 3px solid var(--encre); border-radius: 14px; outline: 0; background: linear-gradient(#5fdc3c 48%, #36b81e 48%); box-shadow: inset 0 3px 0 #ffffff80, 0 4px 0 #0009; text-shadow: 0 2px 0 #0b4a06; }
+#start-menu .menu-primary.arcade-button { filter: none; }
+#start-menu .menu-primary:disabled { opacity: 1; color: #fff9; background: #85808a; box-shadow: 0 4px 0 #0009; text-shadow: none; }
+#start-menu .menu-primary:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#start-menu .arcade-button, #start-menu .mode-card strong { letter-spacing: 0; }
+
+/* Choix du candidat. Écran allongé (téléphone) : une coche ronde tient à droite du dernier candidat sans le couvrir. */
+#start-menu #prepare-game { font-size: clamp(22px, 3.6cqw, 60px); padding: .34em 1em .38em; border-radius: .6em; background: linear-gradient(#5fdc3c 48%, #36b81e 48%); box-shadow: inset 0 3px 0 #ffffff80, 0 5px 0 #0009; }
+#start-menu #prepare-game:disabled { background: #85808a; box-shadow: 0 5px 0 #0009; }
+@media (min-aspect-ratio: 19/10) {
+  #start-menu #prepare-game:not([hidden]) { flex: none; margin-left: auto; width: 8cqw; height: 8cqw; min-width: 48px; min-height: 48px; padding: 0; display: grid; grid-template: 100% / 100%; place-items: center; border-radius: 50%; font-size: 0; }
+  /* En multijoueur, le message passe sous les noms des candidats. */
+  #start-menu[data-screen='candidates'] #room-message { position: absolute; z-index: 1; bottom: -4px; left: 50%; width: max-content; max-width: 70cqw; margin: 0; padding: 3px 12px 4px; transform: translateX(-50%); border-radius: 8px; }
+  #start-menu #prepare-game > * { display: none; }
+  #start-menu #prepare-game::before { content: ''; width: 46%; height: 46%; background: currentColor; filter: drop-shadow(0 2px 0 #0b4a06); clip-path: polygon(0 55%, 17% 38%, 37% 58%, 83% 12%, 100% 29%, 37% 92%); }
+}
+
+/* ——— Profil : carte électorale à gauche, affiches à droite ——— */
+#start-menu[data-screen='profile'] { background: linear-gradient(#17131f2e, #17131f52), url('../../../assets/images/menus/chargement-melenchon.png') center / cover; }
+#start-menu[data-screen='profile'] .menu-shell { width: 100%; display: block; }
+#start-menu[data-screen='profile'] .menu-header { position: absolute; inset: 0 0 auto; min-height: 42px; }
+#start-menu[data-screen='profile'] .menu-header button { z-index: 2; }
+#start-menu[data-screen='profile'] h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.profile-screen { height: 100%; display: grid; grid-template-columns: clamp(176px, 22cqw, 240px) minmax(0, 1fr); grid-template-rows: 42px minmax(0, 1fr); gap: 10px 18px; }
+.profile-tabs { grid-area: 1 / 2; z-index: 1; display: flex; align-items: center; gap: 6px; justify-self: start; }
+#start-menu .profile-tabs button { min-height: 36px; padding: 4px 15px 5px; font: 400 18px/1 var(--titre); border: 3px solid transparent; border-radius: 11px; background: #17131f8c; color: #fff; box-shadow: none; }
+#start-menu .profile-tabs [aria-selected='true'] { background: var(--or); color: var(--encre); border-color: var(--encre); box-shadow: 0 3px 0 #0007; }
+.profile-identity { position: relative; grid-area: 2 / 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(5px, 2cqh, 14px); padding: 18px 14px 12px; border: 3px solid var(--encre); border-radius: 12px; background: linear-gradient(90deg, #2b55c9 33.3%, #fff 33.3% 66.6%, #e3363f 66.6%) top / 100% 9px no-repeat, var(--papier); color: var(--encre); box-shadow: 0 4px 0 #0007; }
+.profile-card-title { font: 400 15px/1 var(--titre); color: #5a4a55; }
+.profile-identity .medallion[data-size='lg'] { --medallion-size: clamp(66px, 21cqh, 130px); border-radius: 10px; box-shadow: 0 0 0 3px var(--encre); }
+.profile-identity .medallion[data-tier='none'] { --tier: #fff; }
+.profile-identity .medallion-face { --face-bg: linear-gradient(color-mix(in srgb, var(--candidate-color, #7a6b86) 72%, #fff), var(--candidate-color, #7a6b86)); border-radius: 6px; }
+.profile-identity-main { width: 100%; display: grid; gap: clamp(4px, 2cqh, 14px); }
+#start-menu .profile-name { display: block; margin: 0; font-size: 0; }
+.profile-name-row { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.profile-screen .profile-account-name strong { font: 400 clamp(18px, 5cqh, 26px)/1.1 var(--titre); color: var(--encre); letter-spacing: 0; text-align: center; overflow-wrap: anywhere; }
+#start-menu .profile-name input { width: 100%; min-height: 32px; height: 32px; padding: 0; text-align: center; font: 400 24px/1 var(--titre); color: var(--encre); background: none; border: 0; border-bottom: 2px dashed #17131f66; border-radius: 0; box-shadow: none; }
+.profile-name .player-title { margin: 0; padding: 0; border: 0; background: none; color: #b3262b; font: 400 15px/1 var(--titre); }
+.collection-progress { display: grid; grid-template-columns: 1fr 1fr; }
+.collection-progress .profile-meter { display: none; }
+#start-menu .collection-progress p { display: flex; flex-direction: column-reverse; align-items: center; color: #5a4a55; font: 600 12px/1.2 system-ui, sans-serif; }
+.collection-progress strong { color: var(--encre); font: 400 clamp(18px, 5cqh, 24px)/1 var(--titre); }
+.profile-identity .profile-account-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+#start-menu .profile-account-actions button { flex: 1 1 100%; min-height: 34px; padding: 5px 8px 6px; font: 400 16px/1 var(--titre); border-radius: 11px; }
+#start-menu .profile-account-actions button:not(.menu-primary) { border: 3px solid var(--encre); background: var(--or); color: var(--encre); box-shadow: 0 3px 0 #0007; }
+.profile-panel { grid-area: 2 / 2; container-type: size; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6cqh, 12px); }
+.profile-panel:not(.profile-collection) { overflow-y: auto; justify-content: safe center; padding: 2px 5px 6px 2px; }
+.profile-panel[hidden] { display: none; }
+.profile-hint { margin: 0; padding: 12px 16px; font: 400 18px/1.3 var(--titre); color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 12px; }
+
+/* Affiches : deux rangées de sept, à la couleur du candidat ; papier passé quand il est verrouillé. */
+.collection-groups { height: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 9px; }
+#start-menu .collection-card { --bandeau: clamp(25px, 7cqw, 34px); position: relative; min-width: 0; border: 3px solid var(--encre); border-radius: 8px; background: var(--candidate-color); box-shadow: 0 4px 0 #0007; }
+#start-menu .collection-card.has-styles { --bandeau: clamp(35px, 9cqw, 48px); }
+#start-menu .collection-pick { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 4px; box-shadow: none; background: linear-gradient(color-mix(in srgb, var(--candidate-color) 72%, #fff), var(--candidate-color) 75%); }
+#start-menu .collection-pick:hover { background: linear-gradient(color-mix(in srgb, var(--candidate-color) 72%, #fff), var(--candidate-color) 75%); }
+#start-menu .collection-pick:active { transform: none; }
+.collection-pick .medallion-face { --face-bg: none; position: absolute; left: 50%; bottom: calc(var(--bandeau) - 1px); width: 104%; height: auto; aspect-ratio: 1; transform: translateX(-50%); border-radius: 0; }
+.collection-pick::before { content: ''; position: absolute; inset: auto 0 0; height: var(--bandeau); box-sizing: border-box; background: var(--papier); border-top: 3px solid var(--encre); z-index: 1; }
+.collection-pick strong { position: absolute; z-index: 2; inset: auto 0 0; height: calc(var(--bandeau) - 3px); display: grid; place-items: center; color: var(--encre); font: 400 clamp(11px, 2.2cqw, 19px)/1 var(--titre); white-space: nowrap; }
+.has-styles .collection-pick strong { bottom: 13px; height: calc(var(--bandeau) - 16px); }
+.collection-card[data-candidate='dupont_aignan'] .collection-pick strong { font-size: clamp(9px, 1.7cqw, 15px); }
+.collection-pick small { display: none; }
+.has-styles .collection-pick small { display: block; position: absolute; z-index: 2; inset: auto 1px 4px; overflow: hidden; color: #5a4a55; font: 600 clamp(9px, 1.55cqw, 13px)/1 system-ui, sans-serif; letter-spacing: -.02em; white-space: nowrap; }
+/* Un rond par style : jaune = débloqué, cerclé de blanc = affiché. On le touche pour changer de style. */
+.collection-pips { position: absolute; z-index: 3; inset: 0 0 auto; display: none; justify-content: center; }
+.has-styles .collection-pips { display: flex; }
+#start-menu .collection-pip { width: 30%; height: 27px; min-height: 0; padding: 0; display: grid; place-items: center; background: none; border: 0; box-shadow: none; }
+.collection-pip::before { content: ''; width: 8px; height: 8px; border: 2px solid var(--encre); border-radius: 50%; background: #0003; }
+.collection-pip.is-owned::before { background: var(--or); }
+.collection-pip[aria-pressed='true']::before { outline: 2px solid #fff; }
+#start-menu .collection-card.is-avatar { outline: 4px solid var(--or); }
+.collection-card em { position: absolute; z-index: 4; top: -9px; left: -9px; width: 20px; height: 20px; display: grid; place-items: center; border: 2px solid var(--encre); border-radius: 50%; background: var(--or); }
+.collection-card em::before { content: ''; width: 13px; height: 13px; background: var(--encre); clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 81% 96%, 50% 75%, 19% 96%, 30% 60%, 0 38%, 38% 36%); }
+#start-menu .collection-card[data-locked] { border-color: #4b4854; background: #a9a69d; cursor: help; }
+#start-menu .collection-card[data-locked] .collection-pick { background: linear-gradient(#c9c5b9, #a5a196); }
+.collection-card[data-locked] .medallion-face { filter: grayscale(1) contrast(.75) brightness(1.15); opacity: .55; }
+.collection-card[data-locked] .collection-pick::before { background: #d9d4c6; border-color: #4b4854; }
+.collection-card[data-locked] :is(strong, small) { color: #5d5861; }
+.collection-pick .lock-icon { position: absolute; top: 6px; right: 5px; width: 18px; height: 18px; }
+.has-styles .collection-pick .lock-icon { top: 27px; }
+.collection-card[data-mystery] .medallion-face { display: grid; place-items: center; filter: none; color: #4b4854; font: 400 clamp(54px, 17cqh, 110px)/1 var(--titre); text-shadow: none; }
+/* Affiche verrouillée : l'explication apparaît au survol ou au toucher. */
+.collection-card[data-locked]::after { content: attr(data-hint); position: absolute; z-index: 5; inset: 0 0 var(--bandeau); display: grid; place-items: center; padding: 4px; overflow: hidden; border-radius: 4px; background: var(--or); color: var(--encre); font: 700 clamp(9px, 1.55cqw, 13px)/1.2 system-ui, sans-serif; text-align: center; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.collection-card[data-locked]:is(:hover, :focus-within, .show-hint)::after { opacity: 1; }
+.has-styles[data-locked]::after { top: 27px !important; }
+
+/* Onglets Solo et Multijoueur : mêmes tuiles, en papier. */
+#start-menu .profile-screen :is(.profile-stat, .profile-candidate, .profile-ladder) { color: var(--encre); background: var(--papier); border: 3px solid var(--encre); border-radius: 10px; box-shadow: 0 4px 0 #0007; }
+#start-menu .profile-screen :is(.profile-stat, .profile-elo, .profile-candidate) strong { color: var(--encre); text-shadow: none; letter-spacing: 0; }
+#start-menu .profile-screen :is(.profile-stat, .profile-candidate) span, #start-menu .profile-ladder :is(.menu-note, .profile-record, .profile-elo span) { color: #5a4a55; letter-spacing: 0; text-transform: none; }
+.profile-screen .profile-stat svg { background: var(--or); clip-path: none; border-radius: 8px; }
+.profile-screen .profile-stat::after { display: none; }
+.profile-screen :is(.profile-meter, .tier-track i) { border-radius: 9px; overflow: hidden; background: #17131f26; }
+.profile-screen .profile-meter::before { background: var(--or); box-shadow: none; }
+.profile-screen .profile-favorite { box-shadow: none; border: 2px solid var(--encre); border-radius: 7px; background: var(--or); letter-spacing: 0; text-transform: none; }
+
+@media (min-height: 501px) {
+  .profile-screen { grid-template-rows: 42px minmax(0, 430px); align-content: center; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #start-menu[data-screen='profile'] { overflow-y: auto; }
+  .profile-screen { height: auto; display: flex; flex-direction: column; padding-top: 52px; }
+  .profile-panel { container-type: inline-size; }
+  .collection-groups { height: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; }
+  #start-menu .collection-card { aspect-ratio: .75; }
+}
+
+/* ——— Débat télé : choix des combattants et chargement ——— */
+#start-menu:is([data-screen='debate'], [data-screen='debate-lobby'], [data-screen='debate-loading']) { --bas: 136px; padding: 0; background: var(--encre); }
+#start-menu[data-screen='debate-loading'] { --bas: 74px; }
+#start-menu:is([data-screen='debate'], [data-screen='debate-lobby'], [data-screen='debate-loading']) .menu-shell { width: 100%; max-width: none; height: 100%; display: block; margin: 0; }
+#start-menu:is([data-screen='debate'], [data-screen='debate-lobby'], [data-screen='debate-loading']) .menu-header { position: absolute; z-index: 6; inset: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) auto max(16px, env(safe-area-inset-left)); pointer-events: none; }
+#start-menu:is([data-screen='debate'], [data-screen='debate-lobby'], [data-screen='debate-loading']) .menu-header button { pointer-events: auto; }
+#start-menu:is([data-screen='debate'], [data-screen='debate-lobby']) h1 { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) rotate(-1.5deg); padding: 5px 16px 7px; font: 400 24px/1 var(--titre); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 9px; text-shadow: none; box-shadow: 0 3px 0 #0007; }
+#start-menu[data-screen='debate-loading'] h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.select-screen { position: absolute; inset: 0; background: #2b2236; }
+.select-topline, .select-roster-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.select-stage { position: absolute; inset: 0 0 var(--bas); overflow: hidden; }
+/* Chaque combattant occupe tout le fond ; une découpe oblique ne montre que sa part. */
+.select-fighter { --cx: 26%; --part: 46%; position: absolute; inset: 0; clip-path: polygon(0 0, 54% 0, 46% 100%, 0 100%); background: repeating-conic-gradient(from 0deg at var(--cx) 75%, #ffffff17 0 7deg, transparent 7deg 14deg), radial-gradient(circle at var(--cx) 60%, color-mix(in srgb, var(--candidate-color) 70%, #fff) 0, var(--candidate-color) 45%, color-mix(in srgb, var(--candidate-color) 60%, #17131f) 100%); }
+.select-fighter:nth-child(2) { --cx: 74%; clip-path: polygon(54% 0, 100% 0, 100% 100%, 46% 100%); }
+.select-fighter > :is(.select-portrait, .select-empty) { position: absolute; inset: 14% auto 0 var(--cx); width: var(--part); transform: translateX(-50%); }
+.select-fighter:nth-child(2) > .select-portrait { transform: translateX(-50%) scaleX(-1); }
+.select-fighter > .select-portrait img { height: 215%; }
+.select-empty { display: grid; place-items: center; color: #ffffff40; font: 400 clamp(110px, 32cqh, 240px)/1 var(--titre); }
+.select-name { position: absolute; bottom: 10px; left: max(16px, env(safe-area-inset-left)); right: 55%; display: grid; justify-items: start; gap: 5px; pointer-events: none; }
+.select-fighter:nth-child(2) .select-name { left: 55%; right: max(16px, env(safe-area-inset-right)); justify-items: end; }
+.select-name strong { max-width: 100%; font: 400 clamp(34px, min(11cqh, 5.4cqw), 68px)/1 var(--titre); text-transform: uppercase; white-space: nowrap; color: #fff; -webkit-text-stroke: .14em var(--encre); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--encre); }
+.select-stage[data-count='3'] .select-fighter { --cx: 16%; --part: 34%; clip-path: polygon(0 0, 37% 0, 31% 100%, 0 100%); }
+.select-stage[data-count='3'] .select-fighter:nth-child(2) { --cx: 50%; clip-path: polygon(37% 0, 69% 0, 63% 100%, 31% 100%); }
+.select-stage[data-count='3'] .select-fighter:nth-child(3) { --cx: 83%; clip-path: polygon(69% 0, 100% 0, 100% 100%, 63% 100%); }
+.select-stage[data-count='3'] .select-name { right: 69%; }
+.select-stage[data-count='3'] .select-fighter:nth-child(2) .select-name { left: 33%; right: 37%; justify-items: center; }
+.select-stage[data-count='3'] .select-fighter:nth-child(3) .select-name { left: 65%; right: max(16px, env(safe-area-inset-right)); justify-items: end; }
+.select-stage[data-count='3'] .select-name strong { font-size: clamp(22px, 3.5cqw, 44px); }
+.select-versus { position: absolute; z-index: 4; top: 52%; left: 50%; transform: translate(-50%, -50%) rotate(-6deg); font: 400 clamp(52px, 17cqh, 110px)/1 var(--titre); color: var(--or); -webkit-text-stroke: .15em var(--encre); paint-order: stroke fill; text-shadow: 0 .08em 0 var(--encre); pointer-events: none; }
+.select-stage[data-count='3'] .select-versus { left: 34%; font-size: clamp(34px, 10cqh, 70px); }
+.select-stage[data-count='3'] .select-versus-second { left: 66%; }
+.select-tags, .select-styles { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.select-fighter:nth-child(n+2) :is(.select-tags, .select-styles) { justify-content: flex-end; }
+.select-stage[data-count='3'] .select-fighter:nth-child(2) :is(.select-tags, .select-styles) { justify-content: center; }
+#start-menu .select-slot { min-height: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 10px 6px; font: 400 15px/1 var(--titre); border: 2px solid var(--encre); border-radius: 8px; background: var(--papier); color: var(--encre); box-shadow: none; pointer-events: auto; }
+#start-menu .select-slot[aria-pressed='true'], .select-fighter.active span.select-slot { background: var(--or) !important; }
+#start-menu .debate-style { min-height: 0; padding: 5px 9px 6px; font: 400 14px/1 var(--titre); border: 2px solid var(--encre); border-radius: 8px; background: var(--papier); color: var(--encre); box-shadow: none; pointer-events: auto; }
+#start-menu .debate-style[aria-pressed='true'] { background: var(--encre); color: #fff; }
+#start-menu .debate-style:disabled { opacity: 1; background: #cfc8bb; color: #6d6870; }
+#start-menu .select-stage[data-count='3'] .debate-style { padding: 4px 6px 5px; font-size: clamp(11px, 1.35cqw, 14px); }
+.select-style-name { font: 400 16px/1 var(--titre); color: #fff; -webkit-text-stroke: 4px var(--encre); paint-order: stroke fill; }
+.select-console { position: absolute; z-index: 3; inset: auto 0 58px; height: calc(var(--bas) - 58px); box-sizing: border-box; padding: 7px max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); border-top: 4px solid var(--encre); }
+.select-roster { height: 100%; display: grid; grid-template-columns: repeat(var(--roster-count, 14), minmax(0, 1fr)); gap: 6px; }
+#start-menu .select-tile { position: relative; min-width: 0; min-height: 0; height: 100%; padding: 0; overflow: hidden; border: 3px solid var(--encre); border-radius: 9px; background: linear-gradient(color-mix(in srgb, var(--candidate-color) 65%, #fff), var(--candidate-color)); box-shadow: none; }
+#start-menu .select-tile > .select-portrait { position: absolute; inset: 0; }
+#start-menu .select-tile img { object-fit: cover; }
+#start-menu .select-tile strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#start-menu .select-tile[aria-pressed='true'] { border-color: var(--or); box-shadow: 0 0 0 2px var(--encre); }
+#start-menu .select-tile:disabled { opacity: .45; }
+#start-menu .select-tile[data-locked]:disabled { opacity: 1; background: #453a52; border-color: #1f1829; }
+#start-menu .select-tile[data-locked] img { filter: grayscale(1) brightness(.65); opacity: .6; }
+.select-tile .lock-icon { position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; filter: invert(1); opacity: .8; }
+.select-tile .mystery-face { color: #b9aac6; font-family: var(--titre); font-weight: 400; font-size: 32px; text-shadow: none; }
+.select-markers { position: absolute; top: 2px; left: 2px; display: flex; flex-wrap: wrap; gap: 2px; }
+.select-marker { padding: 2px 5px 3px; font: 400 11px/1 var(--titre); color: var(--encre); background: var(--or); border-radius: 5px; }
+.debate-options { position: absolute; z-index: 4; left: max(14px, env(safe-area-inset-left)); bottom: 0; height: 58px; display: flex; align-items: center; gap: 18px; }
+.debate-options fieldset { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; }
+.debate-options legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#start-menu .debate-option { min-height: 40px; padding: 0 13px; font: 400 16px/1 var(--titre); border: 3px solid var(--encre); border-radius: 10px; background: #5a4a6b; color: #fff; box-shadow: none; }
+#start-menu .debate-option[aria-pressed='true'] { background: var(--or); color: var(--encre); }
+#start-menu .debate-option[data-map] { width: clamp(60px, 9.6cqw, 104px); padding: 0; font-size: 0; background: center 60% / cover; }
+#start-menu .debate-option[data-map][aria-pressed='true'] { border-color: var(--or); box-shadow: 0 0 0 2px var(--encre); }
+#start-menu .debate-option[data-map='elysee'] { background-image: url('../../../assets/images/debat/elysee-illustre-v3.png'); }
+#start-menu .debate-option[data-map='face_a_face'] { background-image: url('../../../assets/images/debat/face-a-face-cadrage-v3.png'); }
+#start-menu .debate-option[data-map='remue_menage'] { background-image: url('../../../assets/images/debat/remue-menage-balcons-v3.png'); }
+#start-menu .debate-option[data-map='ecologie'] { background-image: url('../../../assets/images/debat/ecologie-cadrage-v3.png'); }
+#start-menu .select-footer { position: absolute; z-index: 5; right: max(14px, env(safe-area-inset-right)); bottom: 8px; min-height: 44px; margin: 0; padding: 0; border: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; width: auto; }
+#start-menu .select-footer .menu-note { max-width: 11cqw; margin: 0; color: #e8dcef; font-size: 12px; text-align: right; }
+
+/* Chargement : l'affiche du combat, puis la barre (qui laisse sa place au bouton « Réessayer » en cas d'échec). */
+.debate-loading { position: absolute; inset: auto 0 0; height: var(--bas); box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left)); background: #2b2236; border-top: 4px solid var(--encre); color: #fff; font: 400 20px/1 var(--titre); }
+.debate-loading .menu-loading { flex: 1; min-width: 0; height: 20px; border: 3px solid var(--encre); border-radius: 12px; background: var(--encre); }
+.debate-loading .menu-loading::-webkit-progress-bar { background: var(--encre); }
+.debate-loading .menu-loading::-webkit-progress-value { background: linear-gradient(#ffe37d 45%, var(--or) 45%); }
+.debate-loading .menu-loading::-moz-progress-bar { background: var(--or); }
+#start-menu .debate-loading #loading-status { color: #fff; font: 400 20px/1.1 var(--titre); }
+#start-menu .debate-loading #start-campaign:disabled { display: none; }
+
+/* ——— Fin de campagne : le candidat à débloquer ——— */
+.unlock-choice { background: linear-gradient(#17131f40, #17131f66), url('../../../assets/images/menus/chargement-philippe.png') center / cover; }
+.unlock-choice-panel { box-sizing: border-box; width: min(820px, 100%); max-height: 100%; overflow: auto; display: grid; grid-template-columns: 1fr; justify-items: center; gap: clamp(6px, 2vmin, 14px); padding: 6px 8px 10px; color: #fff; text-align: center; }
+.unlock-choice-kicker { margin: 0; padding: 5px 14px 6px; transform: rotate(-2deg); font: 400 18px/1 var(--titre); color: var(--encre); background: var(--or); border: 3px solid var(--encre); border-radius: 9px; box-shadow: 0 3px 0 #0007; }
+.unlock-choice h2 { margin: 0; font: 400 clamp(28px, 9vmin, 44px)/1 var(--titre); color: #fff; -webkit-text-stroke: .16em var(--encre); paint-order: stroke fill; text-shadow: 0 .08em 0 var(--encre); }
+.unlock-choice-text { margin: 0; padding: 4px 12px 5px; font: 600 clamp(13px, 2.2vmin, 16px)/1.3 system-ui, sans-serif; color: #fff; background: #17131fb3; border-radius: 9px; }
+.unlock-posters { --affiche: clamp(92px, 27vmin, 128px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(12px, 2.4vw, 26px); padding: 6px 0; }
+.unlock-slots, .unlock-choice-cards { display: contents; }
+.unlock-card, .unlock-slot { position: relative; box-sizing: border-box; width: var(--affiche); height: calc(var(--affiche) * 1.28); padding: 0; border: 4px solid var(--encre); border-radius: 9px; background: linear-gradient(color-mix(in srgb, var(--candidate-color, #a5a196) 60%, #fff), var(--candidate-color, #a5a196) 75%); box-shadow: 0 5px 0 #0007; }
+.unlock-card { overflow: hidden; cursor: pointer; transition: transform .12s; }
+.unlock-card:nth-child(odd) { transform: rotate(-2deg); }
+.unlock-card:nth-child(even) { transform: rotate(2deg); }
+.unlock-slot:not([data-id]) { display: none; }
+.unlock-slot-face { position: absolute; inset: 0; overflow: hidden; border-radius: 5px; animation: unlock-slot-in .35s cubic-bezier(.2, 1.5, .4, 1) both; }
+:is(.unlock-card, .unlock-slot-face) .medallion-face { --face-bg: none; position: absolute; left: 0; bottom: 20%; width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; transform: scale(1.08); transform-origin: bottom; }
+:is(.unlock-card, .unlock-slot) strong { position: absolute; inset: auto 0 0; height: 22%; display: grid; place-items: center; background: var(--papier); border-top: 4px solid var(--encre); color: var(--encre); font: 400 clamp(15px, calc(var(--affiche) * .155), 20px)/1 var(--titre); white-space: nowrap; }
+:is(.unlock-card, .unlock-slot):has(small) strong { bottom: 13px; }
+.unlock-card small { position: absolute; inset: auto 0 0; height: 14px; background: var(--papier); color: #5a4a55; font: 700 10px/1 system-ui, sans-serif; }
+.unlock-card[aria-checked='true'] { outline: 5px solid var(--or); transform: translateY(-6px); }
+.unlock-choice .unlock-slot-stamp { bottom: 27%; z-index: 1; }
+.unlock-choice .unlock-choice-actions button { font: 400 clamp(17px, 5vmin, 22px)/1 var(--titre); border: 3px solid var(--encre); border-radius: 14px; }
+.unlock-choice .unlock-choice-primary { color: #fff; background: linear-gradient(#5fdc3c 48%, #36b81e 48%); box-shadow: inset 0 3px 0 #ffffff80, 0 4px 0 #0009; text-shadow: 0 2px 0 #0b4a06; }
+.unlock-choice .unlock-choice-primary:disabled { opacity: 1; color: #fffc; background: #85808a; box-shadow: 0 4px 0 #0009; text-shadow: none; }
+.unlock-choice .unlock-choice-secondary { color: var(--encre); background: var(--papier); box-shadow: 0 4px 0 #0009; }
+.unlock-choice :is(.unlock-choice-later, .unlock-choice-status) { color: #fff; text-shadow: 0 1px 3px #000; }
+
+/* Petits téléphones tenus à l'horizontale. */
+@media (max-width: 720px) and (orientation: landscape) {
+  .profile-tabs { gap: 5px; }
+  #start-menu .profile-tabs button { padding-inline: 9px; font-size: 13px; }
+  .collection-groups { gap: 6px; }
+  .collection-pick strong { font-size: 10px; }
+  .collection-card[data-candidate='dupont_aignan'] .collection-pick strong { font-size: 7.5px; }
+  .has-styles .collection-pick small { font-size: 7.5px; }
+  #start-menu :is(.debate-style, .select-slot) { padding: 3px 6px 4px; font-size: 12px; }
+}

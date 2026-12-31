@@ -18,14 +18,10 @@ button:hover, .file-button:hover { background: #f5dfad; }
 button:active { transform: translateY(1px); box-shadow: 0 1px 0 #857661; }
 .panel { border: 2px solid #364448; border-radius: 14px 10px 15px 11px; background: linear-gradient(125deg, #fff8e9, #eee0c5); box-shadow: 0 6px 0 #35404455, 0 15px 32px #20313c44; }
 #poll-scores { color: #283b40; padding: 4px 8px; background: #fff6dfef; border: 1px solid #364444; border-radius: 7px; }
-#touch-controls button { border: 2px solid #344445; border-radius: 13px; box-shadow: 0 3px 0 #283a3c77; }
 .debate-card { border-radius: 10px; border: 2px solid #fff0d4; border-top: 4px solid var(--camp-color); }
 #notice { color: #fff5df; font-weight: 800; text-shadow: 0 2px #2c3c40, 1px 0 #2c3c40, -1px 0 #2c3c40; }
-@media (max-height: 540px), (max-width: 900px) {
-  #touch-controls button { min-width: 52px; min-height: 48px; font-size: 16px; }
-}
 .touch-actions { display: flex; align-items: center; gap: 8px; position: relative; }
-#touch-controls #ultimate-touch { position: relative; overflow: hidden; background: linear-gradient(to right, #e7b842 var(--charge, 0%), #e5e0cded var(--charge, 0%)); color: #253337; opacity: 1; }
+#touch-controls #ultimate-touch { position: relative; overflow: hidden; background: linear-gradient(to top, #ffb81f var(--charge, 0%), #8b8579ed var(--charge, 0%)); color: #253337; opacity: 1; }
 /* Ultime prêt : bouton doré et lumineux, pour que le joueur ne passe pas à côté (le texte reste fixe). */
 /* --glow (0 à 1) : battement de la lueur, avancé par la boucle du jeu (ultimate-pulse.js) au rythme des images du jeu. */
 #touch-controls #ultimate-touch.ready { overflow: visible; background: linear-gradient(160deg, #fff1a8, #f2b630 55%, #e08a1c); color: #3a2205; font-weight: 800; text-shadow: 0 1px #fff6c8;
@@ -34,7 +30,7 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #857661; }
 /* Déblocage : le bouton surgit, un anneau lumineux s'élargit et « PRÊT ! » s'envole au-dessus, puis le halo pulse (--glow). */
 /* Calque à part : la lueur qui pulse ne repeint que le bouton, pas les grandes tuiles de l'interface. */
 #ultimate-touch.ready { will-change: transform; animation: ultimate-unlock .6s cubic-bezier(.2, 1.6, .4, 1) both; }
-#ultimate-touch.ready::after { content: ''; position: absolute; inset: -4px; border: 3px solid #ffe27a; border-radius: 16px; pointer-events: none; animation: ultimate-ring .8s ease-out forwards; }
+#ultimate-touch.ready::after { content: ''; position: absolute; inset: -4px; border: 3px solid #ffe27a; border-radius: 50%; pointer-events: none; animation: ultimate-ring .8s ease-out forwards; }
 #ultimate-touch.ready::before { content: 'PRÊT !'; position: absolute; left: 50%; bottom: 100%; color: #fff3b0; font-size: 15px; font-weight: 900; white-space: nowrap; pointer-events: none;
   text-shadow: 0 2px #2c3c40, 1px 0 #2c3c40, -1px 0 #2c3c40, 0 -1px #2c3c40; animation: ultimate-label 1.2s ease-out forwards; }
 #ultimate-touch[hidden], #bardella-armed[hidden] { display: none; }
@@ -53,16 +49,26 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #857661; }
 #damage-feedback[hidden] { display: none; }
 #touch-controls { z-index: 2; }
 
-/* Reserve the upper row so the other actions never move when the ultimate appears. */
-.touch-actions { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 8px; align-items: end; }
-#touch-controls #jump-touch { grid-column: 1; grid-row: 2; }
-#touch-controls #attack-touch { grid-column: 2; grid-row: 2; }
-#touch-controls #ultimate-touch { grid-column: 2; grid-row: 1; }
-#touch-controls #bardella-armed { grid-column: 1; grid-row: 1; }
-#touch-controls #attack-touch.charging { background: linear-gradient(to right, #89cddd var(--focus, 0%), #e5e0cded var(--focus, 0%)); }
+/* La place de l'ultime est réservée : les autres boutons ne bougent pas quand il apparaît. */
+.touch-actions { display: grid; grid-template-columns: repeat(3, 56px); gap: 10px; align-items: end; }
+/* Une seule rangée en bas de l'écran : l'ultime ne monte plus sur la ligne de marche. */
+#touch-controls #ultimate-touch { grid-area: 1 / 1; }
+#touch-controls #jump-touch { grid-area: 1 / 2; }
+#touch-controls #attack-touch { grid-area: 1 / 3; }
+/* Boutons ronds à symboles. La charge du coup et celle de l'ultime remplissent le bouton de bas en haut. */
+#touch-controls button { box-sizing: border-box; width: 56px; height: 56px; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; border: 3px solid #17131f; border-radius: 50%; background: #fff6e2ee; box-shadow: inset 0 3px 0 #ffffff59, 0 3px 0 #0007; }
+#touch-controls button:active { background: #17131f; }
+#touch-controls svg { grid-area: 1 / 1; width: 32px; height: 32px; fill: #fff; stroke: #17131f; stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; }
+#touch-controls .touch-directions svg { width: 28px; height: 28px; fill: #17131f; stroke: none; }
+#touch-controls .touch-directions button:active svg { fill: #fff; }
+#touch-controls #jump-touch { background: #2f8be8; }
+#touch-controls #attack-touch { background: #e23c3c; }
+#touch-controls #attack-touch.charging { background: linear-gradient(to top, #ffb81f var(--focus, 0%), #e23c3c var(--focus, 0%)); }
+#touch-controls #attack-touch.charged { background: #ffb81f; box-shadow: 0 3px 0 #7a4a0c, 0 0 16px 5px #ffd75acc; }
+#touch-controls .icon-burst, #touch-controls .satchel .icon-ultimate { display: none; }
+#touch-controls .satchel .icon-burst { display: block; }
 
 #touch-controls { align-items: flex-end; }
-#touch-controls .touch-actions { grid-template-rows: minmax(48px, auto) auto; }
 @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
   #touch-controls { display: flex; }
   #touch-controls .touch-directions, #touch-controls #jump-touch, #touch-controls #attack-touch { display: none; }
@@ -75,7 +81,7 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #857661; }
 #world.is-knocked-out { filter: grayscale(.9) brightness(.82); }
 #respawn-countdown { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); z-index: 1; display: grid; justify-items: center; gap: .3em; pointer-events: none; }
 #respawn-countdown[hidden] { display: none; }
-#respawn-countdown .respawn-label { padding: .25em .9em; border-radius: 4px; background: #10163acc; color: #f2f5ff; font: 900 clamp(11px, 1.5cqw, 20px)/1 Impact, 'Arial Black', sans-serif; letter-spacing: .14em; text-transform: uppercase; }
-#respawn-countdown .respawn-digit { font: 900 clamp(48px, 11cqw, 150px)/1 Impact, 'Arial Black', sans-serif; color: #ffe36e; font-variant-numeric: tabular-nums;
+#respawn-countdown .respawn-label { padding: .25em .9em; border-radius: 4px; background: #10163acc; color: #f2f5ff; font: 900 clamp(11px, 1.5cqw, 20px)/1 'Lilita One', Impact, 'Arial Black', sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+#respawn-countdown .respawn-digit { font: 900 clamp(48px, 11cqw, 150px)/1 'Lilita One', Impact, 'Arial Black', sans-serif; color: #ffe36e; font-variant-numeric: tabular-nums;
   text-shadow: 0 .5cqw 0 #c43b5c, 0 1cqw 0 #3b1450, 0 0 3cqw #ffb13b99; paint-order: stroke fill; -webkit-text-stroke: .5cqw #10163a; }
 @media (prefers-reduced-motion: reduce) { #world { transition: none; } }

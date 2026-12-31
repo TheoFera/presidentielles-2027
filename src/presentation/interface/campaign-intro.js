@@ -24,7 +24,7 @@ const TICKER = ['Premier tour dans 365 jours', 'Les instituts de sondage déjà 
 /** Consignes clavier et tactile : seule celle de l'appareil s'affiche (CSS). */
 const PROMPTS = {
   move: '<span class="intro-keys"><kbd>←</kbd><kbd>→</kbd></span><span class="intro-key-text">pour se déplacer</span>',
-  strike: '<span class="intro-keys keyboard-only"><kbd class="wide">Espace</kbd></span><span class="intro-keys touch-only"><kbd class="wide">Frapper</kbd></span><span class="intro-key-text">pour frapper</span>',
+  strike: '<span class="intro-keys keyboard-only"><kbd class="wide">Espace</kbd></span><span class="intro-keys touch-only"><kbd class="intro-fist" aria-label="Bouton rouge"></kbd></span><span class="intro-key-text">pour frapper</span>',
   waiting: '<span class="intro-key-text">En attente des autres candidats…</span>',
   idle: '<span class="intro-key-text">Frapper pour lancer la campagne</span>',
   dossier: '<span class="intro-key-text keyboard-only">Appuyez sur une touche pour continuer</span><span class="intro-key-text touch-only">Touchez l’écran pour continuer</span>',

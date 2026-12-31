@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="src/presentation/interface/map-wheel.css">
   <link rel="stylesheet" href="src/presentation/interface/campaign-intro.css">
   <link rel="stylesheet" href="src/presentation/interface/map-pause.css">
+  <link rel="preload" as="font" type="font/woff2" href="src/vendor/lilita-one.woff2" crossorigin>
   <link rel="preload" as="image" href="assets/images/menus/accueil.png">
     <link rel="stylesheet" href="src/presentation/menus/election-results.css">
     <link rel="stylesheet" href="src/presentation/menus/match-summary.css">
@@ -27,6 +28,7 @@
     <link rel="stylesheet" href="src/presentation/debat/debate-mode.css">
     <link rel="stylesheet" href="src/presentation/boss/boss-mode.css">
     <link rel="stylesheet" href="src/presentation/comptes/account.css">
+    <link rel="stylesheet" href="src/presentation/menus/affiches.css">
 </head>
   <body>
     <section id="legal-notice" role="dialog" aria-modal="true" aria-labelledby="legal-notice-title">
@@ -50,10 +52,10 @@
       <canvas id="world" tabindex="0" aria-label="Monde horizontal. Flèches ou Q et D pour marcher, Espace ou J pour frapper, maintenir pour charger, frapper en l’air pour plonger, flèche haut ou Z pour sauter, R pour l’ultime, rester près d’un Neutre pour convaincre. F3 pour le débogage."></canvas>
       <div id="touch-controls" aria-label="Commandes tactiles">
         <div class="touch-directions">
-          <button id="move-left" aria-label="Marcher à gauche">←</button>
-          <button id="move-right" aria-label="Marcher à droite">→</button>
+          <button id="move-left" aria-label="Marcher à gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 13 3v5h8v8h-8v5z"/></svg></button>
+          <button id="move-right" aria-label="Marcher à droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12 11 3v5H3v8h8v5z"/></svg></button>
         </div>
-        <div class="touch-actions"><span id="bardella-armed" hidden>✦ Protection active</span><button id="jump-touch" aria-label="Sauter">Sauter</button><button id="ultimate-touch" hidden disabled aria-label="Ultime"><span>Ultime</span></button><button id="attack-touch" aria-label="Attaquer">Frapper</button></div>
+        <div class="touch-actions"><span id="bardella-armed" hidden>✦ Protection active</span><button id="jump-touch" aria-label="Sauter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 12h-6v9H8v-9H2z"/></svg></button><button id="ultimate-touch" hidden disabled aria-label="Ultime"><svg class="icon-ultimate" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 4 14h6l-2 9 11-14h-7z"/></svg><svg class="icon-burst" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1 2.500 6.200L20.500 4l-2.300 6.200L23.500 13l-6.200 1.300 1.200 7.200-5.200-4.300L8.500 23l.2-7.200L1 15l5.700-3.800L3 5l6 2.200z"/></svg><span class="visually-hidden">Ultime</span></button><button id="attack-touch" aria-label="Attaquer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v5c0 2-1 3-2 4v3H8v-3c-2-1-3-3-3-5z"/><rect x="3" y="4" width="4.800" height="9" rx="2.200"/><rect x="7.600" y="2.500" width="4.800" height="10.500" rx="2.200"/><rect x="12.200" y="2.500" width="4.800" height="10.500" rx="2.200"/><rect x="16.800" y="4" width="4.600" height="9" rx="2.200"/><rect x="3.500" y="11.500" width="11.500" height="5" rx="2.500"/></svg><span class="visually-hidden">Frapper</span></button></div>
       </div>
       <p id="orientation-hint">Pour mieux voir le jeu, tourne ton téléphone à l’horizontale.</p>
       <div id="funds">

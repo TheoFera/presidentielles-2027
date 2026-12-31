@@ -83,7 +83,7 @@ David Lisnard remplace Édouard Philippe, avec trois styles et leurs ultimes.
 Nouveaux rivaux tirés au hasard : Durif, Riner, Édouard Philippe, Villepin.
 Un personnage mystère à débloquer en Débat télé.
 Nouvelles musiques et bruitages, volumes réglables.
-Nouvel écran d'accueil.
+Menus redessinés et boutons de combat en symboles.
 Consentement aux pubs demandé après la première partie.
 Chargement plus léger.
 </fr-FR>
