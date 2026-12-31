@@ -1,0 +1,7 @@
+Tâche : utilise ton outil intégré de génération d'images (image generation) pour créer UNE planche de sprites d'animation pour un jeu vidéo satirique existant.
+IMAGE 1 = une planche OFFICIELLE du jeu : c'est le GABARIT DE STYLE ET DE FORMAT. Reprends exactement son trait (contours encrés noirs épais), son ombrage peint en aplats simples, sa grosse tête de caricature (même rapport tête/corps), sa disposition (4 figures debout sur une seule rangée, pieds sur la même ligne). Ne reprends PAS la personne ni ses vêtements.
+IMAGE 2 = une photo d'archive : elle sert uniquement à la ressemblance du visage, à l'uniforme et à la forme du micro. Ne la copie pas, ne reprends ni son noir et blanc ni son décor : la planche est en COULEURS.
+Même personnage, même taille de tête, même hauteur de corps et mêmes vêtements dans toutes les figures. Fond totalement transparent, larges marges transparentes entre les figures et au-dessus d'elles, aucune figure coupée, aucun décor, aucune ombre au sol, aucun halo, aucun texte, aucun numéro, aucune grille.
+Ensuite copie le PNG généré vers nouveau/NOM.png (relatif au dossier courant). Vérifie avec Python/PIL que l'image a un vrai canal alpha (coins transparents) ; sinon détoure proprement (fond uni retiré, bords nets, sans halo) et enregistre avec alpha. Vérifie aussi qu'il y a bien 4 figures séparées.
+Ne modifie aucun autre fichier. Réponds seulement par le chemin, les dimensions et le nombre de figures.
+PERSONNAGE ET POSES :
