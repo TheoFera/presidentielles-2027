@@ -10,6 +10,7 @@ export const minorLocomotionAssets = {
   'character-minor-riner-locomotion': { file: new URL('../../../assets/images/candidats/riner/riner-garde-v3.png', import.meta.url).href },
   'character-minor-riner_kimono-locomotion': { file: new URL('../../../assets/images/candidats/riner/riner-kimono-garde-v1.png', import.meta.url).href },
   'character-minor-edouard_philippe-locomotion': { file: new URL('../../../assets/images/candidats/edouard-philippe/edouard-philippe-garde-v1.png', import.meta.url).href },
+  'character-minor-villepin-locomotion': { file: new URL('../../../assets/images/candidats/villepin/villepin-garde-v1.png', import.meta.url).href },
   'character-minor-macron-locomotion': { file: new URL('../../../assets/images/candidats/macron/macron-garde-v2.png', import.meta.url).href },
   'character-minor-brigitte-locomotion': { file: new URL('../../../assets/images/candidats/brigitte/brigitte-garde-v1.png', import.meta.url).href },
   'character-minor-attal-guard-step': { file: new URL('../../../assets/images/candidats/attal/attal-pas-garde-v1.png', import.meta.url).href },
@@ -18,6 +19,7 @@ export const minorLocomotionAssets = {
   'character-minor-riner_kimono-guard-step': { file: new URL('../../../assets/images/candidats/riner/riner-kimono-pas-garde-v1.png', import.meta.url).href },
   'character-minor-durif-guard-step': { file: new URL('../../../assets/images/candidats/durif/durif-pas-garde-v1.png', import.meta.url).href },
   'character-minor-edouard_philippe-guard-step': { file: new URL('../../../assets/images/candidats/edouard-philippe/edouard-philippe-pas-garde-v1.png', import.meta.url).href },
+  'character-minor-villepin-guard-step': { file: new URL('../../../assets/images/candidats/villepin/villepin-pas-garde-v1.png', import.meta.url).href },
   'character-minor-macron-guard-step': { file: new URL('../../../assets/images/candidats/macron/macron-pas-garde-v1.png', import.meta.url).href },
   'character-minor-brigitte-guard-step': { file: new URL('../../../assets/images/candidats/brigitte/brigitte-pas-garde-v1.png', import.meta.url).href },
 };

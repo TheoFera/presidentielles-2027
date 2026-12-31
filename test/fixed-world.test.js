@@ -110,7 +110,7 @@ test('Les indications d’achat suivent la disponibilité réelle du candidat', 
 });
 
 test('Le tableau définit 18 contrôles, 6 meetings centraux et 3 instituts, sans hasard', () => {
-  const sim = make(), other = new GameSimulation(sim.config, 91);
+  const sim = make(), other = new GameSimulation(sim.config, 91, 'candidate:melenchon', {}, { lineupSeed: 42 }); // même équipe de candidats
   assert.deepEqual(sim.state.buildings, other.state.buildings); assert.equal(sim.state.buildings.length, 27);
   for (const zone of sim.state.world.subzones) {
     const sites = sim.state.buildings.filter(b => b.subzone_id === zone.id);
