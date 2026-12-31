@@ -11,5 +11,5 @@ Les photos de référence (`references/`) et les essais (`nouveau/`) restent en 
 ## Dominique de Villepin
 
 - `villepin-base-v2` (dans `assets/images/candidats/villepin/`) : `base.sh` avec la base de Macron comme gabarit et une photo en deuxième image. La v1 (cheveux trop longs et bouclés) est abandonnée.
-- `villepin-de-gaulle-v2` (dans `assets/images/pouvoirs/`, 2172×724) : ultime « La minute de silence », 4 figures. `CONSIGNE=consigne-general ./planche.sh villepin-de-gaulle-v1 macron-poudre-v1.png photo`, puis `CONSIGNE=consigne-retouche ./planche.sh villepin-de-gaulle-v2 villepin-de-gaulle-v1.png macron-poudre-v1.png` (une seule croix de Lorraine, étoiles des manches nettes, micro plus gros).
+- `villepin-de-gaulle-v4` (dans `assets/images/pouvoirs/`, 2172×724) : ultime « La minute de silence », 4 figures. `CONSIGNE=consigne-general ./planche.sh villepin-de-gaulle-v1 macron-poudre-v1.png photo`, puis `CONSIGNE=consigne-retouche ./planche.sh villepin-de-gaulle-v2 villepin-de-gaulle-v1.png macron-poudre-v1.png` (une seule croix de Lorraine, étoiles des manches nettes, micro plus gros). Les v3 et v4, faites de la même façon chacune à partir de la précédente, ne changent que la moustache : la v2 était trop carrée, la v3 trop fine.
 - `CONSIGNE=… ./planche.sh` choisit la consigne, comme dans `../boss-macron/`.
