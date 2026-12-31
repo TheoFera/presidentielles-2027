@@ -68,7 +68,7 @@ export const TRACKS = {
     melody: 'G5 - D5 - G5 - A5 - Bb5 - - - A5 - G5 - | Eb5 - G5 - Bb5 - C6 - D6 - - - C6 - Bb5 - | C6 - A5 - F5 - A5 - C6 - D6 - Eb6 - D6 - | D6 - - - A5 - F#5 - D5 - - - . . . .',
     kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
     layer: { shaker: true, perc: 'c.......c.....xx', echo: true } },
-  // Boss final, une musique par phase : marche du perron, palais aux doubles, duel contre Brigitte.
+  // Boss final, une musique par phase : marche du perron, palais de Jupiter, duel contre Brigitte.
   boss_perron: { bpm: 138, chords: ['Dm', 'C', 'Bb', 'A'], lead: 0.085, drivingBass: true, group: 'boss',
     melody: 'D5 - - - A4 - D5 - F5 - - - E5 - D5 - | C5 - - - G4 - C5 - E5 - - - D5 - C5 - | Bb4 - D5 - F5 - Bb5 - A5 - G5 - F5 - E5 - | A4 - C#5 - E5 - A5 - G5 - - - E5 - C#5 -',
     kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.x.',
@@ -391,7 +391,7 @@ export function soundCues(events = [], since, localId, faction, state = null) {
   return { cues, last };
 }
 
-const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSlap: 'slap', BossSplit: 'split', BossDoublePopped: 'pop', BossShockwave: 'shockwave', BossCrsWave: 'siren', BossReinforcements: 'whistle', BossContinue: 'ready', BossJupiter: 'split', BossJupiterAim: 'windup', BossLightning: 'thunder', BossJupiterLanded: 'land' };
+const BOSS_CUES = { BossFlashball: 'flashball', BossSlapWindup: 'windup', BossSlap: 'slap', BossShockwave: 'shockwave', BossCrsWave: 'siren', BossReinforcements: 'whistle', BossContinue: 'ready', BossJupiter: 'split', BossJupiterAim: 'windup', BossLightning: 'thunder', BossJupiterLanded: 'land' };
 /**
  * Bruitages du monde autour du joueur (combats des autres, sirènes, meetings adverses, ultimes, boss),
  * placés à gauche ou à droite selon leur position et plus faibles au loin. Hors de portée : ignorés.

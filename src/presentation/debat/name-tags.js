@@ -23,8 +23,6 @@ export function bossTagOpacity(memory, state, fighter, hz, alpha = 0) {
   if (state.tick < (memory.tick ?? 0)) memory.seen = null;
   memory.tick = state.tick; memory.seen ??= new Map();
   if (!memory.seen.has(fighter.id)) memory.seen.set(fighter.id, state.tick);
-  // Macron dédoublé : aucun des deux n'est nommé, sinon l'étiquette trahirait lequel est le vrai.
-  if (fighter.boss_double || fighter.faction_id === 'macron' && state.candidates.some(c => c.boss_double)) return 0;
   return tagOpacity((state.tick + alpha - memory.seen.get(fighter.id)) / hz);
 }
 
