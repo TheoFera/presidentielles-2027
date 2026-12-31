@@ -42,7 +42,7 @@ export function drawConfusedCandidates(renderer, state, ground) {
     // Les dernières fractions de seconde clignotent : le joueur sait que ses commandes vont revenir.
     if (left < .8 && Math.floor(time * 8) % 2) continue;
     ctx.save();
-    ctx.save(); ctx.translate(x, feet - h * .9); ctx.rotate(sway * .09); drawFrame(renderer, 3, h * .62); ctx.restore();
+    ctx.save(); ctx.translate(x, feet - h * 1.02); ctx.rotate(sway * .09); drawFrame(renderer, 3, h * .62); ctx.restore();
     const size = h * .13, y = feet - h * 1.42;
     ctx.lineJoin = 'round'; ctx.strokeStyle = '#23201e'; ctx.lineWidth = Math.max(2, h * .035);
     for (const [side, color] of [[-1, '#ff6a5c'], [1, '#5fb0ff']]) {
