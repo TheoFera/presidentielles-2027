@@ -3,9 +3,11 @@ import { npcHomeX, ringDelta, subzoneGap, wrap, zoneAt } from './world.js';
 import { distance, stableIdOrder } from './territory.js';
 import { releaseDonation } from './money.js';
 import { barrierBlockedPosition } from './minor-ultimates.js';
+import { isFrozen } from './minor-ultimate-catalog.js';
 import { visitNearbyNpcs, updateNpcProximity } from './npc-proximity.js';
 
 export function moveNpcTowards(simulation, npc, destination, speed) {
+  if (isFrozen(npc)) { npc.moving = false; return false; }
   if (npc.role === 'MILITANT') speed = Math.min(speed, simulation.config.prototype.movement.candidate_speed_units_per_second * Math.min(2, simulation.config.balance.physical_units.militant.max_player_speed_multiplier));
   const delta = combatDelta(simulation.state, npc.x, destination);
   const step = speed / simulation.hz;

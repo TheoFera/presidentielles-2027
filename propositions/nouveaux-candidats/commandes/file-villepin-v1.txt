@@ -1,0 +1,6 @@
+villepin-combat-v1 ../../assets/images/candidats/villepin/villepin-base-v2.png ../../assets/images/candidats/attal/attal-combat-v6.png
+villepin-movement-v1 ../../assets/images/candidats/villepin/villepin-base-v2.png ../../assets/images/candidats/attal/attal-movement-v6.png
+villepin-actions-v1 ../../assets/images/candidats/villepin/villepin-base-v2.png ../../assets/images/candidats/attal/attal-actions-v6.png
+villepin-garde-v1 ../../assets/images/candidats/villepin/villepin-base-v2.png ../../assets/images/candidats/attal/attal-garde-v7.png
+villepin-chutes-v1 ../../assets/images/candidats/villepin/villepin-base-v2.png ../../assets/images/candidats/attal/attal-chutes-v7.png
+villepin-pas-garde-v1 ../../assets/images/candidats/villepin/villepin-base-v2.png ../../assets/images/candidats/melenchon/melenchon-guard-step-v4.png

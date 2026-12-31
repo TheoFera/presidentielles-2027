@@ -77,9 +77,9 @@ test('Collection : une carte par candidat, styles à l’intérieur, compteurs c
   const { playerCard } = await import('../src/presentation/menus/player-card.js');
   const profile = { unlocked_minor_candidates: ['roussel'], unlocked_campaign_styles: { le_pen: ['le_pen_souverainiste', 'le_pen_zemmouriste'] } };
   const html = profileContent(profile);
-  // 3 candidats principaux, 7 petits candidats et 3 remplaçants (Durif, Riner, Édouard Philippe).
-  assert.equal(html.match(/class="collection-card/g).length, 13, 'une carte par candidat');
-  assert.deepEqual(collectionCounts(playerCard(profile)), { candidates: 4, candidateTotal: 13, styles: 4, styleTotal: 9 });
+  // 3 candidats principaux, 7 petits candidats et 4 remplaçants (Durif, Riner, Édouard Philippe, Villepin).
+  assert.equal(html.match(/class="collection-card/g).length, 14, 'une carte par candidat');
+  assert.deepEqual(collectionCounts(playerCard(profile)), { candidates: 4, candidateTotal: 14, styles: 4, styleTotal: 9 });
   const locked = collectionCardContent(playerCard(profile), 'le_pen', 'le_pen_gouvernement');
   assert.match(locked, /data-locked/);
   assert.match(locked, /aria-label="2 styles débloqués sur 3"/);

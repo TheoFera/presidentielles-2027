@@ -17,7 +17,7 @@ import { electionModel } from '../src/presentation/menus/election-results.js';
 // Attal reste à sa place (ses remplaçants Riner et Édouard Philippe ne sont pas tirés) : les tests suivent Attal.
 const make = (seed = 42) => {
   const config = campaignConfig(); config.balance.campaign_events.event_enabled = false;
-  Object.assign(config.balance.minor_candidates.appearance_chance, { riner: 0, edouard_philippe: 0 });
+  Object.assign(config.balance.minor_candidates.appearance_chance, { riner: 0, edouard_philippe: 0, villepin: 0 });
   return new GameSimulation(config, seed);
 };
 const minor = (sim, faction) => sim.state.candidates.find(c => c.faction_id === faction);
@@ -138,7 +138,7 @@ test('Listes de candidats : du plus au moins probable en campagne, Macron en der
   const { DEBATE_CANDIDATES, orderDebateCandidates } = await import('../src/presentation/debat/debate-selection.js');
   const config = campaignConfig();
   assert.deepEqual(orderByAppearance(config, ALL_FACTIONS), ['melenchon', 'le_pen', 'philippe', 'glucksmann', 'roussel', 'arthaud', 'retailleau',
-    'dupont_aignan', 'durif', 'attal', 'riner', 'edouard_philippe', 'macron']);
+    'dupont_aignan', 'attal', 'durif', 'riner', 'edouard_philippe', 'villepin', 'macron']);
   // Les chances réglées décident : un remplaçant plus probable que son titulaire passe devant lui.
   config.balance.minor_candidates.appearance_chance.durif = .8;
   orderDebateCandidates(config);

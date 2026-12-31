@@ -40,7 +40,7 @@ export function validateCampaignConfig(config){
  for(const key of ['surge','fire','zemmour','scarf','europe']){
    const power=config.balance.specials[key];if(!power||Object.entries(power).some(([field,value])=>typeof value==='number'&&(field==='knockback'?(!Number.isFinite(value)||value<0):!positive(value))))fail('ultime '+key);
  }
- for(const key of ['sausage','invisible','delivery','tools','barrier','satchel']){
+ for(const key of ['sausage','invisible','delivery','tools','barrier','satchel','silence']){
    const power=config.balance.minor_ultimates?.[key];
    if(!power||Object.values(power).some(value=>!positive(value)))fail('ultime secondaire '+key);
  }

@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.CAMPAIGN_TEST_NODE_MODULES ? path.join(process.env.CAMPAIGN_TEST_NODE_MODULES, 'playwright') : 'playwright');
 const config = campaignConfig();
 const scenes = [];
-config.balance.minor_candidates.appearance_chance = { durif: 0, riner: 1, edouard_philippe: 0 };
+config.balance.minor_candidates.appearance_chance = { durif: 0, riner: 1, edouard_philippe: 0, villepin: 0 };
 const run = (sim, seconds) => { for (let n = 0; n < Math.ceil(seconds * sim.hz); n++) { sim.state.tick++; beginCombatTick(sim); updateCombat(sim); } };
 function scene(label, kimono, act = () => {}) {
   const sim = new GameSimulation(config, 42), s = sim.state;

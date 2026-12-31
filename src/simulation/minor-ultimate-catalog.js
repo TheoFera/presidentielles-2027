@@ -9,6 +9,7 @@ export const MINOR_ULTIMATES = {
   durif: { kind: 'FLUTE', name: 'Flûte cosmique', summary: 'Une mélodie qui change les adversaires en lézards : ils ne peuvent plus frapper.' },
   riner: { kind: 'IPPON', name: 'Ippon', summary: 'Revêt son kimono : sa prochaine prise réussie met K.-O. d’un coup.' },
   edouard_philippe: { kind: 'WALL', name: 'Protection CRS', summary: 'Deux CRS l’encadrent et tiennent la ligne.' },
+  villepin: { kind: 'SILENCE', name: 'La minute de silence', summary: 'Devient le Général à son micro : les adversaires proches se figent pendant qu’il reprend des forces.' },
   macron: { kind: 'POWDER', name: 'Poudre de perlimpinpin', summary: 'Souffle une poudre dorée : l’adversaire touché a la gauche et la droite inversées.' },
 };
 
@@ -25,6 +26,9 @@ export const pendingSatchel = (state, actor) => state.powers.find(p => p.owner_i
 
 /** Transformé en lézard par la flûte de Durif : ne peut ni frapper ni lancer d'ultime, avance lentement. */
 export const isLizard = (actor, tick) => (actor?.combat?.lizard_until_tick ?? -1) > tick;
+
+/** Pendant « La minute de silence » de Villepin : figé debout (les adversaires proches) ou au micro (lui-même). */
+export const isFrozen = actor => !!actor?.combat?.frozen;
 
 /** Aveuglé par la poudre de perlimpinpin de Macron : sa gauche et sa droite sont inversées. */
 export const isConfused = (actor, tick) => (actor?.combat?.confused_until_tick ?? -1) > tick;

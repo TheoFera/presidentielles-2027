@@ -679,7 +679,7 @@ export class BossMatch {
     }
     if (s.tick < gun.aim_tick) return;
     // Frappé, il perd sa visée ; de près, il continue de viser (un tir à bout portant s’esquive en sautant).
-    if (macron.combat.stun_ticks > 0 || macron.combat.attack_id) { if (gun.lock_tick != null) this.resetGun(this.secondsToTicks(0.6)); return; }
+    if (macron.combat.stun_ticks > 0 || macron.combat.frozen || macron.combat.attack_id) { if (gun.lock_tick != null) this.resetGun(this.secondsToTicks(0.6)); return; }
     if (gun.lock_tick == null) {
       gun.firing = true;
       gun.lock_tick = s.tick + this.secondsToTicks(f.aim_seconds - f.lock_seconds); gun.fire_tick = s.tick + this.secondsToTicks(f.aim_seconds);
@@ -835,13 +835,13 @@ export class BossMatch {
     const attack = slap && s.attacks.find(a => a.id === slap.attack_id && brigitte.combat.attack_id === a.id);
     if (slap && !attack) {
       // Coup terminé, ou interrompu par un coup du joueur : seconde baffe sous 30 % de vie, sinon elle souffle.
-      if (slap.remaining > 1 && !slap.hit && !slap.interrupted && brigitte.combat.stun_ticks <= 0) { this.startSlap(sim, brigitte, player, slap.remaining - 1, r.windup_seconds * 0.55); return; }
+      if (slap.remaining > 1 && !slap.hit && !slap.interrupted && brigitte.combat.stun_ticks <= 0 && !brigitte.combat.frozen) { this.startSlap(sim, brigitte, player, slap.remaining - 1, r.windup_seconds * 0.55); return; }
       b.slap = null; b.slap_ready_tick = s.tick + this.secondsToTicks(slap.hit ? r.cooldown_seconds : r.recovery_seconds);
       return;
     }
     if (!slap) {
       brigitte.axis = 0;
-      if (brigitte.combat.stun_ticks > 0 || brigitte.combat.hitstop_ticks > 0 || airborne(brigitte) || brigitte.combat.attack_id) return;
+      if (brigitte.combat.frozen || brigitte.combat.stun_ticks > 0 || brigitte.combat.hitstop_ticks > 0 || airborne(brigitte) || brigitte.combat.attack_id) return;
       brigitte.facing = Math.sign(d) || brigitte.facing;
       if (Math.abs(d) > r.range_units - 0.4) { brigitte.axis = Math.sign(d); return; }
       if (s.tick < b.slap_ready_tick) return;

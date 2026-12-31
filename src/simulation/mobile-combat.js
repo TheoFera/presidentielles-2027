@@ -17,7 +17,7 @@ export function actionAllowed(sim, c, allowCharge = false, ignorePurchase = fals
   const recovering = attack && attack.kind !== 'SPECIAL' && attack.elapsed_ticks >= attack.windup_ticks + attack.active_ticks;
   return !!c && !c.eliminated && !c.is_ko && c.campaign_active && !c.campaign_debate_id && !c.crisis_meeting_id
     && !sim.state.campaign_style_selection && !c.style_hold && !c.style_interaction_held && (ignorePurchase || !c.purchase_hold) && !c.interaction_locked
-    && !(allowCharge ? c.dash_active || c.combat.stun_ticks || c.combat.attack_id && !recovering : interrupted(c)) && Math.abs(c.combat.knockback_velocity) <= 0.02;
+    && !(allowCharge ? c.combat.frozen || c.dash_active || c.combat.stun_ticks || c.combat.attack_id && !recovering : interrupted(c)) && Math.abs(c.combat.knockback_velocity) <= 0.02;
 }
 const clearDashBuffer = c => { c.dash_buffer_direction = 0; c.dash_buffer_until_tick = -1; };
 export function requestDash(sim, c, direction, buffered = false) {

@@ -14,11 +14,11 @@ import { activateUltimate, beginCombatTick, updateCombat, requestAttack } from '
 import { requestDash } from '../../src/simulation/mobile-combat.js';
 
 const faction = process.argv[2] || 'durif';
-const NAMES = { durif: 'Sylvain Durif', riner: 'Teddy Riner', edouard_philippe: 'Édouard Philippe', philippe: 'David Lisnard', macron: 'Emmanuel Macron' };
+const NAMES = { durif: 'Sylvain Durif', riner: 'Teddy Riner', edouard_philippe: 'Édouard Philippe', philippe: 'David Lisnard', villepin: 'Dominique de Villepin', macron: 'Emmanuel Macron' };
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.CAMPAIGN_TEST_NODE_MODULES ? path.join(process.env.CAMPAIGN_TEST_NODE_MODULES, 'playwright') : 'playwright');
 const config = campaignConfig(), hz = config.balance.simulation_architecture.fixed_tick_hz;
-config.balance.minor_candidates.appearance_chance = { durif: 1, riner: faction === 'edouard_philippe' ? 0 : 1, edouard_philippe: faction === 'edouard_philippe' ? 1 : 0 };
+config.balance.minor_candidates.appearance_chance = { durif: 1, riner: faction === 'edouard_philippe' ? 0 : 1, edouard_philippe: faction === 'edouard_philippe' ? 1 : 0, ...(faction === 'villepin' ? { durif: 0, villepin: 1 } : { villepin: 0 }) };
 const balance = config.balance.candidate_combat, fps = 15;
 const output = path.resolve('artifacts/animations-candidats'), images = path.join(output, `images-${faction}`);
 await rm(images, { recursive: true, force: true }); await mkdir(images, { recursive: true });

@@ -32,7 +32,7 @@ const configFor = faction => {
   if (!configs.has(faction)) {
     const c = campaignConfig();
     c.balance.minor_candidates.appearance_chance = { durif: faction === 'durif' ? 1 : 0, riner: faction === 'riner' ? 1 : 0,
-      edouard_philippe: faction === 'edouard_philippe' ? 1 : 0 };
+      edouard_philippe: faction === 'edouard_philippe' ? 1 : 0, villepin: faction === 'villepin' ? 1 : 0 };
     configs.set(faction, c);
   }
   return configs.get(faction);
@@ -551,4 +551,60 @@ test('Poudre : sur téléphone, le nuage et les étoiles se dessinent avec de vr
   match.step([{ type: 'ActivateUltimate', candidateId: macron.id }]);
   for (let i = 0; i < match.hz * 2; i++) { match.step(); drawMinorUltimateEffects(renderer, s); }
   assert.ok(drawn > 20);
+});
+
+// « La minute de silence » de Villepin.
+test('Villepin : les adversaires proches se figent, il reprend 35 points de vie, puis tout redevient normal', () => {
+  const { sim, owner, target } = setup('villepin'), b = configFor('villepin').balance.minor_ultimates.silence;
+  target.x = 102; owner.resistance = 40; target.axis = -1; requestAttack(sim, target, -1);
+  activateUltimate(sim, owner);
+  assert.equal(owner.combat.frozen, true); assert.equal(target.combat.frozen, true);
+  assert.ok(movementBlocked(target)); assert.ok(movementBlocked(owner));
+  tick(sim, 15);
+  assert.ok(owner.resistance > 40 && owner.resistance < 75, 'La vie remonte peu à peu');
+  requestAttack(sim, target, -1); tick(sim);
+  assert.equal(sim.state.attacks.some(a => a.owner_id === target.id), false, 'Figé, il ne peut pas frapper');
+  tick(sim, Math.ceil(b.speech_seconds * sim.hz) - 16);
+  assert.ok(Math.abs(owner.resistance - 75) < 1e-6);
+  assert.equal(owner.combat.frozen, false); assert.equal(target.combat.frozen, false);
+  tick(sim, 30); assert.equal(sim.state.powers.length, 0);
+});
+
+test('Villepin : un adversaire resté loin peut venir le frapper et coupe le discours', () => {
+  const { sim, owner, target } = setup('villepin'), near = sim.state.candidates.find(c => c.faction_id === 'melenchon');
+  target.x = 112; near.x = 98; owner.resistance = 40;
+  activateUltimate(sim, owner); tick(sim, 20);
+  assert.ok(!target.combat.frozen); assert.equal(near.combat.frozen, true);
+  target.x = 101; const before = owner.resistance;
+  assert.ok(hit(sim, target, owner, { kind: 'CANDIDATE', step: 1, damage: 5, knockback: 0 }, 'attack:test'));
+  tick(sim);
+  assert.equal(owner.combat.frozen, false); assert.equal(near.combat.frozen, false, 'Les autres sont libérés aussi');
+  tick(sim, 40); assert.equal(owner.resistance, before - 5, 'Plus aucune guérison après le coup');
+});
+
+test('Villepin : battu en plein discours, il ne laisse personne figé', () => {
+  const { sim, owner, target } = setup('villepin'); target.x = 102;
+  activateUltimate(sim, owner); tick(sim, 5); assert.equal(target.combat.frozen, true);
+  hit(sim, sim.state.candidates.find(c => c.faction_id === 'melenchon'), owner, { kind: 'CANDIDATE', ranged: true, one_shot: true, damage: 100, knockback: 0 }, 'attack:test');
+  tick(sim, 2); assert.equal(owner.is_ko, true); assert.equal(target.combat.frozen, false);
+});
+
+test('Villepin : l’ordinateur garde la minute de silence pour quand il est blessé', () => {
+  const { sim, owner, target } = setup('villepin'), wants = () => {
+    for (let t = 0; t < 60; t++) { sim.state.tick++; if (aiCombatCommands(sim.state, configFor('villepin'), owner, target).some(c => c.type === 'ActivateUltimate')) return true; }
+    return false;
+  };
+  owner.resistance = 100; assert.equal(wants(), false);
+  owner.resistance = 50; assert.equal(wants(), true);
+});
+
+test('Villepin : figé, on ne fait plus éclater un cartable déjà lancé et un plongeon retombe droit', () => {
+  const { sim, owner, target } = setup('villepin'), attal = sim.state.candidates.find(c => c.faction_id === 'attal');
+  attal.x = 104; attal.facing = -1; attal.special_charge = config.balance.special_charge.required_points;
+  activateUltimate(sim, attal); tick(sim, 12);
+  assert.equal(ultimateBlockedReason(sim, attal), null, 'Le cartable est prêt à éclater');
+  Object.assign(target.combat, { jump_tick: sim.state.tick - 5, jump_base: 0, height: .9, dive_tick: sim.state.tick }); target.x = 103; target.facing = -1;
+  activateUltimate(sim, owner);
+  assert.match(ultimateBlockedReason(sim, attal), /silence/);
+  tick(sim, 20); assert.equal(target.x, 103); assert.equal(target.combat.height, 0);
 });

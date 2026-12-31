@@ -1,5 +1,6 @@
 import { drawMinorExplosion } from './minor-explosions.js';
 import { minorUltimateAtlases } from './minor-ultimate-art.js';
+import { drawGeneral, speaking } from './silence-speech.js';
 import { drawPowder, drawConfusedCandidates } from './macron-powder.js';
 import { prepareAtlasFrames } from '../personnages/minor-sprite-images.js';
 import { minorCombatAtlases } from '../personnages/minor-animation-sprites.js';
@@ -64,6 +65,7 @@ export function drawMinorUltimateCandidate(renderer, entity, x, state) {
   const hz = renderer.config.balance.simulation_architecture.fixed_tick_hz;
   const attack = state.attacks.find(a => a.id === entity.combat.attack_id);
   const power = state.powers.find(p => p.owner_id === entity.id && p.expires_tick > state.tick);
+  if (speaking(power, state.tick)) return drawGeneral(renderer, entity, x, state, power);
   const gesture = power && !entity.dash_active && (!attack || attack.kind === 'SPECIAL')
     && (power.kind !== 'TOOLS' || entity.combat.jump_tick == null)
     ? minorUltimateGesture(power, state.tick, hz, renderer.config.balance.minor_ultimates, Math.abs(combatDelta(state, power.x, entity.x))) : null;
@@ -135,6 +137,8 @@ export function drawMinorUltimateEffects(renderer, state) {
     }
     if (p.kind === 'POWDER') { drawPowder(renderer, p, state, ground, b.powder); continue; }
     if (p.kind === 'FLUTE') { drawFluteNotes(renderer, p, state, x, ground, age); continue; }
+    // Villepin devient le Général, puis redevient lui-même : le même nuage aux deux bouts du discours.
+    if (p.kind === 'SILENCE') { drawKimonoPuff(renderer, state, p, speaking(p, state.tick) ? age : (state.tick - p.speech_end_tick) / hz, ground); continue; }
     // Riner enfile son kimono, Édouard Philippe son costume de super-héros, dans le même nuage.
     if (p.kind === 'IPPON' || p.kind === 'EUROPE' && state.candidates.find(c => c.id === p.owner_id)?.minor) { drawKimonoPuff(renderer, state, p, age, ground); continue; }
     if (p.kind === 'SAUSAGE') {
