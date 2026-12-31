@@ -406,5 +406,18 @@ export const MINOR_ATLASES = {
         1379
       ]
     ]
+  },
+  "villepin": {
+    "referenceHeight": 1200,
+    "frames": [
+      [
+        265,
+        42,
+        690,
+        1200,
+        755,
+        1242
+      ]
+    ]
   }
 };

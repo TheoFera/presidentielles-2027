@@ -543,7 +543,7 @@
       "name": "Nicolas Dupont-Aignan",
       "subzone_id": "periurbain_c",
       "site_id": "site:periurbain_c",
-      "alternates": [{ "faction_id": "durif", "name": "Sylvain Durif" }]
+      "alternates": [{ "faction_id": "durif", "name": "Sylvain Durif" }, { "faction_id": "villepin", "name": "Dominique de Villepin" }]
     },
     {
       "faction_id": "retailleau",

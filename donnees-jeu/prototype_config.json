@@ -104,6 +104,7 @@
       "durif": { "name": "Durif", "symbol": "S", "color": "#c9b26b" },
       "riner": { "name": "Riner", "symbol": "J", "color": "#2f6fd1" },
       "edouard_philippe": { "name": "Philippe", "symbol": "E", "color": "#3d7ed8" },
+      "villepin": { "name": "Villepin", "symbol": "V", "color": "#8f7bb8" },
       "macron": { "name": "Macron", "symbol": "M", "color": "#1f3b73" }
     },
     "infrastructure": {

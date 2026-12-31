@@ -16,6 +16,7 @@ export const MINOR_SPRITES = {
   durif: 'assets/images/candidats/durif/durif-base-v2.png',
   riner: 'assets/images/candidats/riner/riner-base-v3.png',
   edouard_philippe: 'assets/images/candidats/edouard-philippe/edouard-philippe-base-v1.png',
+  villepin: 'assets/images/candidats/villepin/villepin-base-v2.png',
   macron: 'assets/images/candidats/macron/macron-base-v2.png',
   brigitte: 'assets/images/candidats/brigitte/brigitte-base-v1.png',
 };

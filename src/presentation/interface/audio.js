@@ -230,6 +230,8 @@ function playCue(v, name, t, bus) {
     // Poudre de perlimpinpin : long souffle et grelots ; puis tête qui tourne (notes qui montent et redescendent).
     case 'powder': v.sweep(t, 0.55, 0.16, bus, 'bandpass', 900, 3200, 0.2); ['B6', 'E7', 'G#7', 'B7'].forEach((note, i) => v.tone(f(n(note)), t + 0.35 + i * 0.05, 0.16, 'sine', 0.05, bus)); break;
     case 'confused': [520, 700, 520, 700, 460].forEach((hz, i) => v.tone(hz, t + i * 0.08, 0.1, 'triangle', 0.1, bus, 0, hz * 0.8)); break;
+    // Minute de silence : les quatre coups de timbale de la radio de Londres, sur un léger souffle de poste.
+    case 'speech': [[0, .16], [.24, .16], [.48, .16], [.72, .5]].forEach(([d, length]) => { v.tone(98, t + d, length, 'sine', 0.4, bus, 0, 88); v.burst(t + d, 0.05, 0.12, bus, 'lowpass', 500); }); v.burst(t, 1.3, 0.025, bus, 'bandpass', 2400, 0.1); break;
     // Éclair de Jupiter : claquement sec, puis grondement.
     case 'thunder': v.burst(t, 0.09, 0.4, bus, 'highpass', 2200, 0.001); v.kick(t + 0.02, bus, 0.5); v.burst(t + 0.05, 0.8, 0.28, bus, 'lowpass', 420, 0.01); break;
     // Boss final.
@@ -278,9 +280,9 @@ function playCue(v, name, t, bus) {
   }
 }
 // Durée à calculer pour chaque bruitage (la fin silencieuse est retirée).
-const CUE_SECONDS = { rotor: 2.8, thunder: 1, powder: 0.8, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8, charge: 0.9 };
+const CUE_SECONDS = { rotor: 2.8, thunder: 1, powder: 0.8, speech: 1.6, siren: 1.6, ippon: 1.3, explosion: 1.1, cheer: 1.1, reveal: 1, 'ultimate-ready': 1.2, news: 0.7, ko: 0.8, poll: 0.8, charge: 0.9 };
 export const CUES = ['ui', 'coin', 'cash', 'recruit', 'build', 'purchase', 'poll', 'cheer', 'crowd', 'ovation', 'ovation-ultimate', 'ovation-ko', 'hit', 'hit-second', 'hit-heavy', 'hurt', 'dash-empty', 'ko', 'ultimate', 'ultimate-ready', 'news', 'reveal', 'shutter', 'rotor', 'tick', 'tick-final',
-  'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'powder', 'confused', 'thunder', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
+  'siren', 'whistle', 'slam', 'explosion', 'ippon', 'lizard', 'powder', 'confused', 'speech', 'thunder', 'flashball', 'windup', 'slap', 'split', 'pop', 'shockwave',
   'swing', 'swing-heavy', 'swing-small', 'dive', 'charge', 'ready', 'dodge', 'jump', 'land', 'fall', 'clank', 'rustle', 'warning', 'hit-charged', 'charged-h', 'charged-f', 'effort-h', 'effort-f', 'pain-h', 'pain-f', 'scuffle', 'thud', 'dash', 'talk', 'rally', 'equip', 'coin-drop', 'bell', 'scooter', 'press', 'respawn', 'special', ...Object.keys(JINGLES).map(name => `jingle:${name}`)];
 function cueSeconds(name) {
   if (!name.startsWith('jingle:')) return CUE_SECONDS[name] ?? 0.6;
@@ -322,7 +324,7 @@ const OWN_CUES = {
   BardellaGuardianTriggered: 'clank', CandidateTeleported: 'split',
 };
 // Ultimes qui ont leur propre bruitage ; les autres gardent le son commun.
-const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', CHAINSAW: 'dash', BARDELLA: 'clank', BARRIER: 'clank', POWDER: 'powder' };
+const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', CHAINSAW: 'dash', BARDELLA: 'clank', BARRIER: 'clank', POWDER: 'powder', SILENCE: 'speech' };
 // Les prises de voix suivent la silhouette affichée, transformation comprise.
 const fighterVoice = actor => !actor.bardella_form && ['le_pen', 'arthaud', 'brigitte'].includes(actor.faction_id) ? 'f' : 'h';
 /**

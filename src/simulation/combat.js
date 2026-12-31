@@ -49,7 +49,7 @@ export function attackInput(sim, actor, type) {
     return;
   }
   if (!actor.campaign_active || actor.is_ko || actor.eliminated || actor.campaign_debate_id || actor.crisis_meeting_id && type !== 'Jump'
-    || c.stun_ticks || chainsawActive(sim.state, actor)) return;
+    || c.stun_ticks || c.frozen || chainsawActive(sim.state, actor)) return;
   // Le saut interrompt un coup, sauf la réception d’un plongeon (sinon, plongeons à l’infini).
   const diveRecovery = sim.state.attacks.some(a => a.id === c.attack_id && a.kind === 'DIVE');
   if (type === 'Jump' && !airborne(actor) && !diveRecovery && Math.abs(c.knockback_velocity) <= 0.02) {
@@ -216,6 +216,7 @@ export function ultimateBlockedReason(sim, actor) {
   const satchel = pendingSatchel(sim.state, actor);
   if (satchel) return actor.combat.stun_ticks > 0 ? 'Personnage étourdi : attends de reprendre le contrôle.' : satchel.launched ? null : 'Lancer du cartable en cours.';
   if (actor.combat.lizard) return 'Transformé en lézard : attends de retrouver forme humaine.';
+  if (actor.combat.frozen) return 'Minute de silence : attends la fin du discours.';
   if (actor.bardella_guardian_armed) return 'Bardellisation déjà armée : elle se déclenchera au prochain KO.';
   if (activeCampaignStyle(sim.config, actor).ultimate.kind === 'BARDELLA' && actor.bardellisation_used) return 'Bardellisation déjà utilisée pour cette vie.';
   if (actor.ultimate_effect) return 'Un effet d’ultime est encore actif.';

@@ -26,6 +26,7 @@ const MINOR_ONLY_ASSETS = {
   durif: ['ultimate-minor-lezard', 'ultimate-minor-durif-flute'],
   riner: ['ultimate-minor-riner-ippon'],
   macron: ['ultimate-minor-macron-poudre', 'ultimate-minor-poudre-effets'],
+  villepin: ['ultimate-minor-villepin-general'],
 };
 const OPTIONAL_FACTIONS = [...MINOR_FACTIONS, 'brigitte'];
 

@@ -80,7 +80,7 @@ Nom de la version dans la Play Console : **1.0.9**. Notes de mise à jour à cop
 <fr-FR>
 Une fois élu, une dernière épreuve vous attend…
 David Lisnard remplace Édouard Philippe, avec trois styles et leurs ultimes.
-Nouveaux rivaux tirés au hasard : Sylvain Durif, Teddy Riner, Édouard Philippe.
+Nouveaux rivaux tirés au hasard : Durif, Riner, Édouard Philippe, Villepin.
 Un personnage mystère à débloquer en Débat télé.
 Nouvelles musiques et bruitages, volumes réglables.
 Nouvel écran d'accueil.

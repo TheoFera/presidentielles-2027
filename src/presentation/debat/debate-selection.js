@@ -10,7 +10,7 @@ import { prepareMinorFrames, preparedMinorFrames, prepareAtlasFrames } from '../
 const MINOR_NAMES = [
   ['Raphaël Glucksmann', 'Glucksmann'], ['Fabien Roussel', 'Roussel'], ['Nathalie Arthaud', 'Arthaud'],
   ['Nicolas Dupont-Aignan', 'Dupont-Aignan'], ['Bruno Retailleau', 'Retailleau'], ['Gabriel Attal', 'Attal'],
-  ['Sylvain Durif', 'Durif'], ['Teddy Riner', 'Riner'], ['Édouard Philippe', 'Philippe'], ['Emmanuel Macron', 'Macron'],
+  ['Sylvain Durif', 'Durif'], ['Teddy Riner', 'Riner'], ['Édouard Philippe', 'Philippe'], ['Dominique de Villepin', 'Villepin'], ['Emmanuel Macron', 'Macron'],
 ];
 export const DEBATE_CANDIDATES = [...CANDIDATES, ...MINOR_FACTIONS.map((id, i) => ({ id, name: MINOR_NAMES[i][0], short: MINOR_NAMES[i][1], minor: true }))];
 /** Range toutes les listes de candidats (Débat télé, collection du profil…) du plus au moins probable à rencontrer

@@ -117,7 +117,7 @@ function validateMinorPower(p, state, check, fail) {
   const { integer, finite, position } = check;
   const ids = values => Array.isArray(values) && values.every(id => typeof id === 'string') && new Set(values).size === values.length;
   const owner = state.candidates.find(c => c.id === p.owner_id);
-  const kinds = { roussel: 'SAUSAGE', dupont_aignan: 'INVISIBLE', glucksmann: ['EUROPE', 'DELIVERY'], arthaud: 'TOOLS', retailleau: 'BARRIER', attal: 'SATCHEL', durif: 'FLUTE', riner: 'IPPON', macron: 'POWDER' };
+  const kinds = { roussel: 'SAUSAGE', dupont_aignan: 'INVISIBLE', glucksmann: ['EUROPE', 'DELIVERY'], arthaud: 'TOOLS', retailleau: 'BARRIER', attal: 'SATCHEL', durif: 'FLUTE', riner: 'IPPON', macron: 'POWDER', villepin: 'SILENCE' };
   if (![kinds[owner?.faction_id]].flat().includes(p.kind) || !position(p.x) || ![-1, 1].includes(p.direction)) fail('ultime secondaire incohérent');
   if (p.kind === 'SAUSAGE' && (!finite(p.height) || !finite(p.travelled) || typeof p.returning !== 'boolean'
     || p.launch_tick != null && !integer(p.launch_tick) || p.launched != null && typeof p.launched !== 'boolean'
@@ -126,6 +126,7 @@ function validateMinorPower(p, state, check, fail) {
     || ['turn_tick', 'catch_started_tick'].some(key => p[key] != null && (!integer(p[key]) || p[key] > state.tick))
     || ['launch_height', 'catch_start_distance'].some(key => p[key] != null && !finite(p[key]))
     || ![p.hit_ids, p.return_hit_ids, p.carried_ids].every(ids))) fail('saucisse invalide');
+  if (p.kind === 'SILENCE' && (!integer(p.speech_end_tick) || p.speech_end_tick < p.started_tick || !finite(p.healed) || !ids(p.frozen_ids))) fail('discours invalide');
   if (p.kind === 'DELIVERY' && (!Array.isArray(p.impacts) || p.impacts.length !== 3 || p.impacts.some(drop => !position(drop.x) || !integer(drop.tick) || typeof drop.done !== 'boolean'
     || drop.launch_tick != null && (!integer(drop.launch_tick) || drop.launch_tick < p.started_tick || drop.launch_tick >= drop.tick)))) fail('livraison invalide');
   if (p.kind === 'BARRIER' && (!finite(p.base_height) || !integer(p.fall_tick) || !ids(p.hit_ids))) fail('mur invalide');

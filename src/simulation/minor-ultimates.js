@@ -1,7 +1,8 @@
+import { isPress } from './press-rules.js';
 import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit } from './combat-state.js';
 import { combatDelta, combatPosition } from './combat-geometry.js';
 import { MINOR_ULTIMATE_KINDS, pendingSatchel, invisibleToEnemies } from './minor-ultimate-catalog.js';
-import { landingHeight, surfaceBelow } from './combat-actions.js';
+import { cancelCharge, landingHeight, surfaceBelow } from './combat-actions.js';
 
 const settings = sim => sim.config.balance.minor_ultimates;
 const seconds = (sim, value) => sim.secondsToTicks(value);
@@ -80,12 +81,56 @@ export function startMinorUltimate(sim, owner, power) {
       power.expires_tick = power.launch_tick + seconds(sim, b.powder.range / b.powder.speed) + 1;
       owner.combat.rooted_until_tick = power.launch_tick + seconds(sim, b.powder.lower_seconds);
       owner.combat.rooted = true; break;
+    case 'SILENCE': {
+      // Villepin devient le Général : lui parle, les adversaires déjà proches l'écoutent sans bouger.
+      // Celui qui était resté loin peut venir le frapper et couper le discours.
+      power.speech_end_tick = tick + seconds(sim, b.silence.speech_seconds);
+      power.expires_tick = power.speech_end_tick + seconds(sim, b.silence.return_seconds);
+      power.healed = 0;
+      power.frozen_ids = combatActors(sim.state).filter(t => enemies(owner, t) && !isPress(t) && !['KARCHER', 'CHAINSAW'].includes(t.ultimate_effect?.kind)
+        && Math.abs(delta(sim, owner.x, t.x)) <= b.silence.radius).map(t => t.id);
+      owner.combat.frozen = true;
+      for (const id of power.frozen_ids) freeze(sim, findCombatActor(sim.state, id));
+      break;
+    }
     case 'IPPON':
       power.expires_tick = tick + seconds(sim, b.ippon.duration_seconds);
       owner.ultimate_effect = { kind: power.kind, expires_tick: power.expires_tick }; break;
     default: return false;
   }
   return true;
+}
+
+/** Figé debout : il lâche son coup, sa charge ou son esquive en cours. */
+function freeze(sim, actor) {
+  cancelCharge(actor);
+  sim.state.attacks = sim.state.attacks.filter(a => a.owner_id !== actor.id);
+  Object.assign(actor.combat, { frozen: true, attack_id: null, buffer_until_tick: -1, requested_direction: null });
+  if (actor.role !== 'CANDIDAT') return;
+  actor.dash_active = false; actor.dash_until_tick = 0; actor.dash_invulnerable_until_tick = 0;
+  actor.dash_buffer_direction = 0; actor.dash_buffer_until_tick = -1; actor.purchase_hold = null;
+}
+
+/** Le Général parle : la vie remonte peu à peu ; un coup reçu coupe le discours et la guérison. */
+function updateSilence(sim, owner, p) {
+  const b = settings(sim).silence, tick = sim.state.tick;
+  if (tick > p.speech_end_tick) return;
+  if (owner.combat.stun_ticks > 0) {
+    p.speech_end_tick = tick; p.expires_tick = tick + seconds(sim, b.return_seconds);
+    sim.emit('SpeechInterrupted', { candidate_id: owner.id });
+    return;
+  }
+  const due = b.heal * (tick - p.started_tick) / Math.max(1, p.speech_end_tick - p.started_tick), gain = due - p.healed;
+  p.healed = due;
+  if (sim.state.debate_bounds) owner.debate_hp = Math.min(owner.debate_initial_hp, owner.debate_hp + gain);
+  else owner.resistance = Math.min(sim.config.balance.candidate_combat.resistance_max, owner.resistance + gain);
+}
+
+/** Qui est figé maintenant : recalculé à chaque pas, donc personne ne le reste si le discours disparaît. */
+function refreshFrozen(state) {
+  const frozen = new Set();
+  for (const p of state.powers) if (p.kind === 'SILENCE' && state.tick < p.speech_end_tick) { frozen.add(p.owner_id); for (const id of p.frozen_ids) frozen.add(id); }
+  for (const actor of combatActors(state)) if (actor.combat && (actor.combat.frozen || frozen.size)) actor.combat.frozen = frozen.has(actor.id);
 }
 
 function impact(sim, owner, target, power, damage, knockback, extra = {}) {
@@ -196,6 +241,7 @@ export function updateMinorUltimates(sim) {
     if (p.kind === 'SATCHEL') updateSatchel(sim, owner, p);
     if (p.kind === 'FLUTE') updateFlute(sim, owner, p);
     if (p.kind === 'POWDER') updatePowder(sim, owner, p);
+    if (p.kind === 'SILENCE') updateSilence(sim, owner, p);
     if (p.kind === 'DELIVERY') for (const drop of p.impacts) {
       if (drop.done || state.tick < drop.tick) continue;
       drop.done = true;
@@ -223,6 +269,7 @@ export function updateMinorUltimates(sim) {
     if (actor.ultimate_effect?.kind === 'INVISIBLE' && actor.ultimate_effect.expires_tick <= state.tick) revealCandidateAtExpiry(actor, state.tick);
   }
   state.powers = state.powers.filter(p => p.expires_tick > state.tick);
+  refreshFrozen(state);
 }
 
 function revealCandidateAtExpiry(actor, tick) { actor.ultimate_effect = null; actor.reveal_tick = tick; }

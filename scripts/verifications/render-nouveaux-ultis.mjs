@@ -11,7 +11,7 @@ import { activateUltimate, beginCombatTick, updateCombat, requestAttack } from '
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.CAMPAIGN_TEST_NODE_MODULES ? path.join(process.env.CAMPAIGN_TEST_NODE_MODULES, 'playwright') : 'playwright');
 const config = campaignConfig();
-config.balance.minor_candidates.appearance_chance = { durif: 0, riner: 0, edouard_philippe: 1 };
+config.balance.minor_candidates.appearance_chance = { durif: 0, riner: 0, edouard_philippe: 1, villepin: 0 };
 const scenes = [];
 const run = (sim, seconds) => { for (let n = 0; n < Math.ceil(seconds * sim.hz); n++) { sim.state.tick++; beginCombatTick(sim); updateCombat(sim); } };
 function scene(label, faction, style, ulti, act = () => {}) {

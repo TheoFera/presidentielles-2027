@@ -11,6 +11,9 @@ const READING = {
   Difficile: { combo: 0.85, punish: 0.6, dive: 0.7, avoid: 0.5 },
 };
 
+/** Points de vie perdus, en campagne comme en débat. */
+const missingHealth = (state, config, c) => state.debate_bounds ? c.debate_initial_hp - c.debate_hp : config.balance.candidate_combat.resistance_max - c.resistance;
+
 export function aiAttackRange(config,c) {
   const range=c.ultimate_effect?.kind==='SCARF'?config.balance.specials.scarf.range:c.ultimate_effect?.kind==='TOOLS'?config.balance.minor_ultimates.tools.range:config.balance.candidate_combat.light_range;
   return range+config.balance.candidate_combat.target_radius*0.5;
@@ -72,7 +75,9 @@ export function aiCombatCommands(state, config, c, target, tempo = 1) {
   const kind = activeCampaignStyle(config, c)?.ultimate.kind;
   const ready = kind && c.special_charge >= config.balance.special_charge.required_points && !c.ultimate_effect
     && !c.bardella_guardian_armed && !(kind === 'BARDELLA' && c.bardellisation_used)
-    && !c.purchase_hold && Math.abs(c.combat.knockback_velocity) <= 0.02;
+    && !c.purchase_hold && Math.abs(c.combat.knockback_velocity) <= 0.02
+    // La minute de silence rend de la vie : inutile de la lancer en pleine forme.
+    && (kind !== 'SILENCE' || missingHealth(state, config, c) >= config.balance.minor_ultimates.silence.heal * .7);
   if (ready && !satchel && (close || Math.abs(d) <= settings.detection_range && ['WAVE', 'HOLOGRAMS', 'SURGE', 'ZEMMOUR', 'BARDELLA', 'FIRE', 'KARCHER', 'CHAINSAW', ...MINOR_ULTIMATE_KINDS].includes(kind))) {
     // Une vague ou une invocation doit partir du bon côté, même à l’arrêt.
     if (c.facing !== direction) result[2].axis = direction;

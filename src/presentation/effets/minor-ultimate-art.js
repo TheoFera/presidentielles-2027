@@ -13,6 +13,7 @@ export const minorUltimateAssets = {
   'ultimate-minor-durif-flute': { file: new URL('../../../assets/images/pouvoirs/durif-flute-v3.png', import.meta.url).href },
   'ultimate-minor-macron-poudre': { file: new URL('../../../assets/images/pouvoirs/macron-poudre-v1.png', import.meta.url).href },
   'ultimate-minor-poudre-effets': { file: new URL('../../../assets/images/pouvoirs/poudre-effets-v1.png', import.meta.url).href },
+  'ultimate-minor-villepin-general': { file: new URL('../../../assets/images/pouvoirs/villepin-de-gaulle-v4.png', import.meta.url).href },
   'ultimate-minor-riner-ippon': { file: new URL('../../../assets/images/pouvoirs/riner-ippon-v3.png', import.meta.url).href },
 };
 
@@ -62,3 +63,9 @@ export const LIZARD_ATLAS = { sprite: 'ultimate-minor-lezard', referenceWidth: 3
 // serait libérée après découpe sur téléphone, et la dessiner arrêterait la partie.
 export const POWDER_EFFECTS = { sprite: 'ultimate-minor-poudre-effets',
   frames: [[138,264,267,196],[623,214,383,296],[1126,175,463,374],[1677,223,447,277]] };
+
+// Villepin devenu le Général : quatre poses (feuille, parle, bras levé, main sur le cœur) et son micro, détaché d'elles.
+// À part, comme la poudre : dessinés depuis l'image entière. `head` aligne les quatre têtes, le micro ne bouge pas.
+export const GENERAL_ATLAS = { sprite: 'ultimate-minor-villepin-general', standingHeight: 697, feet: 713,
+  mic: [367, 150, 112, 559], center: 246,
+  frames: [[96, 16, 273, 697], [625, 16, 300, 696], [1119, 16, 351, 696], [1700, 16, 302, 696]], head: [0, 529, 1070, 1610] };

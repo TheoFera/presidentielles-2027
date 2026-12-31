@@ -24,6 +24,7 @@ export const MINOR_LOOKS = {
   macron: { name: 'Macron', fullName: 'Emmanuel Macron', suit: '#1e2638', shirt: '#f5f5f2', accent: '#1f3b73', hair: '#6b4f3a', hairStyle: 'short', build: 0.95, tall: 1, tie: true },
   riner: { name: 'Riner', fullName: 'Teddy Riner', suit: '#2b2e35', shirt: '#f4f4f2', accent: '#2f6fd1', hair: '#1b1512', hairStyle: 'short', build: 1.35, tall: 1.15, tie: true, skin: '#7a4a30' },
   edouard_philippe: { name: 'Philippe', fullName: 'Édouard Philippe', suit: '#1d2a48', shirt: '#f5f5f2', accent: '#3d7ed8', hair: '#8a8580', hairStyle: 'receding', build: 0.95, tall: 1.12, tie: true, glasses: true },
+  villepin: { name: 'Villepin', fullName: 'Dominique de Villepin', suit: '#1d2a48', shirt: '#f5f5f2', accent: '#8f7bb8', hair: '#c9ccd1', hairStyle: 'mop', build: 0.95, tall: 1.06, tie: true },
   // Boss final : dessin provisoire de Brigitte, en attendant sa planche.
   brigitte: { name: 'Brigitte', fullName: 'Brigitte Macron', suit: '#ece4d4', shirt: '#2c2a33', accent: '#c22e52', hair: '#e6bf68', hairStyle: 'bob', build: 0.84, tall: 0.97, tie: false, woman: true, trousers: '#2c2a33' },
 };
