@@ -4,6 +4,7 @@ import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { validateConfig } from '../src/config.js';
 import { BossMatch, PERRON_RAMP, BOSS_IDS, bossEligible } from '../src/simulation/boss-macron.js';
 import { DebateSimulation } from '../src/simulation/debate-simulation.js';
+import { backHitLean } from '../src/presentation/boss/boss-mode.js';
 import { hit } from '../src/simulation/combat-state.js';
 
 const config = validateConfig(campaignConfig());
@@ -354,6 +355,8 @@ test('Phase 1 : frappé dans le dos, le candidat ne se tourne pas tout seul ; K.
   hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 1, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:dos');
   run(match, 3, () => [{ type: 'Move', candidateId: p.id, axis: 1 }]);
   assert.equal(p.facing, 1);
+  assert.ok(backHitLean(p, hz) > 0, 'il bascule vers l’avant');
+  assert.equal(backHitLean({ ...p, facing: -1 }, hz), null, 'frappé de face : l’image de recul habituelle');
   p.debate_hp = 0.1; crs.x = 13;
   hit(new DebateSimulation(match.config, s), crs, p, { kind: 'CRS', step: 1, damage: 9, knockback: 6.5, stun_seconds: 0.4, area_height: (p.combat.height || 0) + 0.5, area_radius: 1 }, 'test:ko');
   run(match, hz);
