@@ -464,6 +464,7 @@ async function start() {
     }
     debateState = debateMatch.getState(); debatePrevious = debateState; debateDisplay.reset(); debateDisplay.multiplayer = !!multiplayer;
     const wanted = debateAssetIds(renderer.assets.manifest, setup);
+    renderer.assets.holdCombat(wanted);
     onProgress(0);
     // Combat d’essai jetable pendant que les images arrivent (simulation/warm-up.js), comme en campagne.
     const warming = warmUpDebate(config, setup);
@@ -497,11 +498,13 @@ async function start() {
       const local = state.candidates.find(c => c.id === state.local_candidate_id);
       player = { faction: local.faction_id, style: local.current_campaign_style ?? null };
     }
-    const loading = Promise.all(bossAssetIds(renderer.assets.manifest, player.faction, player.style).map(id => renderer.assets.load(id)));
+    const wanted = bossAssetIds(renderer.assets.manifest, player.faction, player.style);
+    renderer.assets.holdCombat(wanted);
+    const loading = Promise.all(wanted.map(id => renderer.assets.load(id)));
     try {
       await loading;
       bossMatch = new BossMatch(config, player, { seed: Math.floor(Math.random() * 2 ** 31) || 1, difficulty: state?.ai_difficulty, startAt });
-    } catch (error) { bossStarting = false; showError(error); return; }
+    } catch (error) { bossStarting = false; renderer.assets.holdCombat([]); showError(error); return; }
     // Ce que le décor de la carte a demandé pendant le chargement attend aussi la fin du boss.
     renderer.assets.setBackgroundPaused?.(true);
     bossState = bossMatch.getState(); bossPrevious = bossState;
@@ -530,7 +533,7 @@ async function start() {
     paused = false; input.clear(); human.reset(); clock.reset(); previousTime = performance.now(); canvas.focus();
   }
   function stopBoss() {
-    renderer.assets.setBackgroundPaused?.(false);
+    renderer.assets.setBackgroundPaused?.(false); renderer.assets.holdCombat([]);
     bossMatch = null; bossState = null; bossPrevious = null; bossStarting = false;
     bossDisplay.hide(); document.body.classList.remove('debate-mode', 'boss-mode'); renderer.resetCamera(); input.clear(); human.reset();
   }
@@ -586,7 +589,7 @@ async function start() {
   }
   function returnHome() {
     stopBoss();
-    stopDebate();
+    stopDebate(); renderer.assets.holdCombat([]);
     paused = true; input.clear(); pending = []; clock.reset(); debug.toggle(false);
     void keepScreenAwake();
     matchDisplay.reset(); introScene.stop(); objectives.reset(false); mapPause.reset();
@@ -609,7 +612,7 @@ async function start() {
   }
   /** Prépare une campagne derrière l'écran de chargement. `resume` : reprend la partie sauvegardée. */
   async function prepare(candidateId, onProgress = () => {}, { resume = false } = {}) {
-    stopDebate();
+    stopDebate(); renderer.assets.holdCombat([]);
     paused = true; input.clear(); debug.toggle(false);
     stylesDisplay.profile = profile;
     const saved = resume ? loadSavedCampaign(config) : null;

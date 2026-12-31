@@ -103,5 +103,9 @@ test('Macron reste un personnage mystère tant qu’il n’est pas débloqué (c
   const tile = roster.match(/<button class="select-tile" data-faction="macron"[^]*?<\/button>/)[0];
   assert.match(tile, /data-mystery/);
   assert.doesNotMatch(visible(tile), /macron|data-portrait/i);
+  // Déjà choisi pour ce débat : grisé avec son repère, mais ni cadenas ni « ? ».
+  const taken = rosterContent(config, [{ faction: 'macron' }, { faction: null }], 1, { unavailable: id => id === 'macron' }).match(/data-faction="macron"[^]*?<\/button>/)[0];
+  assert.match(taken, /disabled/); assert.match(taken, /select-marker/);
+  assert.doesNotMatch(taken, /verrouillé|lock-icon|data-mystery/);
   assert.match(rosterContent(config, [{ faction: 'le_pen' }], 0).match(/data-faction="macron"[^]*?<\/button>/)[0], /<strong>Macron<\/strong>/);
 });

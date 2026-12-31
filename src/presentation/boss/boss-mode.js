@@ -5,6 +5,7 @@ import { drawCombatEffects } from '../effets/combat-effects.js';
 import { nameTagHeight } from '../effets/silence-speech.js';
 import { arenaSupportHeight } from '../debat/debate-arenas.js';
 import { portraitContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
+import { isOutfitSheet } from '../carte/illustrated-world.js';
 import { BossPause } from './boss-pause.js';
 import { drawJupiterBack, drawJupiterFront } from './boss-jupiter.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
@@ -185,7 +186,7 @@ function drawShout(renderer, text, x, y) {
 export function bossAssetIds(manifest, faction, style) {
   return Object.keys(manifest).filter(id => id.startsWith('boss-') || id.startsWith('ultimate-') || id.startsWith('character-ultimate-') || id.startsWith('crs-')
     || ['macron', 'attal', 'retailleau', 'brigitte', faction].some(f => id === `minor-${f}` || id.startsWith(`character-minor-${f}-`) || id === `character-${f}` || id.startsWith(`character-${f.replace(/_/g, '-')}-`))
-    || !!style && id.includes(style.replace(/_/g, '-')));
+    || !!style && id.includes(style.replace(/_/g, '-')) || isOutfitSheet(id, faction, style));
 }
 
 /** Dessin complet d’une image du boss final. */

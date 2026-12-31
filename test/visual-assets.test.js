@@ -285,6 +285,19 @@ test('Une image chargée à la demande reste disponible lorsque les images prot�
   assert.equal(images.length, 12, 'Aucun rechargement de la dernière image');
 });
 
+test('Les images d’un combat restent toutes en mémoire à côté de celles de la campagne, puis sont rendues', async () => {
+  const manifest = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`image-${i}`, { file: `${i}` }])), ids = Object.keys(manifest);
+  const cache = new VisualAssets(manifest, { limit: 4, loadImage: async () => ({}) });
+  cache.protectedIds = new Set(ids.slice(0, 6));
+  cache.holdCombat(ids.slice(4, 12));
+  await cache.preload(ids);
+  for (const id of ids.slice(0, 12)) assert.ok(cache.get(id), id);
+  assert.equal(cache.cache.size, 13, 'une seule image de réserve en plus');
+  cache.holdCombat([]);
+  assert.equal(cache.cache.size, 7);
+  for (const id of ids.slice(0, 6)) assert.ok(cache.get(id), id);
+});
+
 test('Le chargement attend le décodage et la préparation sans dépasser la concurrence prévue', async () => {
   const images = [];
   let finishDecode, finishPreparation;
