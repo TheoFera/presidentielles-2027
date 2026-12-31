@@ -154,3 +154,15 @@ test('les bruitages ne concernent que le joueur local et les nouveaux événemen
   assert.equal(midi('A4'), 69); assert.equal(midi('C#5'), 73); assert.equal(midi('Bb4'), 70);
   assert.deepEqual(parseMelody('C5 - . E5 | G5'), [{ step: 0, note: 72, length: 2 }, { step: 3, note: 76, length: 1 }, { step: 4, note: 79, length: 1 }]);
 });
+
+test('Le bilan écrit le nom et la couleur de tous les autres candidats', async () => {
+  const { summaryMarkup } = await import('../src/presentation/menus/match-summary.js');
+  const { MINOR_FACTIONS } = await import('../src/simulation/world.js');
+  const { DEBATE_ONLY_FACTIONS = [] } = await import('../src/simulation/world.js');
+  for (const id of MINOR_FACTIONS.filter(f => !DEBATE_ONLY_FACTIONS.includes(f))) {
+    const state = finished();
+    state.candidates.push({ id, faction_id: id, minor: true });
+    const html = summaryMarkup(summaryModel(state));
+    assert.ok(!html.includes(`</i>${id}`) && !html.includes('--party:#9fb3cc'), id);
+  }
+});

@@ -115,7 +115,7 @@
 @keyframes account-toast { 0% { opacity: 0; transform: translate(-50%, 12px); } 6%, 90% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 /* Téléphone en paysage (peu de hauteur) ou écran étroit : une seule colonne. */
-@media (max-width: 640px) {
+@media (max-width: 640px) and (orientation: portrait) {
   .account-gate, .leaderboard { grid-template-columns: minmax(0, 1fr); }
   .leaderboard-list { grid-column: 1; grid-row: auto; }
 }

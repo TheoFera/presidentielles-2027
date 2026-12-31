@@ -22,7 +22,7 @@ export class CampaignStylesDisplay {
     const key = JSON.stringify([selection, c.current_campaign_style, this.profile.unlocked_campaign_styles, this.profile.nickname]);
     if (key === this.key) return;
     this.key = key; this.resetInput();
-    const title = document.createElement('h1'); title.id = 'campaign-styles-title'; title.textContent = 'CHOISISSEZ VOTRE STYLE DE CAMPAGNE';
+    const title = document.createElement('h1'); title.id = 'campaign-styles-title'; title.textContent = 'Choisissez votre style de campagne';
     const subtitle = document.createElement('p'); subtitle.textContent = selection.mandatory ? 'Ce choix est définitif.' : 'Un seul style actif. Changer remet la charge de l’ultime à zéro.';
     const grid = document.createElement('div'); grid.className = 'campaign-style-grid';
     for (const style of campaignStyles(this.config, c.faction_id)) {
