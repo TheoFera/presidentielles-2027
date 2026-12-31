@@ -922,8 +922,9 @@ export class BossMatch {
     // Un coup vaut un tiers de la barre, quels que soient ses dégâts.
     const full = macron.debate_initial_hp * (waves - b.wave) / waves, floor = macron.debate_initial_hp * (waves - 1 - b.wave) / waves;
     if (macron.debate_hp > full - 1e-9) return;
+    // La barre baisse tout de suite : elle n'est plus recalculée pendant la scène.
+    macron.debate_hp = floor; this.updateSegments(macron, null);
     if (b.wave >= waves - 1) { this.startScene('vers_palais'); return; }
-    macron.debate_hp = floor;
     b.wave++;
     // Macron recule d'une marche en criant (léger tremblement) : plus de projection du joueur, qui redescend en marchant.
     player.combat.attack_id = null; player.dash_active = false;

@@ -137,6 +137,7 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
     run(match, 1);
     assert.equal(match.state.boss.wave, wave);
     assert.equal(match.state.boss.scene?.id, 'vague');
+    assert.ok(Math.abs(match.state.boss.segments.perron - (waves.length - wave) / waves.length) < 1e-6, 'la barre baisse d’un tiers dès le coup');
     assert.ok(Math.abs(macron().debate_hp - macron().debate_initial_hp * (waves.length - wave) / waves.length) < 1e-6);
     let guard = 0;
     while (match.state.phase !== 'FIGHT' && guard++ < hz * 20) match.step();
@@ -157,8 +158,9 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
     height = macron().combat.height;
   }
   macron().combat.invulnerable_until_tick = -1;
-  strike(match, me(match), macron(), 999);
+  strike(match, me(match), macron(), 1);
   run(match, 1);
+  assert.equal(match.state.boss.segments.perron, 0);
   assert.equal(match.state.boss.scene?.id, 'vers_palais');
   assert.equal(match.state.boss.segments.perron, 0);
   assert.ok(macron().debate_hp > 0, 'Macron reste debout pour rentrer dans le palais');
