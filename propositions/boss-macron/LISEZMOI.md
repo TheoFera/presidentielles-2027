@@ -17,6 +17,7 @@ Les décors, Brigitte et l'hélicoptère sont construits d'après de vraies phot
 | `boss-palais.png` | salon d'apparat, une porte de chaque côté (phase 2) |
 | `boss-perron-haut.png` | palier du perron au-dessus du vide, pot de fleurs pour la cachette (phase 3) |
 | `brigitte-base-v1.png` + `brigitte-{combat,movement,actions,garde,chutes}-v1.png` | Brigitte, mêmes grilles et mêmes tailles que les planches d'Attal/Macron (baffes main ouverte) |
+| `brigitte-baffe-v1.png` (seulement dans `assets/images/candidats/brigitte/`) | 8 figures (4×2, cases 543×724) : baffe en arc (armée, balayage, impact, fin), revers (impact, fin), grande baffe armée, ratée |
 | `macron-cache-v1.png` | 8 figures (4×2, cases 362×362) : accroupi, coups d'œil, « chut », repéré, se relève |
 | `macron-lanceur-v2.png` | 8 figures (4×2) : vise, tire (balle en mousse jaune), recul, recharge. Le « vrai » LBD a été refusé par l'outil (violence) : c'est un lanceur jouet bleu et or |
 | `helico-v1.png` | Super Puma « Armée de l'air » de profil, nez à gauche, sans pales principales (2172×724) |
