@@ -3,6 +3,7 @@
    Pour rester léger sur téléphone, presque tout est calculé une seule fois (OfflineAudioContext, hors du
    fil du jeu) puis rejoué comme un enregistrement : un lecteur par son au lieu de plusieurs générateurs.
    Le son ne lit que l'état affiché : il ne change jamais la simulation. */
+import { candidateGender } from '../personnages/candidate-gender.js';
 import { ringDelta } from '../../simulation/world.js';
 import { npcGender } from '../../simulation/npc-appearance.js';
 import { serviceOrderPose } from '../personnages/service-order-sprites.js';
@@ -326,7 +327,7 @@ const OWN_CUES = {
 // Ultimes qui ont leur propre bruitage ; les autres gardent le son commun.
 const POWER_CUES = { HOLOGRAMS: 'split', WAVE: 'shockwave', FIRE: 'explosion', KARCHER: 'dash', CHAINSAW: 'dash', BARDELLA: 'clank', BARRIER: 'clank', POWDER: 'powder', SILENCE: 'speech' };
 // Les prises de voix suivent la silhouette affichée, transformation comprise.
-const fighterVoice = actor => !actor.bardella_form && ['le_pen', 'arthaud', 'brigitte'].includes(actor.faction_id) ? 'f' : 'h';
+const fighterVoice = actor => actor.bardella_form ? 'h' : candidateGender(actor.faction_id);
 /**
  * Traduit les nouveaux événements de la simulation en bruitages pour le joueur local.
  * state (facultatif) ajoute les cris et distingue le deuxième coup d'un enchaînement.
