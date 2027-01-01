@@ -542,3 +542,23 @@ test('Baffe de Brigitte : même taille de tête que dans sa garde', () => {
   const guard = 112 * characterFrameScale(minorCombatAtlases.brigitte, 0, 100), slap = 140 * slapScale(100);
   assert.ok(Math.abs(slap / guard - 1) < 0.02, `écart de ${Math.round((slap / guard - 1) * 100)} %`);
 });
+
+test('Phase 1 : franchir les CRS en dash, se retourner et frapper vers la gauche, sans perdre de coup', () => {
+  const match = new BossMatch(config, player, { seed: 3 }), s = match.state;
+  untilFight(match);
+  const p = match.playerFighter, crs = s.temporary_units.filter(u => u.role === 'CRS');
+  const go = (...commands) => { p.debate_hp = 100; s.boss.gun = null; match.step(commands.map(c => ({ candidateId: p.id, ...c }))); };
+  const swings = () => s.attacks.filter(a => a.owner_id === p.id);
+  p.x = Math.min(...crs.map(u => u.x)) - 1.1; match.supportActor(p);
+  go({ type: 'Move', axis: 1 }, { type: 'Dash', direction: 1 });
+  assert.ok(p.dash_active);
+  go({ type: 'Move', axis: -1 }, { type: 'PressAttack' }); go({ type: 'Move', axis: -1 }, { type: 'ReleaseAttack' });
+  let guard = 0; while (!swings().length && guard++ < hz) go({ type: 'Move', axis: -1 });
+  assert.ok(p.x > Math.max(...crs.map(u => u.x)), 'de l’autre côté de la ligne');
+  assert.equal(swings()[0]?.direction, -1, 'l’appui fait pendant le dash part vers la gauche');
+  // Un coup de matraque blesse, mais n’annule pas le coup du joueur.
+  const blow = swings()[0].id, hp = p.debate_hp;
+  hit(new DebateSimulation(config, s), crs[0], p, { kind: 'CRS', damage: 4, knockback: 3, no_interrupt: crs[0].no_interrupt }, 'matraque');
+  assert.ok(p.debate_hp < hp); assert.equal(p.combat.attack_id, blow);
+});
+

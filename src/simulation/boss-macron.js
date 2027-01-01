@@ -12,7 +12,7 @@
 import { DebateSimulation } from './debate-simulation.js';
 import { createFighter, debateConfig, debateModeAICommands } from './debate-mode.js';
 import { airborne, diving, startPlatformFall } from './combat-actions.js';
-import { startNpcAttack } from './combat.js';
+import { requestAttack, startNpcAttack } from './combat.js';
 import { combatState, hit } from './combat-state.js';
 import { isMinorFaction } from './world.js';
 import { copyStateSharing } from '../network/state-stream.js';
@@ -239,7 +239,7 @@ export class BossMatch {
     const player = createFighter(this.baseConfig, this.player, s.local_candidate_id, stage === 'palais' ? 4 : stage === 'brigitte' ? 8 : 3, s.world.length);
     Object.assign(player, { team_id: 'joueur', debate_hp: hp, debate_initial_hp: hp, facing: 1 });
     const boss = s.boss;
-    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, slap_mark: null, jupiter: null, powder: null, shout: null, heli: null });
+    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, slap_mark: null, jupiter: null, powder: null, shout: null, heli: null, kept_press: null, kept_axis: null });
     if (stage === 'perron') {
       const macron = this.bossFighter(BOSS_IDS.macron, 'macron', BOSS_DOOR_X.perron, this.rules.macron_hp.perron);
       s.candidates = [player, macron];
@@ -299,6 +299,8 @@ export class BossMatch {
         temporary: true, expired: false, dash_through: true, hold_facing: -1, follow_offset: 0,
         // Posé sur la pente : sans cela le moteur le croit au pied du perron, et les coups donnés depuis le haut passent au-dessus.
         platform_id: null,
+        // Entouré, le joueur garde la main : une matraque blesse et repousse, mais n’annule pas le coup qu’il est en train de donner.
+        no_interrupt: true,
         x: from, facing: -1, moving: true, spawn_tick: s.tick, ready_tick: s.tick + this.secondsToTicks(delay + Math.abs(from - x) / r.crs_run_speed),
         expires_tick: 1e9, hidden_durability: r.crs_hidden_durability, attack_damage: r.crs_damage, attack_cooldown_seconds: r.crs_cooldown_seconds, attack_range: r.crs_attack_range, attack_knockback: r.crs_knockback, combat: combatState(), persuasion_target_ids: [], boss_alpha: 0, hold_x: x, post_x: x };
       this.fade(unit, 1, 0.3, delay);
@@ -530,7 +532,20 @@ export class BossMatch {
     if (s.phase !== 'FIGHT' || command?.candidateId !== s.local_candidate_id) return;
     const c = this.playerFighter;
     if (!c || c.is_ko) return;
+    // Frapper pendant un dash (pour franchir les CRS) ou juste après un coup reçu : le moteur perdrait cet appui, on le garde un instant.
+    if (command.type === 'PressAttack' && (c.dash_active || c.combat.stun_ticks > 0)) this.state.boss.kept_press = this.state.tick + this.secondsToTicks(0.5);
     if (['Move', 'Attack', 'SetCampaignActive', 'PressAttack', 'ReleaseAttack', 'CancelAttack', 'Jump', 'Dash', 'ActivateUltimate'].includes(command.type)) sim.applyCommand(command);
+  }
+  /** Le coup part du côté de la flèche tenue, même au milieu d’un enchaînement, et un appui gardé part dès que possible. */
+  aimPlayerAttack(sim) {
+    const c = this.playerFighter, b = this.state.boss;
+    if (!c) return;
+    // Dernière flèche touchée pendant le dash ou l’étourdissement, même relâchée depuis : le coup gardé partira de ce côté.
+    if (c.dash_active || c.combat.stun_ticks > 0) { if (c.axis) b.kept_axis = c.axis; return; }
+    const kept = b.kept_press >= this.state.tick && !airborne(c), axis = c.axis || b.kept_axis || null;
+    b.kept_press = null; b.kept_axis = null;
+    if (kept) { requestAttack(sim, c); c.combat.requested_direction = axis; return; }
+    if (c.axis || c.combat.buffer_until_tick < this.state.tick) c.combat.requested_direction = c.axis || null;
   }
   /** commands : gestes du joueur (les adversaires sont pilotés ici). */
   step(commands = []) {
@@ -560,6 +575,7 @@ export class BossMatch {
     }
     const sim = new DebateSimulation(this.config, s);
     for (const command of commands) this.applyCommand(command, sim);
+    this.aimPlayerAttack(sim);
     // Macron n’utilise pas son ultime de candidat : ses attaques spéciales sont scriptées ici.
     if (this.macron) this.macron.special_charge = 0;
     for (const command of this.enemyCommands()) sim.applyCommand(command);
