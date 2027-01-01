@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { validateConfig } from '../src/config.js';
-import { slapPose } from '../src/presentation/boss/boss-slap.js';
+import { characterFrameScale } from '../src/presentation/personnages/character-scale.js';
+import { minorCombatAtlases } from '../src/presentation/personnages/minor-animation-sprites.js';
+import { slapPose, slapScale } from '../src/presentation/boss/boss-slap.js';
 import { BossMatch, PERRON_RAMP, BOSS_IDS, BOSS_DOOR_X, bossEligible } from '../src/simulation/boss-macron.js';
 import { DebateSimulation } from '../src/simulation/debate-simulation.js';
 import { backHitLean, creditsLine } from '../src/presentation/boss/boss-mode.js';
@@ -533,4 +535,10 @@ test('Baffe de Brigitte : le bras s’arme, balaie, touche ; l’enchaînement f
   assert.deepEqual(poses[0].slice(0, 2), [0, 6], 'elle s’arme puis s’enroule');
   assert.ok(poses[0].includes(2) && poses[0].at(-1) === 3, `impact puis fin du geste : ${poses[0]}`);
   assert.ok(poses[1].includes(4) && poses[1].at(-1) === 5, `revers : ${poses[1]}`);
+});
+
+test('Baffe de Brigitte : même taille de tête que dans sa garde', () => {
+  // Têtes mesurées sur les planches : 112 px en garde, 140 px sur la planche de la baffe.
+  const guard = 112 * characterFrameScale(minorCombatAtlases.brigitte, 0, 100), slap = 140 * slapScale(100);
+  assert.ok(Math.abs(slap / guard - 1) < 0.02, `écart de ${Math.round((slap / guard - 1) * 100)} %`);
 });

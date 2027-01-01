@@ -1,15 +1,16 @@
 // La baffe de Brigitte (phase 3) : le bras part loin derrière, balaie en arc, et la tête du joueur qui part avec la main.
 // La simulation (updateBrigitte dans boss-macron.js) décide de tout ; ici on ne fait que dessiner.
 
-import { CHARACTER_HEIGHT_RATIO } from '../personnages/character-scale.js';
-import { MINOR_ANIMATION_DATA } from '../personnages/minor-animation-data.js';
+import { characterFrameScale } from '../personnages/character-scale.js';
+import { minorCombatAtlases } from '../personnages/minor-animation-sprites.js';
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Planche mesurée (x, y, largeur, hauteur, appui x, appui y).
 const FRAMES = [[32,54,298,369,218.0,420.0], [428,40,230,383,541.3,420.7], [746,49,316,373,867.3,420.0], [1136,52,262,371,1267.3,420.7], [39,534,284,371,160.0,902.7], [398,534,290,371,568.0,902.7], [763,554,284,351,916.7,902.7], [1116,536,302,369,1247.3,902.7]];
 const POSE = { armed: 0, swing: 1, hit: 2, end: 3, backHit: 4, backEnd: 5, coiled: 6, missed: 7 };
 // Tête de 140 px ici, contre 112 sur sa planche de combat : même taille à l’écran que dans ses autres poses.
-const POSE_SCALE = CHARACTER_HEIGHT_RATIO / MINOR_ANIMATION_DATA.brigitte.combat.referenceHeight * 0.795;
+// On part donc de l’échelle exacte de sa garde, celle de characterFrameScale.
+export const slapScale = height => characterFrameScale(minorCombatAtlases.brigitte, 0, height) * 0.795;
 
 /** Pose de la baffe en cours, ou null. Quand elle les enchaîne, la seconde baffe est un revers. */
 export function slapPose(state, brigitte, config) {
@@ -30,7 +31,7 @@ export function drawSlapper(renderer, state, brigitte, x, feetY) {
   if (index == null) return false;
   const image = renderer.assets.get('boss-brigitte-baffe');
   if (!image) { void renderer.assets.load('boss-brigitte-baffe'); return false; }
-  const { ctx, metrics: m } = renderer, [sx, sy, w, h, ax, ay] = FRAMES[index], k = m.characterHeight * POSE_SCALE, facing = brigitte.facing < 0 ? -1 : 1;
+  const { ctx, metrics: m } = renderer, [sx, sy, w, h, ax, ay] = FRAMES[index], k = slapScale(m.characterHeight), facing = brigitte.facing < 0 ? -1 : 1;
   ctx.save(); ctx.translate(x, feetY); ctx.scale(facing, 1);
   // Une fois la joue touchée, la traînée s’efface : elle ne doit pas rester figée à côté de la pose.
   const hz = renderer.config.balance.simulation_architecture.fixed_tick_hz, landed = state.boss.slap.hit ? (state.tick - state.boss.slap_mark.tick) / hz : 0;
