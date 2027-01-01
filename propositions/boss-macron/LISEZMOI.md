@@ -8,6 +8,7 @@ Les décors, Brigitte et l'hélicoptère sont construits d'après de vraies phot
 - Pouvoirs de Macron jouable (dans `assets/images/pouvoirs/`, 2172×724) : `macron-poudre-v1` (sort la poudre, gonfle les joues, souffle, s'époussette) et `macron-jupiter-v1` (allongé : détendu, brandit l'éclair, le lance, rit), 4 figures chacune, `CONSIGNE=consigne-poses`.
 - Leurs effets (même dossier) : `jupiter-effets-v1` (nuage, éclair, impact) et `poudre-effets-v1` (3 bouffées, couronne d'étoiles), `CONSIGNE=consigne-effets ./planche.sh NOM macron-base-v2.png wave-v2.png`.
 - `lot2.sh` : la deuxième série (planches de Brigitte, Macron, hélico).
+- `nuage.sh proposition-A` (B, C) : propositions de dessin pour Macron sur son nuage en phase 2 (orage, dieu Jupiter, nonchalant), dans `nuage/`. Simples concepts, non intégrés au jeu.
 
 ## Images retenues (`retenues/`)
 
