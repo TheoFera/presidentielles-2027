@@ -1,4 +1,4 @@
-import { framePortrait } from '../menus/portrait-framing.js';
+import { framePortrait, headScale } from '../menus/portrait-framing.js';
 import { CANDIDATES, portrait } from '../menus/arcade-content.js';
 import { MINOR_FACTIONS } from '../../simulation/world.js';
 import { orderByAppearance } from '../../simulation/minor-candidates.js';
@@ -64,17 +64,18 @@ function loadImage(src) {
 }
 export function portraitContent(faction) {
   const candidate = DEBATE_CANDIDATES.find(c => c.id === faction);
-  return candidate ? `<span class="select-portrait" data-portrait="${faction}">${candidate.minor ? '' : `<img src="${portrait(candidate)}" alt="">`}</span>` : '<span class="select-empty" aria-hidden="true">?</span>';
+  return candidate ? `<span class="select-portrait" data-portrait="${faction}" style="--tete:${headScale(faction).toFixed(3)}">${candidate.minor ? '' : `<img src="${portrait(candidate)}" alt="">`}</span>` : '<span class="select-empty" aria-hidden="true">?</span>';
 }
-/** Gros plan d'une case (sélection, bandeau du débat), préparé une seule fois par candidat. */
-export const selectionCloseup = faction => selectionPortrait(faction).then(src => framePortrait(src, faction));
+/** Gros plan d'une case (sélection, bandeau du débat), préparé une seule fois par candidat.
+    `bust` : cadre en hauteur pour les cases plus hautes que larges, sinon un carré sur le visage. */
+export const selectionCloseup = (faction, bust = false) => selectionPortrait(faction).then(src => framePortrait(src, faction, bust));
 export function hydrateSelectionPortraits(root) {
   root.querySelectorAll('[data-portrait]').forEach(element => {
     const closeup = Boolean(element.closest('.select-tile, .debate-fighter, .debate-ranking'));
     if (element.dataset.portraitReady || (!closeup && element.querySelector('img'))) return;
     element.dataset.portraitReady = 'true';
     if (closeup) element.dataset.closeup = '';
-    void (closeup ? selectionCloseup(element.dataset.portrait) : selectionPortrait(element.dataset.portrait)).then(src => {
+    void (closeup ? selectionCloseup(element.dataset.portrait, Boolean(element.closest('.select-tile'))) : selectionPortrait(element.dataset.portrait)).then(src => {
       const image = document.createElement('img'); image.src = src; image.alt = ''; element.replaceChildren(image);
     }).catch(() => { element.textContent = '?'; });
   });
