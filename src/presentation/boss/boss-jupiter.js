@@ -4,10 +4,10 @@
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Planches mesurées. Poses (x, y, largeur, hauteur, appui x, appui y) : bras croisés, toge au vent, éclair naissant,
 // éclair brandi, lancer, main vide, rire, genoux fléchis. La tête a la même taille dans toutes.
-const CELL_W = 362, FEET = 400.5, POSE_FEET = [176, 538.5, 900.5, 1262.5, 191.5, 521.5, 899, 1254.5];
+const CELL_W = 362, CELL_H = 424, FEET = 412, POSE_FEET = [188.7, 551, 912, 1284.7, 160.3, 523, 915.3, 1261.7];
 const POSE = { calm: 0, wind: 1, summon: 2, aim: 3, throw: 4, empty: 5, laugh: 6, ride: 7 };
-// Tête de 148 px sur cette planche : même taille à l’écran que Macron debout.
-const POSE_SCALE = 0.352 / 148;
+// Debout il mesure 354 px (tête de 125 px) sur cette planche : même taille à l’écran, tête et corps, que Macron debout au sol.
+const POSE_SCALE = 0.976 / 354;
 // Nuage calme et nuage chargé : même silhouette. Les pieds se posent un peu sous son bord.
 const CLOUDS = [[48, 97, 628, 289], [772, 97, 628, 289]], CLOUD_SEAT = 0.2;
 // Trois éclairs (le dernier nombre : x de la pointe), un grand et un petit impact.
@@ -19,10 +19,10 @@ function sheet(renderer, id) {
   return image;
 }
 
-/** Hauteur du nuage (base) à l’écran : haut dans le ciel, la tête de Macron juste sous les barres de vie. */
+/** Hauteur du nuage (base) à l’écran : en l’air, la tête de Macron nettement sous les barres de vie. */
 function cloudLevel(renderer) {
   const { metrics: m, height } = renderer;
-  return Math.min(m.groundY - m.characterHeight * 2.05, height * 0.17 + m.characterHeight * 0.8);
+  return Math.min(m.groundY - m.characterHeight * 2.05, height * 0.2 + m.characterHeight * 1.2);
 }
 function cloudPlace(renderer, state, previous, alpha) {
   const j = state.boss.jupiter, m = renderer.metrics, old = previous?.boss?.jupiter?.x ?? j.x, tick = state.tick + alpha;
@@ -102,7 +102,7 @@ export function drawJupiterFront(renderer, state, previous, alpha) {
   }
   ctx.save(); ctx.globalAlpha = shown;
   // Lumière dorée derrière lui : discrète, plus vive pendant la charge.
-  ctx.save(); ctx.translate(x, y - h * 0.4); ctx.fillStyle = glow(ctx, h * 0.95, '255, 205, 80', 0.2 + 0.4 * charge);
+  ctx.save(); ctx.translate(x, y - h * 0.5); ctx.fillStyle = glow(ctx, h * 0.95, '255, 205, 80', 0.2 + 0.4 * charge);
   ctx.beginPath(); ctx.arc(0, 0, h * 0.95, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   // Le nuage respire, et tremble à peine quand il est chargé.
   const still = reducedMotion(), breath = still ? 0 : Math.sin(tick / hz * 2.2) * 0.02, shake = still || j.strike_tick == null ? 0 : Math.sin(tick * 1.9) * h * 0.012 * charge;
@@ -114,8 +114,8 @@ export function drawJupiterFront(renderer, state, previous, alpha) {
   if (poses) {
     const index = poseAt(j, tick, hz, since, charge, renderer.config.balance.boss_macron.jupiter.bolts), k = h * POSE_SCALE, sx = index % 4 * CELL_W, row = Math.floor(index / 4);
     ctx.translate(x + shake, y); ctx.scale(side, 1);
-    ctx.drawImage(poses, sx, row * 482.67, CELL_W, 410, (sx - POSE_FEET[index]) * k, -FEET * k, CELL_W * k, 410 * k);
+    ctx.drawImage(poses, sx, row * 482.67, CELL_W, CELL_H, (sx - POSE_FEET[index]) * k, -FEET * k, CELL_W * k, CELL_H * k);
   }
   ctx.restore();
-  return { x: x - h * 0.1, y: y - h * 0.85 };
+  return { x: x - h * 0.1, y: y - h * 1.05 };
 }
