@@ -8,7 +8,7 @@ import { isOutfitSheet } from '../carte/illustrated-world.js';
 import { candidateGender } from '../personnages/candidate-gender.js';
 import { BossPause } from './boss-pause.js';
 import { drawJupiterBack, drawJupiterFront } from './boss-jupiter.js';
-import { drawSlapMark, drawSlapper, slappedLean } from './boss-slap.js';
+import { drawSlapper, slappedLean } from './boss-slap.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
 import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_HIDE_X, BOSS_IDS, BOSS_MAPS, screenFadeAt } from '../../simulation/boss-macron.js';
 
@@ -237,7 +237,6 @@ export function drawBossMode(renderer, state, previous, alpha) {
     if (entity.role === 'CANDIDAT') heads.set(entity.id, { x: renderer.screenX(x), y: feetY - m.characterHeight * 1.12 });
   }
   drawCombatEffects(renderer, state, false);
-  drawSlapMark(renderer, state);
   const jupiterHead = drawJupiterFront(renderer, state, previous, alpha);
   if (jupiterHead) heads.set(BOSS_IDS.macron, jupiterHead);
   // Cris de combat et répliques des scènes, au-dessus de la tête de celui qui parle.
