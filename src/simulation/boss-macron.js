@@ -85,15 +85,20 @@ const SCENES = {
   ], cues: [
     [0, m => { m.walk(m.macron, PERRON_POSTS[m.state.boss.wave].x, { face: -1 }); m.regroupCrs(m.state.boss.wave); }],
   ], next: 'resume' },
-  // Macron lance sa réplique face au joueur, puis rentre dans le palais en marchant ; le joueur le suit, puis fondu.
-  vers_palais: { map: 'perron', duration: 6.6, cinema: true, lines: [
-    ['macron', 'Très bien… Suis-moi à l’intérieur, si tu l’oses.', 0, 2.4],
+  // Macron battu marche jusqu’à la porte du palais, s’y arrête, lance sa réplique face au joueur et disparaît en fondu ;
+  // le joueur marche alors jusqu’à cette porte et y disparaît à son tour (ordre choisi par Théo, 01/01).
+  vers_palais: { map: 'perron', duration: 9.2, cinema: true, lines: [
+    ['macron', 'Très bien… Suis-moi à l’intérieur, si tu l’oses.', 2.5, 2.4],
   ], cues: [
-    [0, m => { const macron = m.macron; m.keepStanding(macron); m.crsStandAside(); macron.facing = Math.sign(m.playerFighter.x - macron.x) || -1; }],
-    [2.4, m => m.walk(m.macron, BOSS_DOOR_X.perron, { speed: 2.6, within: 2.2, exit: true })],
-    [2.9, m => m.walk(m.playerFighter, BOSS_DOOR_X.perron, { exit: true, within: 2.6, behind: m.macron })],
-    // Fondu dès que le joueur a passé la porte (au plus tard à 6 s).
-    [6.0, m => m.fadeOutScene()],
+    [0, m => { const p = m.playerFighter, door = BOSS_DOOR_X.perron; m.keepStanding(m.macron); m.crsStandAside();
+      m.walk(m.macron, door, { speed: 2.6, delay: 0.3, within: 2, face: -1 });
+      // Un joueur déjà devant la porte recule un peu pour lui laisser la place.
+      if (p.x > door - 2.4) m.walk(p, door - 2.4, { backwards: p.x < door, within: 1.6, face: 1 }); }],
+    [2.4, m => { m.macron.facing = Math.sign(m.playerFighter.x - m.macron.x) || -1; m.playerFighter.facing = -m.macron.facing; }],
+    [5, m => m.fade(m.macron, 0, 0.5)],
+    [5.6, m => m.walk(m.playerFighter, BOSS_DOOR_X.perron, { exit: true, within: 2.6, behind: m.macron })],
+    // Fondu dès que le joueur a passé la porte (au plus tard à 8,6 s).
+    [8.6, m => m.fadeOutScene()],
   ], fade_on_player_exit: true, next: 'palais' },
   // Dans le salon, Macron attend déjà le joueur, en garde. Le joueur s’arrête au centre ; sur la réplique, Attal (porte de
   // gauche) et Retailleau (porte de droite) arrivent de chaque côté, puis Macron monte sur son nuage.
@@ -124,16 +129,19 @@ const SCENES = {
     [1.2, m => m.walk(m.playerFighter, PALAIS_DOORS.right, { exit: true, within: 1.6, behind: m.macron })],
     [2.8, m => m.screenFade(1, 0.6)],
   ], next: 'brigitte' },
-  // Haut du perron : chacun est déjà à sa place au retour de l’image (joueur à gauche, Brigitte au milieu, en garde) ;
-  // Macron sort du palais en courant et se cache derrière le vase, à droite, puis Brigitte lance sa réplique.
-  brigitte: { map: 'perron_haut', duration: 4.6, cinema: true, lines: [
-    ['brigitte', 'Personne ne touche à mon Emmanuel.', 1.6, 2.6],
+  // Haut du perron : Brigitte est déjà là, en garde. Macron sort du palais et se cache derrière le vase, à droite ; le joueur
+  // apparaît ensuite en fondu à la même porte, passe devant elle et prend sa place à gauche, puis elle lance sa réplique.
+  brigitte: { map: 'perron_haut', duration: 6.4, cinema: true, lines: [
+    ['brigitte', 'Personne ne touche à mon Emmanuel.', 3.6, 2.6],
   ], cues: [
     [0, m => { m.screenFade(0, 0.6, 1);
-      m.place(m.brigitte, 14.4, { facing: -1 });
-      m.place(m.playerFighter, 11, { facing: 1 });
+      m.place(m.brigitte, 14.4, { facing: 1 });
+      m.place(m.playerFighter, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: -1 });
       const macron = m.macron; macron.boss_hidden = false;
-      m.place(macron, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); m.fade(macron, 1, 0.2, 0.4); m.walk(macron, BOSS_HIDE_X, { speed: 6, delay: 0.4, hide: true }); }],
+      m.place(macron, BOSS_DOOR_X.perron_haut, { alpha: 0, facing: 1 }); m.fade(macron, 1, 0.2, 0.4); m.walk(macron, BOSS_HIDE_X, { speed: 5, delay: 0.5, hide: true }); }],
+    [1.5, m => { m.fade(m.playerFighter, 1, 0.3); m.walk(m.playerFighter, 11, { speed: 3.6, delay: 0.3, face: 1 }); }],
+    // Elle se retourne quand il passe devant elle.
+    [2.4, m => { m.brigitte.facing = -1; }],
   ], next: 'fight' },
   // Brigitte battue : l’hélicoptère se pose, Macron sort de sa cachette, court, monte à bord et s’envole.
   escape: { map: 'perron_haut', duration: 8.6, cinema: true, lines: [
