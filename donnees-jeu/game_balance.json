@@ -369,7 +369,7 @@
     "satchel": { "launch_seconds": 0.3, "speed": 9, "range": 6, "radius": 2.6, "damage": 25, "knockback": 7, "lifetime_seconds": 30, "release_offset": 1.4, "height": 0.45 },
     "flute": { "play_seconds": 0.6, "lower_seconds": 0.35, "speed": 7, "range": 7, "damage": 6, "height": 0.7, "lizard_seconds": 4, "lizard_speed_multiplier": 1 },
     "ippon": { "duration_seconds": 6, "range": 1.6, "windup_seconds": 0.3, "recovery_seconds": 0.4, "knockback": 10, "stun_seconds": 1.2, "throw_distance": 1.1, "throw_seconds": 0.4 },
-    "powder": { "blow_seconds": 0.45, "lower_seconds": 0.3, "speed": 9, "range": 7, "damage": 12, "height": 0.7, "confused_seconds": 4 },
+    "powder": { "blow_seconds": 0.45, "lower_seconds": 0.3, "speed": 9, "range": 7, "damage": 0, "height": 0.7, "confused_seconds": 4 },
     "silence": { "speech_seconds": 2, "return_seconds": 0.4, "heal": 35, "radius": 5 }
   },
   "buildings": {
@@ -1243,6 +1243,7 @@
     "macron_hp": { "perron": 90, "palais": 95 },
     "brigitte_hp": 150,
     "max_attackers": 4, "crowd_gap_units": 1.8, "minister_damage_ratio": 0.5,
+    "powder_confused_seconds": 10, "powder_rest_seconds": 6,
     "waiting_distance_units": 3.5,
     "crs_waves": [2, 3, 4], "crs_damage": 4, "crs_cooldown_seconds": 1.8, "crs_run_speed": 8, "wait_seconds": 1,
     "crs_hidden_durability": 48,

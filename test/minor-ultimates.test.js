@@ -501,7 +501,8 @@ test('Macron : la poudre de perlimpinpin inverse gauche et droite, frapper et sa
   assert.equal(macron.x, 10, 'Il reste planté pendant qu’il souffle');
   for (let i = 0; i < match.hz * 2 && !lePen.combat.confused_until_tick; i++) match.step();
   assert.ok(lePen.combat.confused_until_tick > s.tick);
-  assert.equal(hp - lePen.debate_hp, b.damage);
+  assert.equal(lePen.debate_hp, hp, 'la poudre ne fait aucun dégât');
+  assert.equal(lePen.combat.stun_ticks, 0);
   while (lePen.combat.stun_ticks || lePen.combat.hitstop_ticks) match.step();
   let x = lePen.x;
   for (let i = 0; i < 5; i++) match.step([move(lePen, -1)]);

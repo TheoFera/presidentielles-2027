@@ -2,7 +2,7 @@ import { isPress } from './press-rules.js';
 import { combatActors, findCombatActor, enemies, hit, nearestEnemy, canBeHit } from './combat-state.js';
 import { combatDelta, combatPosition } from './combat-geometry.js';
 import { MINOR_ULTIMATE_KINDS, pendingSatchel, invisibleToEnemies } from './minor-ultimate-catalog.js';
-import { cancelCharge, landingHeight, surfaceBelow } from './combat-actions.js';
+import { cancelCharge, landingHeight, surfaceBelow, verticalHit } from './combat-actions.js';
 
 const settings = sim => sim.config.balance.minor_ultimates;
 const seconds = (sim, value) => sim.secondsToTicks(value);
@@ -306,6 +306,15 @@ export function applyToolHit(sim, actor, target, attack) {
   }
 }
 
+/** Souffle sans dégât (poudre) : ni coup, ni étourdissement, mais il s'évite comme un coup (esquive, saut, relevé). */
+function touches(sim, owner, target, p, shape) {
+  const { tick } = sim.state;
+  if (!canBeHit(target) || tick < (target.combat.invulnerable_until_tick ?? -1) || !verticalHit(sim.config, owner, target, { kind: p.kind, ...shape })) return false;
+  if (!target.dash_active || tick > target.dash_invulnerable_until_tick) return true;
+  sim.emit('DashEvadedHit', { candidate_id: target.id, attack_id: p.id });
+  return false;
+}
+
 /** Souffle qui avance en ligne droite devant son lanceur (mélodie, poudre) ; chaque adversaire n'est touché qu'une fois. */
 function advanceBreath(sim, owner, p, b, onHit) {
   const radius = sim.config.balance.candidate_combat.target_radius;
@@ -316,7 +325,8 @@ function advanceBreath(sim, owner, p, b, onHit) {
   for (const target of combatActors(sim.state)) {
     const along = delta(sim, p.x, target.x) * p.direction;
     if (!enemies(owner, target) || p.hit_ids.includes(target.id) || along < -radius || along > step + radius) continue;
-    if (impact(sim, owner, target, p, b.damage, 0, { area_height: p.height, area_radius: .9, direction: p.direction })) { p.hit_ids.push(target.id); onHit(target); }
+    const shape = { area_height: p.height, area_radius: .9, direction: p.direction };
+    if (b.damage ? impact(sim, owner, target, p, b.damage, 0, shape) : touches(sim, owner, target, p, shape)) { p.hit_ids.push(target.id); onHit(target); }
   }
   p.x = combatPosition(sim.state, p.x + p.direction * step); p.travelled += step;
   if (sim.state.debate_bounds && (p.x <= sim.state.debate_bounds.min || p.x >= sim.state.debate_bounds.max)) p.travelled = b.range;
