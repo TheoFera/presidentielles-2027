@@ -1,6 +1,13 @@
 // Un gros plan commun aux avatars et aux petites cases de sélection.
-// Cadres adaptés : un peu plus de recul pour NDA et les tenues de Marine Le Pen.
-const headSizes = { dupont_aignan: .39, le_pen: .44 };
+// Côté du cadre, en part de la hauteur de la pose : proportionnel à la taille dessinée de la tête
+// (moyenne de sa largeur et de sa hauteur, du haut des cheveux au menton), pour que tous les visages paraissent de la même taille.
+export const headSizes = {
+  melenchon: .4, philippe: .38, le_pen: .445,
+  glucksmann: .415, roussel: .4, arthaud: .39, dupont_aignan: .4, retailleau: .415, attal: .405,
+  durif: .405, riner: .42, edouard_philippe: .42, villepin: .435, macron: .425,
+};
+/** Agrandissement à donner à une pose entière pour que sa tête ait la taille commune. */
+export const headScale = faction => .4 / (headSizes[faction] ?? .4);
 const portraits = new Map();
 
 /** Centre horizontal de la tête (cheveux et barbe compris), en part de la largeur : milieu des pixels opaques du haut du cadre. */
