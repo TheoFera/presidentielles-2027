@@ -153,15 +153,17 @@ const SCENES = {
     // Elle se retourne quand il passe devant elle.
     [2.4, m => { m.brigitte.facing = -1; }],
   ], next: 'fight' },
-  // Brigitte battue : l’hélicoptère se pose, Macron sort de sa cachette, court, monte à bord et s’envole.
+  // Brigitte battue : l’hélicoptère arrive, Macron sort de sa cachette, l’attend, monte à bord et s’envole.
   escape: { map: 'perron_haut', duration: 8.6, cinema: true, lines: [
     ['macron', 'On se reverra !', 4.3, 1.6],
   ], cues: [
     [0, m => m.startEscape()],
     [0.6, m => m.emit('BossHelicopter', { arriving: true })],
     [6, m => m.emit('BossHelicopter', { arriving: false })],
-    [3, m => { m.macron.boss_hidden = false; m.macron.facing = 1; }],
-    [3.3, m => m.walk(m.macron, BOSS_HELI_X - 2.6, { speed: 5, face: -1 })],
+    // Il passe devant le vase tant que l’hélicoptère est encore en l’air : l’appareil se pose derrière lui. S’il attendait
+    // dans sa cachette, l’hélicoptère le couvrirait, puis il apparaîtrait d’un coup de l’autre côté.
+    [1.1, m => { m.macron.boss_hidden = false; m.macron.facing = 1; m.walk(m.macron, BOSS_HELI_X - 2.6, { speed: 3, delay: 0.1, face: 1 }); }],
+    [4, m => { m.macron.facing = -1; }],
     [5.6, m => { m.macron.facing = 1; m.fade(m.macron, 0, 0.3); }],
     [5.9, m => { m.macron.boss_aboard = true; m.emit('BossBoarded', {}); }],
     [6.2, m => { const p = m.playerFighter; if (p.x < HELI_CLEAR_X) m.walk(p, Math.min(p.x + 2.5, HELI_CLEAR_X), { speed: 2.4, face: 1 }); }],
