@@ -1,0 +1,22 @@
+Brigitte Macron, caricature du jeu (images 1 et 2) : même visage, même carré blond, tailleur bleu marine à boutons dorés, pantalon marine, escarpins noirs à talons, TRAIT NOIR ÉPAIS. L'image 2 est sa planche officielle (4 × 4) : elle fixe ses proportions et la taille de sa tête, mais PAS la grille ni les poses.
+PLANCHE : image paysage de rapport 3:2 (2172 × 1448), 8 figures en 4 colonnes × 2 rangées, cases égales de 543 × 724. UNE figure entière centrée par case, aucun membre ne sort de sa case, au moins 20 px de vide à gauche et à droite de chaque case. Dans chaque rangée tous les pieds d'appui sont sur la MÊME ligne de sol. Debout en garde, elle mesurerait environ 540 px de haut pour une tête (cheveux compris) d'environ 215 px : sa tête a EXACTEMENT cette même taille dans les 8 cases, jamais plus petite ni plus grosse.
+SUJET : une vraie BAFFE de dessin animé, un grand geste en ARC de cercle HORIZONTAL, bras presque tendu, qui part de loin derrière la tête, balaie à hauteur de joue et finit de l'autre côté du corps. L'épaule, le buste et la hanche tournent avec le bras. Ce n'est JAMAIS un coup de poing ni une paume poussée tout droit vers l'avant. Main de frappe grande ouverte, cinq doigts serrés. Toujours exactement deux bras, deux mains, deux jambes. Corps et visage tournés vers la DROITE. Le même bras (le plus proche du spectateur) frappe de la pose 1 à la pose 7.
+RANGÉE 1, la baffe :
+1. ARMÉE : buste tourné vers l'arrière (gauche), bras de frappe ramené loin DERRIÈRE la tête, main grande ouverte à hauteur de tête, à gauche des cheveux et bien visible ; l'autre bras devant pour l'équilibre ; regard fixé devant, à droite.
+2. MILIEU DU BALAYAGE : bras de frappe tendu sur le côté vers le spectateur, en raccourci, à hauteur de joue, paume tournée vers l'avant (droite) ; hanches qui pivotent ; visage entièrement visible.
+3. IMPACT : bras en travers devant elle, à hauteur de joue, main à droite du visage, paume à plat vue de PROFIL (tranche de la main, doigts pointés en avant, jamais la paume poussée face à la cible) ; épaule engagée loin en avant ; grimace d'effort.
+4. FIN DU GESTE : la main est passée de l'autre côté, bras croisé devant la poitrine et l'épaule opposée, buste très tourné, poids sur la jambe avant.
+RANGÉE 2 :
+5. REVERS, IMPACT : le bras repart dans l'autre sens ; bras tendu devant (droite) à hauteur de joue, DOS de la main en avant, visible avec les ongles, pouce vers le haut.
+6. FIN DU REVERS : le bras de frappe finit grand ouvert loin derrière elle, à gauche, main ouverte ; poitrine ouverte.
+7. GRANDE BAFFE ARMÉE : corps enroulé en arrière comme un ressort, genoux fléchis, talon arrière levé, bras de frappe tout en arrière, dents serrées, main légèrement plus grande que d'habitude.
+8. RATÉE : emportée par son élan, en déséquilibre sur un seul pied, l'autre jambe levée, les deux bras qui moulinent, yeux écarquillés, bouche ouverte. Personne n'est touché.
+Une seule personne par case, aucun adversaire. INTERDIT : traînée, arc de vitesse, étoile, impact, goutte, ligne de mouvement, ombre, effet, texte.
+
+CORRECTIONS DEMANDÉES APRÈS LE PREMIER ESSAI (prioritaires) :
+- Pose 1 : élan beaucoup plus ample. Buste nettement penché et tourné vers l'arrière (gauche), poids sur la jambe arrière, bras de frappe PRESQUE TENDU loin derrière la tête, main à au moins une largeur de main des cheveux.
+- Pose 3 : bras et main à hauteur de JOUE (pas sous le menton), dans l'espace à droite du visage, épaule montée ; la main reste vue de profil, doigts serrés ; le visage reste visible.
+- Pose 4 : geste clairement lisible. C'est le bras de FRAPPE (le plus proche du spectateur) qui traverse la poitrine, coude plié, et dont la main ouverte arrive devant l'épaule OPPOSÉE (à droite), à hauteur de menton ; l'autre bras est replié derrière, presque caché. Aucune main posée sur sa propre épaule proche, aucune main sur le genou. Buste très tourné, effort encore visible sur le visage.
+- Pose 5 : dos de la main visible, doigts SERRÉS, air décidé.
+- Contour net : aucun trait parasite, aucun halo ni voile semi-transparent autour des cheveux.
+NOTE DE FABRICATION (ne pas envoyer à Codex) : essai 1 = texte ci-dessus sans les corrections ; essai 2 = retouche de l'essai 1 (donné en image 3) avec les corrections ; essai 3 = nouveau dessin avec les corrections. Planche livrée = essai 2, avec les poses 2 et 7 de l'essai 3, réduites à 98 % et 95,5 % pour garder la même taille de tête.
