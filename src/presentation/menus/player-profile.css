@@ -11,7 +11,7 @@
 #start-menu #menu-sound svg { width: 26px; height: 26px; fill: currentColor; }
 #start-menu #menu-sound .wave { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 #start-menu #menu-sound[aria-pressed="true"] { color: #ff97b9; }
-#start-menu #menu-profile { display: flex; align-items: center; gap: 8px; max-width: min(40cqw, 260px); padding: 5px 14px 5px 8px; border-color: var(--arcade-gold); }
+#start-menu #menu-profile { display: flex; align-items: center; gap: 8px; max-width: min(40cqw, 260px); padding: 5px 14px 5px 8px; }
 #start-menu #menu-profile .medallion { --medallion-size: 30px; }
 #start-menu #menu-profile span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Lilita One', Impact, 'Arial Black', sans-serif; font-size: clamp(15px, 1.8cqw, 22px); letter-spacing: .03em; }
 
