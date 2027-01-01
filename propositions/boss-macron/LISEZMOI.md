@@ -5,8 +5,8 @@ Les décors, Brigitte et l'hélicoptère sont construits d'après de vraies phot
 
 - `decor.sh NOM style.png [photos…]` : décor 1672×941 (consigne `commandes/consigne-decor.txt`) ou objet détouré si NOM commence par `helico`/`rotor` (`consigne-objet.txt`).
 - `base.sh`, `planche.sh`, `relancer.sh` : copies de `../nouveaux-candidats/`. `CONSIGNE=consigne-poses ./planche.sh …` dessine de nouvelles poses au format d'une planche officielle.
-- Pouvoirs de Macron jouable (dans `assets/images/pouvoirs/`, 2172×724) : `macron-poudre-v1` (sort la poudre, gonfle les joues, souffle, s'époussette) et `macron-jupiter-v1` (allongé : détendu, brandit l'éclair, le lance, rit), 4 figures chacune, `CONSIGNE=consigne-poses`.
-- Leurs effets (même dossier) : `jupiter-effets-v1` (nuage, éclair, impact) et `poudre-effets-v1` (3 bouffées, couronne d'étoiles), `CONSIGNE=consigne-effets ./planche.sh NOM macron-base-v2.png wave-v2.png`.
+- Pouvoirs de Macron jouable (dans `assets/images/pouvoirs/`, 2172×724) : `macron-poudre-v1` (sort la poudre, gonfle les joues, souffle, s'époussette) (4 figures, `CONSIGNE=consigne-poses`). Boss, phase 2 : `macron-jupiter-dieu-v1` (8 poses en toge, regard vers le bas), `jupiter-nuage-v2` (calme, chargé), `jupiter-foudre-v1` (3 éclairs, 2 impacts), réduits aux deux tiers pour le jeu.
+- Leurs effets (même dossier) : `poudre-effets-v1` (3 bouffées, couronne d'étoiles), `CONSIGNE=consigne-effets ./planche.sh NOM macron-base-v2.png wave-v2.png`.
 - `lot2.sh` : la deuxième série (planches de Brigitte, Macron, hélico).
 
 ## Images retenues (`retenues/`)

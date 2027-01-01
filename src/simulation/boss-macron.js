@@ -729,7 +729,7 @@ export class BossMatch {
     Object.assign(macron, { boss_hidden: true, axis: 0, moving: false, dash_active: false });
     macron.combat = { ...combatState(), height: 0 };
     b.powder = null;
-    b.jupiter = { x: macron.x, start: s.tick, storm_tick: s.tick + this.secondsToTicks(r.rise_seconds), shots: 0,
+    b.jupiter = { x: macron.x, facing: -1, start: s.tick, storm_tick: s.tick + this.secondsToTicks(r.rise_seconds), shots: 0,
       gliding: false, lock_tick: null, strike_tick: null, last_strike_tick: null, descend_tick: null, land_tick: null, land_x: null, from_x: null };
     this.emit('BossJupiter', { x: macron.x });
     this.updateSegments(macron, null);
@@ -773,6 +773,7 @@ export class BossMatch {
         if (j.last_strike_tick != null && s.tick - j.last_strike_tick < this.secondsToTicks(pause)) return;
         if (j.shots >= r.bolts) j.shots = 0;
         j.gliding = true;
+        j.facing = Math.sign(player.x - j.x) || j.facing;
       }
       // Bien plus rapide que le joueur : il est toujours rattrapé. Arrivé au-dessus de lui, le nuage ne bouge plus.
       const goal = Math.max(bounds.min, Math.min(bounds.max, player.x)), step = r.follow_speed / this.hz;

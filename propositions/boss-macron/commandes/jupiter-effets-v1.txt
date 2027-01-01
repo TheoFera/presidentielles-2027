@@ -1,4 +1,0 @@
-3 objets sur UNE SEULE rangée, format très large (idéalement 2172×724) :
-(1) à gauche, prenant environ la moitié de la largeur : un gros nuage blanc moelleux TRÈS large et allongé (environ 2,5 fois plus large que haut), dessus assez plat pour qu'un personnage s'y allonge, ventre légèrement gris-bleu orageux ;
-(2) au milieu : un grand éclair doré VERTICAL en zigzag, épais, pointe en bas, contour noir ;
-(3) à droite : l'impact de la foudre au sol, une gerbe d'étincelles et de pointes dorées qui jaillit vers le haut, base plate et horizontale.

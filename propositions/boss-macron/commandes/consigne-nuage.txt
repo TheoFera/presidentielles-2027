@@ -1,0 +1,8 @@
+Tâche : utilise ton outil intégré de génération d'images (image generation) pour créer UNE seule image, au format paysage 16:9 (1672×941) : une illustration de PROPOSITION qui ressemble à une capture d'un jeu de combat 2D de dessin animé humoristique, vu de côté.
+IMAGE 1 = le décor OFFICIEL. Garde-le tel quel : même cadrage, mêmes portes, rideaux, cheminée, tableau, lustre, parquet, aux mêmes endroits. Seule la lumière change : le salon est nettement assombri par l'orage (pénombre bleutée, fenêtres sur un ciel sombre).
+IMAGE 2 = le personnage OFFICIEL du boss : reprends exactement son visage, ses cheveux, ses tempes grises, ses proportions de caricature (très grosse tête, petit corps), son costume bleu marine, sa chemise blanche et sa cravate.
+IMAGE 3 = le même personnage dans la version actuelle : référence pour le TRAIT NOIR ÉPAIS et le rendu en aplats ombrés. Les personnages, le nuage et l'éclair doivent avoir ce même trait encré.
+Composition : le boss sur son nuage en HAUT AU CENTRE, devant le lustre, bien lisible. En BAS AU CENTRE, debout sur le parquet, UN SEUL adversaire de PETITE taille (environ 20 % de la hauteur de l'image), de profil, en garde de combat poings levés, regardant vers le haut : un candidat imaginaire, même style grosse tête, cheveux châtains, costume gris, cravate rouge ; il ne ressemble à aucune personne réelle. L'éclair frappe le parquet juste à côté de lui, sans le toucher.
+AUCUN texte, aucun logo, aucune barre de vie, aucune interface, aucun autre personnage.
+Ne fais qu'UN SEUL essai. Ensuite copie le PNG généré vers nuage/NOM.png (relatif au dossier courant). Ne modifie aucun autre fichier. Réponds seulement par le chemin et les dimensions du fichier final.
+SCÈNE À DESSINER :
