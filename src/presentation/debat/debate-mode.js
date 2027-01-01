@@ -2,7 +2,7 @@ import { drawCombatEffects } from '../effets/combat-effects.js';
 import { nameTagHeight } from '../effets/silence-speech.js';
 import { debateTagOpacity, drawLocalMarker, needsLocalMarker } from './name-tags.js';
 import { campaignStyles } from '../../simulation/campaign-styles.js';
-import { portraitContent, hydrateSelectionPortraits } from './debate-selection.js';
+import { portraitContent, hydrateSelectionPortraits, selectionCloseup } from './debate-selection.js';
 import { DEBATE_ARENAS, arenaSupportHeight, drawDebateArena } from './debate-arenas.js';
 import { themeColor, themeIcon, themeName } from './debate-themes.js';
 import { isOutfitSheet } from '../carte/illustrated-world.js';
@@ -435,6 +435,8 @@ export class DebateModeDisplay {
     const { voted, waiting, closed } = this.rematch;
     button.disabled = !!closed || voted;
     button.textContent = closed || (voted ? 'En attente de l’adversaire…' : waiting ? 'Revanche ! (adversaire partant)' : 'Revanche');
+    // Un long message sur le bouton prend la place du nom du vainqueur, déjà en tête du classement.
+    this.result.querySelector('.debate-result-winner')?.toggleAttribute('hidden', button.textContent !== 'Revanche');
     const setup = this.result.querySelector('[data-debate-action="setup"]');
     if (setup) setup.disabled = !!closed;
   }
@@ -446,7 +448,18 @@ export class DebateModeDisplay {
     const order = standings.length ? standings : [winner, ...[...state.ko_order].reverse().map(id => state.candidates.find(c => c.id === id))].filter(Boolean);
     const label = winner ? fighterLabel(this.config, winner) : null;
     const panel = document.createElement('div'); panel.className = 'debate-result-panel';
-    panel.innerHTML = `<p class="debate-result-eyebrow"></p><h2></h2><p class="debate-result-score"></p><div class="debate-result-rounds" role="list" aria-label="Thèmes du débat"></div><p class="debate-result-text"></p><ol class="debate-ranking"></ol><div class="debate-result-actions"><button class="debate-primary" data-debate-action="rematch">Revanche</button><button data-debate-action="setup">Changer de combattants</button><button data-debate-action="home">Menu</button></div>`;
+    panel.innerHTML = `<div class="debate-result-hero" aria-hidden="true"></div>
+      <div class="debate-result-main"><p class="debate-result-eyebrow"></p><div class="debate-result-head"><h2></h2><p class="debate-result-score"></p></div><div class="debate-result-rounds" role="list" aria-label="Thèmes du débat"></div><p class="debate-result-text"></p><ol class="debate-ranking"></ol></div>
+      <div class="debate-result-actions"><span class="debate-result-winner" aria-hidden="true"></span><button class="debate-primary" data-debate-action="rematch">Revanche</button><button data-debate-action="setup">Changer de combattants</button><button data-debate-action="home">Menu</button></div>`;
+    // Le vainqueur en grand, sur les rayons à sa couleur (égalité : rayons violets, sans portrait).
+    if (winner) {
+      panel.style.setProperty('--winner', label.faction);
+      panel.querySelector('.debate-result-winner').textContent = label.name;
+      void selectionCloseup(winner.faction_id, true).then(src => {
+        const image = document.createElement('img'); image.src = src; image.alt = '';
+        panel.querySelector('.debate-result-hero').append(image);
+      }).catch(() => {});
+    } else panel.classList.add('is-draw');
     panel.querySelector('.debate-result-eyebrow').textContent = `${state.map_name} · ${state.format === '1v1' ? '1 contre 1' : '1 contre 1 contre 1'}`;
     panel.querySelector('h2').textContent = winner ? won ? 'Victoire !' : 'Défaite…' : 'Match nul';
     panel.querySelector('h2').dataset.won = String(won);
@@ -461,6 +474,7 @@ export class DebateModeDisplay {
     for (const fighter of order) {
       const item = document.createElement('li'); const l = fighterLabel(this.config, fighter);
       item.style.setProperty('--fighter-color', l.color);
+      item.classList.toggle('is-me', fighter.id === state.local_candidate_id);
       item.innerHTML = `${portraitContent(fighter.faction_id)}<span class="ranking-name"></span><small></small>`;
       hydrateSelectionPortraits(item);
       item.querySelector('.ranking-name').textContent = `${l.name}${l.style ? ` · ${l.style}` : ''}${fighter.id === state.local_candidate_id ? ' (vous)' : ''}`;
