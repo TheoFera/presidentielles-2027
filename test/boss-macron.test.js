@@ -345,7 +345,7 @@ test('Brigitte battue : l’hélicoptère se pose, « On se reverra ! », puis v
   strike(match, me(match), brigitte, 999);
   run(match, 1);
   assert.equal(match.state.boss.scene.id, 'escape');
-  assert.equal(match.state.boss.scene.lines[0].text, 'On se reverra !');
+  assert.deepEqual(match.state.boss.scene.lines.map(l => l.text), ['Bon… ils sont venus me chercher.', 'On se reverra !']);
   assert.ok(match.state.boss.heli);
   assert.ok(find(match, BOSS_IDS.macron).boss_hidden, 'Macron reste caché pendant que l’hélicoptère descend');
   let ran = false;
@@ -576,5 +576,5 @@ test('Fuite : Macron est sorti de sa cachette avant que l’hélicoptère ne se 
   const at = sec => { while (s.tick - s.boss.scene.started_tick < sec * hz) match.step(); };
   at(0.5); assert.equal(macron.boss_hidden, true);
   at(1.8); const x = macron.x; assert.equal(macron.boss_hidden, false); assert.ok(!macron.script_to, 'arrivé devant le vase');
-  for (const sec of [2.5, 3.2, 4.5, 5.8]) { at(sec); assert.equal(macron.x, x); assert.equal(macron.boss_hidden, false); }
+  for (const sec of [1.9, 2.5, 3.2, 3.8]) { at(sec); assert.equal(macron.facing, -1, 'tourné vers le joueur'); assert.equal(macron.x, x); assert.equal(macron.boss_hidden, false); }
 });

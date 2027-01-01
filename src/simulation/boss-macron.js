@@ -91,7 +91,7 @@ const SCENES = {
   // Macron battu marche jusqu’à la porte du palais, s’y arrête, lance sa réplique face au joueur et disparaît en fondu ;
   // le joueur marche alors jusqu’à cette porte et y disparaît à son tour (ordre choisi par Théo, 01/01).
   vers_palais: { map: 'perron', duration: 9.2, cinema: true, lines: [
-    ['macron', 'Très bien… Suis-moi à l’intérieur, si tu l’oses.', 2.5, 2.4],
+    ['macron', 'Viens me chercher !', 2.5, 2.4],
   ], cues: [
     [0, m => { const p = m.playerFighter, door = BOSS_DOOR_X.perron; m.keepStanding(m.macron); m.crsStandAside();
       m.walk(m.macron, door, { speed: 2.6, delay: 0.3, within: 2, face: -1 });
@@ -154,19 +154,21 @@ const SCENES = {
     [2.4, m => { m.brigitte.facing = -1; }],
   ], next: 'fight' },
   // Brigitte battue : l’hélicoptère arrive, Macron sort de sa cachette, l’attend, monte à bord et s’envole.
-  escape: { map: 'perron_haut', duration: 8.6, cinema: true, lines: [
-    ['macron', 'On se reverra !', 4.3, 1.6],
+  escape: { map: 'perron_haut', duration: 8.1, cinema: true, lines: [
+    // Réponse à son « Viens me chercher ! » de la phase 1.
+    ['macron', 'Bon… ils sont venus me chercher.', 1.7, 2],
+    ['macron', 'On se reverra !', 3.8, 1.3],
   ], cues: [
     [0, m => m.startEscape()],
     [0.6, m => m.emit('BossHelicopter', { arriving: true })],
-    [6, m => m.emit('BossHelicopter', { arriving: false })],
+    [5.5, m => m.emit('BossHelicopter', { arriving: false })],
     // Il passe devant le vase tant que l’hélicoptère est encore en l’air : l’appareil se pose derrière lui. S’il attendait
     // dans sa cachette, l’hélicoptère le couvrirait, puis il apparaîtrait d’un coup de l’autre côté.
-    [1.1, m => { m.macron.boss_hidden = false; m.macron.facing = 1; m.walk(m.macron, BOSS_HELI_X - 2.6, { speed: 3, delay: 0.1, face: 1 }); }],
-    [4, m => { m.macron.facing = -1; }],
-    [5.6, m => { m.macron.facing = 1; m.fade(m.macron, 0, 0.3); }],
-    [5.9, m => { m.macron.boss_aboard = true; m.emit('BossBoarded', {}); }],
-    [6.2, m => { const p = m.playerFighter; if (p.x < HELI_CLEAR_X) m.walk(p, Math.min(p.x + 2.5, HELI_CLEAR_X), { speed: 2.4, face: 1 }); }],
+    [1.1, m => { m.macron.boss_hidden = false; m.macron.facing = 1; m.walk(m.macron, BOSS_HELI_X - 2.6, { speed: 3, delay: 0.1, face: -1 }); }],
+    // À peine sorti, il se retourne vers le joueur et lance ses répliques pendant la descente, puis il monte à bord.
+    [5.1, m => { m.macron.facing = 1; m.fade(m.macron, 0, 0.3); }],
+    [5.4, m => { m.macron.boss_aboard = true; m.emit('BossBoarded', {}); }],
+    [5.7, m => { const p = m.playerFighter; if (p.x < HELI_CLEAR_X) m.walk(p, Math.min(p.x + 2.5, HELI_CLEAR_X), { speed: 2.4, face: 1 }); }],
   ], next: 'won' },
   // Un seul essai : K.-O., les adversaires se tournent vers le joueur, puis l’écran de fin.
   defaite: { duration: 2.2, lines: [], cues: [
@@ -1026,10 +1028,10 @@ export class BossMatch {
     b.slap = null; b.gun = null;
     this.startScene('defaite');
   }
-  /** Fuite : l’hélicoptère descend (1 à 3 s de la scène), se pose, puis décolle (6,2 s). */
+  /** Fuite : l’hélicoptère descend (1 à 3 s de la scène), se pose, puis décolle (5,7 s). */
   startEscape() {
     const s = this.state, macron = this.macron;
-    s.boss.heli = { start: s.tick + this.secondsToTicks(1), takeoff: s.tick + this.secondsToTicks(6.2), x: BOSS_HELI_X };
+    s.boss.heli = { start: s.tick + this.secondsToTicks(1), takeoff: s.tick + this.secondsToTicks(5.7), x: BOSS_HELI_X };
     s.projectiles = []; s.attacks = []; s.boss.slap = null;
     if (macron) Object.assign(macron, { boss_hidden: true, boss_fleeing: true, x: BOSS_HIDE_X, facing: -1, is_ko: false, boss_alpha: 1 });
     // L’hélicoptère se pose là où était le joueur ? Il recule pour lui laisser la place.
