@@ -97,7 +97,7 @@ Dans la Play Console, ouvre la piste utilisée par ton application (test fermé 
 
 - Le jeu exporté (`dist/`) est reconstruit à chaque `npm run android` : ne modifie jamais `dist/` à la main.
 - La première conversion des images en WebP prend quelques minutes (avec `ffmpeg`), ensuite elle est gardée dans `.cache/webp/`. Détails de l'export : `docs/export-et-performances.md`.
-- Dans l'application, le multijoueur « En ligne, avec un code » et « Entre téléphones » (QR) fonctionnent ; le mode « Avec un serveur local » n'existe pas. Voir `docs/multijoueur.md`.
+- Dans l'application, le multijoueur « En ligne, avec un code » et « Dans la même pièce » (QR) fonctionnent ; le choix « Par cet ordinateur » (serveur local) n'apparaît pas. Voir `docs/multijoueur.md`.
 - Le jeu met en scène des personnalités politiques réelles de façon parodique. Google peut refuser une application qui laisse croire à un lien officiel : la description précise qu'il s'agit d'une parodie non affiliée. Ce n'est pas un avis juridique.
 - Connexion au compte PartageTonJeu : l'appli utilise la connexion Google native (Credential Manager), car Google refuse les connexions dans une WebView. Il faut créer un client OAuth « Android » avec l'empreinte SHA-1 de chaque clé de signature (test et Play Store) : voir `docs/comptes-partagetonjeu.md`, « Ce qu'il reste à configurer ».
 

@@ -9,6 +9,6 @@ export async function copySignal(value, status) {
     document.body.append(input); input.select();
     let copied = false;
     try { copied = document.execCommand('copy'); } finally { input.remove(); }
-    status.textContent = copied ? 'Copié ! Vous pouvez partager ce code.' : 'Copie indisponible. Utilisez « Mode texte » pour sélectionner le code.';
+    status.textContent = copied ? 'Copié ! Vous pouvez partager ce code.' : 'Copie impossible sur cet appareil.';
   }
 }

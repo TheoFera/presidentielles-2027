@@ -67,9 +67,9 @@ export class MultiplayerSession {
 /** Entre amis : créer une partie (on reçoit un code) ou rejoindre avec un code. */
 export async function showMultiplayerSetup(menu, connect, mode = 'campaign') {
   if (!onlineServer() || new URLSearchParams(location.search).has('salon')) return showLocalSetup(menu, connect, mode);
-  const debate = mode === 'debate', friends = debate ? '1 ou 2 amis' : '2 amis';
+  const debate = mode === 'debate';
   const invited = normalizeRoomCode(new URLSearchParams(location.search).get('en-ligne'));
-  menu.page('multiplayer', debate ? 'Débat télé multijoueur' : 'Campagne multijoueur', `<p class="menu-intro">Jouez avec ${friends}, à côté ou à distance.</p><div class="mode-grid network-modes online-modes"><div class="tutorial-card"><h2>Créer une partie</h2><p>Vous recevez un code à envoyer à ${friends}.</p><button type="button" class="menu-primary arcade-button" id="create-room">Créer</button></div><form id="room-form" class="tutorial-card"><h2>Rejoindre</h2><label for="room-code">Code reçu</label><input id="room-code" class="code-input" placeholder="A1B2C3" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" required><button class="menu-primary arcade-button" type="submit" id="join-room">Rejoindre</button></form></div><p id="room-error" class="menu-status" role="alert"></p><button type="button" id="offline-mode" class="menu-link">Pas d’Internet ? Jouez sur le même Wi-Fi avec des QR codes</button>`);
+  menu.page('multiplayer', debate ? 'Débat télé multijoueur' : 'Campagne multijoueur', `<div class="mode-grid network-modes online-modes"><div class="tutorial-card"><h2>Créer une partie</h2><p>Envoyez le code à 1 ou 2 amis.</p><button type="button" class="menu-primary arcade-button" id="create-room">Créer</button></div><form id="room-form" class="tutorial-card"><h2>Rejoindre</h2><label for="room-code">Tapez le code de votre ami.</label><input id="room-code" class="code-input" placeholder="A1B2C3" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" required><button class="menu-primary arcade-button" type="submit" id="join-room">Rejoindre</button></form></div><p id="room-error" class="menu-status" role="alert"></p><button type="button" id="offline-mode" class="menu-link">Dans la même pièce ? Jouez avec un QR code</button>`);
   menu.back = () => menu.players(mode);
   const generation = menu.generation, root = menu.element;
   const input = root.querySelector('#room-code'), error = root.querySelector('#room-error');
@@ -85,42 +85,48 @@ export async function showMultiplayerSetup(menu, connect, mode = 'campaign') {
     try { await connect(action, { transport: 'online', mode, code }); }
     catch (failure) {
       if (generation !== menu.generation) return;
-      error.textContent = /ne répond pas|injoignable|perdue/.test(failure.message) ? `${failure.message} Sans Internet, utilisez les QR codes ci-dessous.` : failure.message;
+      error.textContent = /ne répond pas|injoignable|perdue/.test(failure.message) ? `${failure.message} Dans la même pièce ? Jouez avec un QR code.` : failure.message;
     } finally { if (generation === menu.generation) buttons().forEach(b => { b.disabled = false; }); }
   }
   root.querySelector('#create-room').onclick = () => submit('create');
   root.querySelector('#room-form').onsubmit = event => { event.preventDefault(); void submit('join'); };
 }
 
-// Secours sans Internet : connexion directe par QR (même Wi-Fi) ou serveur de l’ordinateur.
+// Amis dans la même pièce, sur le même Wi-Fi (marche aussi quand Internet est coupé) : connexion
+// directe par QR. Le choix « Par cet ordinateur » n’apparaît que si un serveur local répond.
 async function showLocalSetup(menu, connect, mode = 'campaign') {
-  const debate = mode === 'debate';
-  menu.page('multiplayer-local', 'Sans Internet · même Wi-Fi', `<p class="menu-intro">2 ou 3 appareils sur le même Wi-Fi. L’un crée la partie.</p><form id="room-form" class="multiplayer-form"><div class="setup-fields"><label>Connexion<select id="network-method"><option value="direct">Entre téléphones · Wi-Fi</option><option value="server">Avec un serveur local</option></select></label></div><p id="server-status" class="menu-status" role="status"></p><div class="mode-grid network-modes"><div class="tutorial-card"><h2>Héberger</h2><p>Affichez les deux QR pour vos amis.</p><button type="button" class="menu-primary" id="create-room">Créer un salon</button></div><div class="tutorial-card"><h2>Rejoindre</h2><label id="room-code-label" for="room-code">Invitation reçue</label><input id="room-code" placeholder="Collez l’invitation P27:…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required><button class="menu-primary" type="submit">Rejoindre</button></div></div><p id="room-error" class="menu-status" role="alert"></p></form><p class="menu-note">Gardez le jeu ouvert. Autorisez le réseau local si le navigateur le demande.</p>`);
+  menu.page('multiplayer-local', 'Dans la même pièce', `<p class="menu-intro">Connectez-vous tous au même Wi-Fi.</p><form id="room-form" class="multiplayer-form"><div class="setup-fields" hidden><label>Connexion<select id="network-method"><option value="direct">Par QR code</option><option value="server">Par cet ordinateur</option></select></label></div><p id="server-status" class="menu-status" role="status"></p><div class="mode-grid network-modes online-modes"><div class="tutorial-card"><h2>Créer une partie</h2><p id="create-hint"></p><button type="button" class="menu-primary arcade-button" id="create-room">Créer</button></div><div class="tutorial-card"><h2>Rejoindre</h2><p id="scan-hint">Scannez l’écran de votre ami.</p><label id="room-code-label" for="room-code"></label><input id="room-code" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required><button class="menu-primary arcade-button" type="submit">Rejoindre</button></div></div><p id="room-error" class="menu-status" role="alert"></p></form>`);
   menu.back = () => onlineServer() ? showMultiplayerSetup(menu, connect, mode) : menu.players(mode);
   const generation = menu.generation;
   const joinCard = menu.element.querySelector('#room-code').closest('.tutorial-card');
-  const scan = document.createElement('button'); scan.type = 'button'; scan.id = 'scan-invitation'; scan.className = 'menu-primary'; scan.textContent = 'Scanner un QR';
+  const scan = document.createElement('button'); scan.type = 'button'; scan.id = 'scan-invitation'; scan.className = 'menu-primary arcade-button'; scan.textContent = 'Scanner';
   joinCard.insertBefore(scan, joinCard.querySelector('label'));
-  const textJoin = document.createElement('button'); textJoin.type = 'button'; textJoin.id = 'text-join'; textJoin.textContent = 'Mode texte';
+  const textJoin = document.createElement('button'); textJoin.type = 'button'; textJoin.id = 'text-join'; textJoin.className = 'menu-link';
   joinCard.append(textJoin);
   const manualFields = [joinCard.querySelector('label'), joinCard.querySelector('input'), joinCard.querySelector('button[type="submit"]')];
+  const scanHint = joinCard.querySelector('#scan-hint');
   function joinMode(manual) {
-    joinCard.dataset.manual = String(manual);
     manualFields.forEach(field => { field.hidden = !manual; });
-    scan.hidden = manual; textJoin.textContent = manual ? 'Utiliser le QR' : 'Mode texte';
+    scan.hidden = scanHint.hidden = manual; textJoin.textContent = manual ? 'Scanner plutôt' : 'Pas de caméra ?';
   }
   textJoin.onclick = () => joinMode(!scan.hidden);
-  menu.element.querySelector('.network-modes > :first-child p').textContent = 'Affichez les deux QR pour vos amis.';
   let stopScanner;
   menu.cleanup = () => stopScanner?.();
   scan.onclick = () => {
-    stopScanner = scanQr({ title: 'Scannez une place chez l’hôte', accept: async (value, signal) => {
+    stopScanner = scanQr({ title: 'Scannez l’écran de votre ami', accept: async (value, signal) => {
       decodeInvitation(value, 'offer');
       await connect('join', { transport: 'direct', code: value, signal });
     } });
   };
   let check = 0;
   const method = menu.element.querySelector('#network-method');
+  const showMethod = () => { menu.element.querySelector('.setup-fields').hidden = false; };
+  async function findServer() {
+    const response = await fetch('/api/multiplayer/status', { signal: AbortSignal.timeout(5000) });
+    const info = response.ok ? await response.json() : null;
+    if (!info?.available) throw new Error();
+    return info;
+  }
   const invitedRoom = new URLSearchParams(location.search).get('salon');
   if (invitedRoom) { method.value = 'server'; menu.element.querySelector('#room-code').value = invitedRoom.toUpperCase(); }
   async function updateMethod() {
@@ -128,31 +134,32 @@ async function showLocalSetup(menu, connect, mode = 'campaign') {
     const direct = method.value === 'direct';
     joinMode(!direct); textJoin.hidden = !direct;
     const status = menu.element.querySelector('#server-status'), input = menu.element.querySelector('#room-code');
-    menu.element.querySelector('#room-code-label').textContent = direct ? 'Invitation reçue' : 'Code du salon';
-    input.placeholder = direct ? 'Collez l’invitation P27:…' : 'Ex. A1B2C3';
+    menu.element.querySelector('#room-code-label').textContent = direct ? 'Collez l’invitation de votre ami.' : 'Tapez le code de votre ami.';
+    input.placeholder = direct ? 'P27:…' : 'A1B2C3';
+    menu.element.querySelector('#create-hint').textContent = direct ? 'Vos amis scannent votre écran.' : 'Envoyez le code à 1 ou 2 amis.';
     input.maxLength = direct ? 30000 : 6;
     menu.element.querySelectorAll('#room-form button').forEach(b => { b.disabled = false; });
-    if (direct) { status.textContent = 'Sans ordinateur : scannez un QR, puis montrez votre réponse.'; return; }
+    if (direct) { status.textContent = ''; return; }
     status.textContent = 'Recherche du serveur…';
     try {
-      const response = await fetch('/api/multiplayer/status', { signal: AbortSignal.timeout(5000) });
-      const info = response.ok ? await response.json() : null;
-      if (!info?.available) throw new Error();
+      const info = await findServer();
       if (generation !== menu.generation || requestId !== check) return;
       menu.connection = info;
-      status.textContent = info.lan_enabled === false ? 'Serveur limité à cet ordinateur. Relancez le jeu avec le réseau local activé.' : 'Serveur disponible. Partagez l’adresse affichée dans le salon.';
+      status.textContent = info.lan_enabled === false ? 'Le jeu est limité à cet ordinateur. Relancez-le avec le réseau local activé.' : '';
     } catch {
       if (generation !== menu.generation || requestId !== check) return;
-      status.textContent = 'Ce mode nécessite un serveur. Choisissez « Entre téléphones » pour jouer sans ordinateur.';
+      status.textContent = 'L’ordinateur ne répond pas. Choisissez « Par QR code ».';
       menu.element.querySelectorAll('#room-form button').forEach(b => { b.disabled = true; });
     }
   }
   method.onchange = () => { menu.element.querySelector('#room-code').value = ''; void updateMethod(); };
   void updateMethod();
+  if (invitedRoom) showMethod();
+  else findServer().then(() => { if (generation === menu.generation) showMethod(); }, () => {});
   async function submit(action) {
     const buttons = menu.element.querySelectorAll('#room-form button'); buttons.forEach(b => { b.disabled = true; });
     menu.element.querySelector('#room-error').textContent = '';
-    if (action === 'create' && method.value === 'direct') menu.element.querySelector('#server-status').textContent = 'Autorisez la caméra : elle sert à scanner les réponses et aide le téléphone à trouver son Wi-Fi local.';
+    if (action === 'create' && method.value === 'direct') menu.element.querySelector('#server-status').textContent = 'Autorisez la caméra : elle sert à relier vos téléphones.';
     try { await connect(action, { transport: method.value, mode, code: menu.element.querySelector('#room-code').value.trim() }); }
     catch (error) { if (generation === menu.generation) menu.element.querySelector('#room-error').textContent = error.message; }
     finally { buttons.forEach(b => { b.disabled = false; }); }
@@ -178,7 +185,7 @@ export function showPeerInvite(menu, session) {
   showQrInvitations(menu, session, back, () => showTextInvite(menu, session), playTwo);
 }
 async function showTextInvite(menu, session) {
-  menu.page('invite', 'Invitez un ami', `<div class="pairing-grid"><article class="tutorial-card"><h2>01 · Envoyez l’invitation</h2><p>Votre ami ouvre Multijoueur → Mode texte et colle cette invitation dans « Rejoindre ».</p>${signalOutput('Invitation à envoyer')}<p id="copy-status" class="menu-status" role="status">Préparation de l’invitation…</p></article><form id="answer-form" class="tutorial-card"><h2>02 · Collez sa réponse</h2><p>Votre ami vous renvoie une réponse. Collez-la ici pour le connecter.</p><label for="answer-code">Réponse de votre ami</label><input id="answer-code" placeholder="Collez la réponse P27:…" autocomplete="off" spellcheck="false" autocapitalize="off" required maxlength="30000"><button id="accept-peer" class="menu-primary">Connecter le joueur</button><p id="pair-error" class="menu-status" role="status"></p></form></div><p class="menu-note">Une invitation par ami. Revenez au jeu après avoir envoyé le texte.</p>`, () => { showLobby(menu, session, () => menu.home()); });
+  menu.page('invite', 'Invitez un ami', `<div class="pairing-grid"><article class="tutorial-card"><h2>1. Envoyez l’invitation</h2><p>Votre ami la colle dans « Rejoindre » → « Pas de caméra ? ».</p>${signalOutput('Invitation')}<p id="copy-status" class="menu-status" role="status">Préparation de l’invitation…</p></article><form id="answer-form" class="tutorial-card"><h2>2. Collez sa réponse</h2><label for="answer-code">Réponse de votre ami</label><input id="answer-code" placeholder="P27:…" autocomplete="off" spellcheck="false" autocapitalize="off" required maxlength="30000"><button id="accept-peer" class="menu-primary">Connecter</button><p id="pair-error" class="menu-status" role="status"></p></form></div>`, () => { showLobby(menu, session, () => menu.home()); });
   const generation = menu.generation;
   const copy = menu.element.querySelector('#copy-signal'); copy.disabled = true;
   menu.element.querySelector('#answer-form').onsubmit = async event => {
@@ -195,7 +202,7 @@ async function showTextInvite(menu, session) {
     const code = await session.invite();
     if (menu.generation !== generation) return;
     menu.element.querySelector('#outgoing-code').value = code;
-    menu.element.querySelector('#copy-status').textContent = 'Invitation prête. Copiez-la, puis envoyez-la.';
+    menu.element.querySelector('#copy-status').textContent = '';
     copy.disabled = false; copy.onclick = () => copyCode(menu.element.querySelector('#outgoing-code'), menu.element.querySelector('#copy-status'));
   } catch (error) { if (menu.generation === generation) menu.element.querySelector('#copy-status').textContent = error.message; }
 }
@@ -203,7 +210,7 @@ export function showPeerAnswer(menu, session, leave) {
   showQrAnswer(menu, session, leave, () => showTextAnswer(menu, session, leave));
 }
 function showTextAnswer(menu, session, leave) {
-  menu.page('answer', 'Renvoyez votre réponse', `<article class="tutorial-card answer-card"><h2>Dernière étape</h2><p>Envoyez ce texte à l’hôte. Il le colle dans « Réponse de votre ami » puis touche « Connecter le joueur ».</p>${signalOutput('Votre réponse')}<p id="copy-status" class="menu-status" role="status">Gardez cette page ouverte après l’envoi.</p></article><p class="menu-note">Le salon s’ouvrira dès que l’hôte aura validé votre réponse.</p>`, leave);
+  menu.page('answer', 'Dernière étape', `<article class="tutorial-card answer-card"><h2>Envoyez ce texte à votre ami</h2>${signalOutput('Votre réponse')}<p id="copy-status" class="menu-status" role="status">Gardez cet écran ouvert : la partie s’ouvrira toute seule.</p></article>`, leave);
   menu.element.querySelector('#outgoing-code').value = session.answer;
   menu.element.querySelector('#copy-signal').onclick = () => copyCode(menu.element.querySelector('#outgoing-code'), menu.element.querySelector('#copy-status'));
 }
@@ -252,7 +259,7 @@ function invitationLink(menu, session) {
 function showWaitingRoom(menu, session, leave) {
   const code = !session.direct;
   const debate = session.room.mode === 'debate';
-  menu.page('waiting', code ? 'Invitez vos amis' : 'Salon', `<div class="waiting-room" data-code="${code}">${code ? `<section class="tutorial-card waiting-code"><span class="eyebrow">Code de la partie</span><strong class="room-code"></strong><p>1 ou 2 amis touchent « Rejoindre » et tapent ce code, ou ouvrent le lien.</p><div class="waiting-actions"><button id="share-room" class="menu-primary waiting-button"><span aria-hidden="true">✉</span> Envoyer l’invitation</button><button id="copy-link" class="waiting-button"><span aria-hidden="true">⧉</span> Copier le lien</button></div></section>` : ''}<section class="tutorial-card waiting-players"><header><h2>Joueurs</h2><span class="waiting-count"></span></header><ol class="lobby-slots" aria-label="Joueurs"></ol><button id="play-two" class="menu-primary waiting-button" hidden>Commencer à deux <span aria-hidden="true">➜</span></button></section></div><p id="room-message" class="menu-status" role="status"></p>`, leave);
+  menu.page('waiting', code ? 'Invitez vos amis' : 'Salle d’attente', `<div class="waiting-room" data-code="${code}">${code ? `<section class="tutorial-card waiting-code"><span class="eyebrow">Code de la partie</span><strong class="room-code"></strong><p>Vos amis le tapent dans « Rejoindre ».</p><div class="waiting-actions"><button id="share-room" class="menu-primary waiting-button"><span aria-hidden="true">✉</span> Envoyer l’invitation</button><button id="copy-link" class="waiting-button"><span aria-hidden="true">⧉</span> Copier le lien</button></div></section>` : ''}<section class="tutorial-card waiting-players"><header><h2>Joueurs</h2><span class="waiting-count"></span></header><ol class="lobby-slots" aria-label="Joueurs"></ol><button id="play-two" class="menu-primary waiting-button" hidden>Commencer à deux <span aria-hidden="true">➜</span></button></section></div><p id="room-message" class="menu-status" role="status"></p>`, leave);
   const root = menu.element, status = root.querySelector('#room-message');
   root.querySelector('#play-two').onclick = event => {
     event.currentTarget.disabled = true;
@@ -291,8 +298,8 @@ function updateWaitingRoom(menu, session) {
   const playTwo = root.querySelector('#play-two');
   playTwo.hidden = !(count === 2 && session.host); playTwo.disabled = false;
   playTwo.firstChild.textContent = debate ? 'Commencer à deux ' : 'Commencer à deux contre l’IA ';
-  const next = count < 2 ? 'Envoyez le code à 1 ou 2 amis.'
-    : session.host ? `Attendez un 3e joueur, ou commencez à deux${debate ? '' : ' (l’IA joue le 3e candidat)'}.`
+  const next = count < 2 ? 'En attente de vos amis…'
+    : session.host ? 'Attendez un 3e joueur, ou commencez à deux.'
     : `L’hôte attend un 3e joueur ou lance ${debate ? 'le débat' : 'la partie'} à deux.`;
   root.querySelector('#room-message').textContent = (session.notice ? `${session.notice} ` : '') + next;
 }

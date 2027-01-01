@@ -104,7 +104,7 @@ function recordPing(peer, rtt) {
   peer.ping = sorted[sorted.length >> 1];
   peer.jitter = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))] - sorted[0];
 }
-const ADVICE = 'Connexion impossible entre les téléphones. Mettez-les sur le même Wi-Fi : une box, ou un 3e appareil qui partage sa connexion. Le téléphone qui fait lui-même le partage de connexion est souvent injoignable pour le jeu. Évitez aussi les réseaux invités qui isolent les appareils.';
+const ADVICE = 'Connexion impossible. Mettez-vous tous sur la même box Wi-Fi. Le partage de connexion d’un de vos téléphones ne marche souvent pas.';
 // Before the first link, a guest's checks may give up while the host is still
 // scanning its answer; the host's own checks can then still revive the connection.
 const PAIRING_GRACE_MS = 45000;

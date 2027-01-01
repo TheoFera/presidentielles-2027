@@ -287,7 +287,6 @@
 .qr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .qr-actions button { flex: 1; font-size: clamp(12px, 1.6vw, 17px); padding: 10px; }
 .qr-answer-card { flex: 1; min-height: 0; display: flex; justify-content: center; }
-#qr-diagnostic { margin: 0; font-size: 11px; }
 .menu-toast { position: fixed; top: 64px; right: 16px; z-index: 20; max-width: min(360px, calc(100vw - 32px)); margin: 0; padding: 10px 12px; border: 2px solid #70e9ff; border-radius: 10px; background: #101a31; color: #fff; font-size: 13px; }
 .qr-scanner, .qr-zoom { box-sizing: border-box; width: min(94vw, 600px); height: min(92dvh, 700px); max-height: var(--menu-height, 100dvh); background: #101a31; color: #fff; border: 3px solid #70e9ff; padding: 16px; overflow: hidden; }
 .qr-scanner[open], .qr-zoom[open] { display: flex; flex-direction: column; gap: 12px; }
@@ -310,12 +309,6 @@
 }
 @media (max-height: 500px) {
   .qr-card { gap: 3px; padding: 4px; }
-  .network-modes .tutorial-card[data-manual="true"] { grid-template-columns: minmax(0, 1fr) auto; }
-  .network-modes [data-manual="true"] h2 { display: none; }
-  .network-modes [data-manual="true"] label { grid-column: 1; grid-row: 1; }
-  .network-modes [data-manual="true"] input { grid-column: 1; grid-row: 2; }
-  .network-modes [data-manual="true"] button[type="submit"] { grid-column: 2; grid-row: 2; }
-  .network-modes [data-manual="true"] #text-join { grid-column: 2; grid-row: 1; font-size: 11px; padding: 4px 8px; }
   .qr-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: center; }
   .qr-card .qr-display { grid-column: 1; grid-row: 1 / 4; height: 100%; }
   .qr-card h2, .qr-card .qr-player-status, .qr-card .qr-card-actions { grid-column: 2; }
@@ -330,8 +323,6 @@
   .qr-zoom .qr-display { grid-column: 1; grid-row: 1 / 3; height: 100%; }
   .qr-zoom h2 { grid-column: 2; max-width: 9em; }
   .qr-zoom > button { grid-column: 2; align-self: end; }
-  [data-screen="qr-answer"] .menu-intro { display: none; }
-  #qr-diagnostic { font-size: 10px; }
 }
 @media (max-width: 600px) { .waiting-room { grid-template-columns: 1fr; gap: 10px; } }
 @media (max-height: 500px) {
@@ -346,5 +337,4 @@
   #start-menu .menu-link { min-height: 36px; padding: 2px 8px; }
   .online-modes .tutorial-card { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
   .online-modes .tutorial-card button { flex: none; }
-  .online-modes label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
