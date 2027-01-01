@@ -37,10 +37,12 @@ export function drawJupiterBack(renderer, state, previous, alpha) {
   const dark = Math.min(1, (tick - j.start) / (j.storm_tick - j.start)) * (j.land_tick == null ? 1 : Math.max(0, (j.land_tick - tick) / (j.land_tick - j.descend_tick)));
   ctx.fillStyle = `rgba(16, 18, 58, ${0.34 * dark})`; ctx.fillRect(0, 0, width, height);
   if (j.strike_tick == null) return;
-  const x = cloudPlace(renderer, state, previous, alpha).x, locked = tick >= j.lock_tick, r = renderer.config.balance.boss_macron.jupiter.radius_units * m.pixelsPerUnit;
-  const color = !locked ? '#ffd24a' : Math.floor(state.tick / 4) % 2 ? '#ffffff' : '#ff5a3c', charge = Math.min(1, Math.max(0, (tick - j.aim_tick) / (j.strike_tick - j.aim_tick)));
+  const x = cloudPlace(renderer, state, previous, alpha).x, r = renderer.config.balance.boss_macron.jupiter.radius_units * m.pixelsPerUnit;
+  const charge = Math.min(1, Math.max(0, (tick - j.lock_tick) / (j.strike_tick - j.lock_tick)));
+  // Jaune pendant la charge, puis il clignote : la foudre tombe.
+  const urgent = charge > 0.45, color = !urgent ? '#ffd24a' : Math.floor(state.tick / 4) % 2 ? '#ffffff' : '#ff5a3c';
   ctx.save(); ctx.translate(x, m.groundY); ctx.scale(1, 0.24);
-  ctx.fillStyle = locked ? 'rgba(255, 90, 60, .4)' : 'rgba(255, 210, 74, .22)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = urgent ? 'rgba(255, 90, 60, .4)' : 'rgba(255, 210, 74, .22)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
   // Un second cercle se resserre jusqu’au moment de la foudre.
   for (const [radius, w, ink] of [[r, 11, '#14162e'], [r, 6, color], [r * (1 - charge * 0.85), 5, color]]) {
     ctx.strokeStyle = ink; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.stroke();

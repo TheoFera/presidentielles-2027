@@ -112,8 +112,8 @@ export function drawMelenchonCombat(renderer, entity, x, state) {
   // Un hologramme se met en garde en même temps que Mélenchon.
   const owner = entity.role === 'HOLOGRAMME' && state.candidates.find(c => c.id === entity.owner_id);
   // Marche scriptée d’une scène du boss (entrée, sortie) : vraie marche jusqu’à l’arrêt, pas quelques pas de garde
-  // au moment où l’adversaire arrive à portée.
-  const guard = renderer.combatPoseTracker.active(owner || entity, state, renderer.config) && !(entity.script_to && entity.moving)
+  // au moment où l’adversaire arrive à portée (sauf si la scène demande une entrée en garde).
+  const guard = renderer.combatPoseTracker.active(owner || entity, state, renderer.config) && !(entity.script_to && entity.moving && !entity.script_to.guard)
     // Figé par la minute de silence de Villepin : il écoute debout, sans garde.
     && !entity.combat?.frozen || scarfWeapon;
   let extra=null;

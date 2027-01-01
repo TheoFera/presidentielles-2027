@@ -173,7 +173,7 @@ for (const debate of [false, true]) test(`Coup chargé : dégâts, zéro recul, 
   const { sim, c, enemy } = setup(debate);
   const before = debate ? enemy.debate_hp : enemy.resistance;
   input(sim, c, 'PressAttack'); c.combat.buffer_until_tick = -1; ticks(sim, sim.secondsToTicks(sim.config.balance.candidate_combat.charge_ready_seconds)); input(sim, c, 'ReleaseAttack'); ticks(sim, 4, true);
-  assert.ok(Math.abs(before - (debate ? enemy.debate_hp : enemy.resistance) - (debate ? 1.65 : 21)) < 1e-9);
+  assert.ok(Math.abs(before - (debate ? enemy.debate_hp : enemy.resistance) - (debate ? 1.9 : 24)) < 1e-9);
   assert.equal(enemy.combat.knockback_velocity, 0);
   // Renversé : au sol le temps de la chute et du relevé, puis encore intouchable un instant.
   const down = knockdownTicks(sim), hitTick = enemy.combat.knockdown_tick;

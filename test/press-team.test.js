@@ -150,9 +150,9 @@ test('La charge complète demande réellement plus de temps pendant le filmage',
   const f=setup();aim(f);f.c.facing=1;attackInput(f.sim,f.c,'PressAttack');ticks(f.sim,31);
   assert.ok(f.c.combat.charge_active);
   assert.ok(f.sim.state.tick-f.c.combat.press_tick-f.c.combat.press_delay_ticks<30);
-  ticks(f.sim,30);attackInput(f.sim,f.c,'ReleaseAttack');
+  ticks(f.sim,36);attackInput(f.sim,f.c,'ReleaseAttack');
   const attack=f.sim.state.attacks.find(a=>a.owner_id===f.c.id);
-  assert.equal(attack.kind,'CHARGED');assert.equal(attack.partial,false);assert.equal(attack.damage,21);
+  assert.equal(attack.kind,'CHARGED');assert.equal(attack.partial,false);assert.equal(attack.damage,24);
 });
 
 test('La caméra ne se tourne pas seule : sortir de sa portée la fait se déplacer et recadrer',()=>{

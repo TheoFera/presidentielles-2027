@@ -43,7 +43,7 @@ export function attackInput(sim, actor, type) {
     const ratio = Math.min(1, held / readyTicks);
     const damage = full ? b.charged_damage : b.charged_damage * b.charged_partial_max_ratio * ratio;
     c.combo_step = 0; c.combo_expires_tick = 0; c.buffer_until_tick = -1;
-    makeAttack(sim, actor, 'CHARGED', { strong: true, step: 0, range: b.finisher_range, partial: !full,
+    makeAttack(sim, actor, 'CHARGED', { strong: true, step: 0, range: b.charged_range, partial: !full,
       damage, knockback: 0, stun_seconds: full ? b.charged_stun_seconds : b.hit_stun_seconds,
       electoral_damage: b.electoral_damage_on_finisher_percent_points });
     return;
