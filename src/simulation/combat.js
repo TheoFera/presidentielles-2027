@@ -494,7 +494,8 @@ function updateTemporaryUnits(sim) {
     unit.facing = Math.sign(d) || unit.facing;
     if (Math.abs(d) <= range + config.balance.candidate_combat.target_radius) startNpcAttack(sim, unit, 'CRS', {
       range, damage: unit.attack_damage ?? s.guard_hit_hidden_damage, knockback: unit.attack_knockback ?? s.guard_knockback,
-      electoral_damage: s.electoral_damage, cooldown_seconds: unit.attack_cooldown_seconds ?? s.attack_cooldown_seconds });
+      electoral_damage: s.electoral_damage, cooldown_seconds: unit.attack_cooldown_seconds ?? s.attack_cooldown_seconds,
+      ...(unit.no_interrupt ? { no_interrupt: true } : {}) });
   }
   const expiredOwners = new Set(state.temporary_units.filter(t => t.expired).map(t => t.id));
   state.projectiles = state.projectiles.filter(p => !expiredOwners.has(p.owner_id));
