@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bossTagOpacity, debateTagOpacity, needsLocalMarker, tagOpacity } from '../src/presentation/debat/name-tags.js';
+import { debateTagOpacity, needsLocalMarker, tagOpacity } from '../src/presentation/debat/name-tags.js';
 
 const hz = 60;
 
@@ -28,14 +28,4 @@ test('le repère du joueur n’existe que face à un autre humain', () => {
   assert.equal(needsLocalMarker(state), false);
   state.candidates[1].remote_player = true;
   assert.equal(needsLocalMarker(state), true);
-});
-
-test('au boss, chacun est nommé une seule fois, à son entrée', () => {
-  const memory = {}, macron = { id: 'macron', faction_id: 'macron' }, attal = { id: 'attal', faction_id: 'attal' }, candidates = [macron, attal];
-  assert.equal(bossTagOpacity(memory, { tick: 100, candidates }, macron, hz), 1);
-  assert.equal(bossTagOpacity(memory, { tick: 400, candidates }, macron, hz), 0);
-  assert.equal(bossTagOpacity(memory, { tick: 400, candidates }, attal, hz), 1);
-  assert.equal(bossTagOpacity(memory, { tick: 900, candidates }, attal, hz), 0);
-  // Nouveau combat : tout repart à zéro.
-  assert.equal(bossTagOpacity(memory, { tick: 50, candidates }, macron, hz), 1);
 });

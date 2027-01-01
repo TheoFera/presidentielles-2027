@@ -1,4 +1,4 @@
-// Étiquettes des noms au-dessus des têtes (Débat télé et boss final) : seulement au début, pour ne pas encombrer le combat.
+// Étiquettes des noms au-dessus des têtes au Débat télé : seulement au début, pour ne pas encombrer le combat (aucune au boss final, choix de Théo).
 const SHOWN_SECONDS = 3, FADE_SECONDS = 0.4;
 
 /** Opacité d'une étiquette apparue depuis `seconds` : visible 3 s, puis fondu. */
@@ -14,17 +14,6 @@ export function debateTagOpacity(state, hz, alpha = 0) {
 
 /** Un autre humain joue aussi : chacun garde un repère au-dessus de son propre candidat. */
 export const needsLocalMarker = state => state.candidates.some(c => c.remote_player && c.id !== state.local_candidate_id);
-
-/**
- * Boss : chaque adversaire est nommé une seule fois, à sa première apparition en plein combat.
- * `memory` (gardée par l'affichage) retient l'instant de cette apparition ; elle repart à zéro avec un nouveau combat.
- */
-export function bossTagOpacity(memory, state, fighter, hz, alpha = 0) {
-  if (state.tick < (memory.tick ?? 0)) memory.seen = null;
-  memory.tick = state.tick; memory.seen ??= new Map();
-  if (!memory.seen.has(fighter.id)) memory.seen.set(fighter.id, state.tick);
-  return tagOpacity((state.tick + alpha - memory.seen.get(fighter.id)) / hz);
-}
 
 /** Petite flèche jaune, pointe vers la tête du joueur. */
 export function drawLocalMarker(ctx, x, y, opacity) {
