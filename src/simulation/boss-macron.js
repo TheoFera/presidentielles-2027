@@ -57,7 +57,7 @@ export const BOSS_HIDE_X = 19.55;
  * Il reste dans sa zone (x ± half_width) : bas de la pente, haut de la pente, puis le palier. */
 const PERRON_POSTS = [{ x: 10.9, half_width: 2.1 }, { x: 15.2, half_width: 2.1 }, { x: 20.2, half_width: 3.6 }];
 const CRS_LINES = [6.4, 9.0, 13.0];
-const SHOUTS = { reload: 'Recharge…', slap: 'Tiens !', jupiter: 'Par Jupiter !', powder: 'De la poudre de perlimpinpin !' };
+const SHOUTS = { reload: 'Recharge…', jupiter: 'Par Jupiter !', powder: 'De la poudre de perlimpinpin !' };
 /** Portes du salon d’apparat (gauche, droite). */
 const PALAIS_DOORS = { left: 2.4, right: 25.6 };
 // Le joueur commence la phase 2 au centre du salon ; les ministres se placent à cette distance, de chaque côté.
@@ -858,7 +858,6 @@ export class BossMatch {
     brigitte.axis = 0;
     if (brigitte.combat.stun_ticks > 0) slap.interrupted = true;
     const strikeAt = attack.windup_ticks;
-    if (attack.elapsed_ticks === strikeAt) this.shout('brigitte', SHOUTS.slap, 0.8);
     // Pendant la frappe, elle avance d’un grand pas (et peut tomber du perron si elle rate près du bord).
     if (attack.elapsed_ticks >= strikeAt && attack.elapsed_ticks < strikeAt + attack.active_ticks && !attack.hit_ids.length) {
       // Elle s’arrête au contact (à 0,7 unité) au lieu de traverser le joueur.
@@ -870,9 +869,8 @@ export class BossMatch {
     }
     if (!slap.hit && attack.hit_ids.includes(player.id)) {
       slap.hit = true; this.emit('BossSlap', { x: player.x });
-      // Pour le dessin : « CLAC ! » et tête qui part avec la main.
-      b.shout = null;
-      b.slap_mark = { tick: s.tick, x: player.x, direction: attack.direction, height: player.combat.height || 0 };
+      // Pour le dessin : la tête qui part avec la main.
+      b.slap_mark = { tick: s.tick, direction: attack.direction };
       if (!airborne(player) && s.platforms.length) startPlatformFall(sim, player, null);
     }
   }
