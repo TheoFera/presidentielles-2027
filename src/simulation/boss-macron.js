@@ -239,7 +239,7 @@ export class BossMatch {
     const player = createFighter(this.baseConfig, this.player, s.local_candidate_id, stage === 'palais' ? 4 : stage === 'brigitte' ? 8 : 3, s.world.length);
     Object.assign(player, { team_id: 'joueur', debate_hp: hp, debate_initial_hp: hp, facing: 1 });
     const boss = s.boss;
-    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, jupiter: null, powder: null, shout: null, heli: null });
+    Object.assign(boss, { stage_started_tick: s.tick, gun: null, slap: null, slap_mark: null, jupiter: null, powder: null, shout: null, heli: null });
     if (stage === 'perron') {
       const macron = this.bossFighter(BOSS_IDS.macron, 'macron', BOSS_DOOR_X.perron, this.rules.macron_hp.perron);
       s.candidates = [player, macron];
@@ -841,7 +841,7 @@ export class BossMatch {
     const attack = slap && s.attacks.find(a => a.id === slap.attack_id && brigitte.combat.attack_id === a.id);
     if (slap && !attack) {
       // Coup terminé, ou interrompu par un coup du joueur : seconde baffe sous 30 % de vie, sinon elle souffle.
-      if (slap.remaining > 1 && !slap.hit && !slap.interrupted && brigitte.combat.stun_ticks <= 0 && !brigitte.combat.frozen) { this.startSlap(sim, brigitte, player, slap.remaining - 1, r.windup_seconds * 0.55); return; }
+      if (slap.remaining > 1 && !slap.hit && !slap.interrupted && brigitte.combat.stun_ticks <= 0 && !brigitte.combat.frozen) { this.startSlap(sim, brigitte, player, slap.remaining - 1, r.windup_seconds * 0.55, true); return; }
       b.slap = null; b.slap_ready_tick = s.tick + this.secondsToTicks(slap.hit ? r.cooldown_seconds : r.recovery_seconds);
       return;
     }
@@ -870,11 +870,14 @@ export class BossMatch {
     }
     if (!slap.hit && attack.hit_ids.includes(player.id)) {
       slap.hit = true; this.emit('BossSlap', { x: player.x });
+      // Pour le dessin : « CLAC ! » et tête qui part avec la main.
+      b.shout = null;
+      b.slap_mark = { tick: s.tick, x: player.x, direction: attack.direction, height: player.combat.height || 0 };
       if (!airborne(player) && s.platforms.length) startPlatformFall(sim, player, null);
     }
   }
   /** Lance une baffe : coup léger 1 puis 2 (deux mains différentes) quand elle les enchaîne. */
-  startSlap(sim, brigitte, player, remaining, windupSeconds) {
+  startSlap(sim, brigitte, player, remaining, windupSeconds, backhand = false) {
     const s = this.state, r = this.rules.slap;
     brigitte.facing = Math.sign(player.x - brigitte.x) || brigitte.facing;
     brigitte.combat.cooldown_ticks = 0;
@@ -884,7 +887,7 @@ export class BossMatch {
       cooldown_seconds: 0, boss_slap: true,
     });
     if (!attack) { s.boss.slap = null; return; }
-    s.boss.slap = { attack_id: attack.id, start: s.tick, direction: attack.direction, remaining, hit: false, interrupted: false, windup_ticks: attack.windup_ticks };
+    s.boss.slap = { attack_id: attack.id, start: s.tick, direction: attack.direction, remaining, hit: false, interrupted: false, windup_ticks: attack.windup_ticks, backhand };
     this.emit('BossSlapWindup', {});
   }
 

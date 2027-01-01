@@ -8,6 +8,7 @@ import { isOutfitSheet } from '../carte/illustrated-world.js';
 import { candidateGender } from '../personnages/candidate-gender.js';
 import { BossPause } from './boss-pause.js';
 import { drawJupiterBack, drawJupiterFront } from './boss-jupiter.js';
+import { drawSlapMark, drawSlapper, slappedLean } from './boss-slap.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
 import { BOSS_DOOR_X, BOSS_FACTIONS, BOSS_HIDE_X, BOSS_IDS, BOSS_MAPS, screenFadeAt } from '../../simulation/boss-macron.js';
 
@@ -173,11 +174,13 @@ export function backHitLean(entity, hz) {
   return entity.facing * 0.24 * Math.min(1, c.stun_ticks / (hz * 0.15));
 }
 function drawStruck(renderer, entity, x, state) {
-  const lean = backHitLean(entity, renderer.config.balance.simulation_architecture.fixed_tick_hz);
+  const hz = renderer.config.balance.simulation_architecture.fixed_tick_hz, slapped = slappedLean(state, entity, hz), lean = backHitLean(entity, hz) ?? (slapped || null);
   if (lean == null) { renderer.drawPerson(entity, x, state); return; }
   const { ctx, metrics: m } = renderer, feet = m.groundY + m.characterHeight * ((m.groundOffsetRatio ?? .06) - (entity.combat.height || 0));
   ctx.save();
   ctx.translate(x, feet); ctx.rotate(lean); ctx.translate(-x, -feet);
+  // Giflé : il garde son image de coup reçu, qui bascule avec la main.
+  if (slapped) { try { renderer.drawPerson(entity, x, state); } finally { ctx.restore(); } return; }
   try { renderer.drawPerson({ ...entity, moving: entity.moving && !entity.combat.stun_ticks, combat: { ...entity.combat, stun_ticks: 0, knockback_velocity: 0 } }, x, state); } finally { ctx.restore(); }
 }
 
@@ -224,7 +227,8 @@ export function drawBossMode(renderer, state, previous, alpha) {
     renderer.metrics = { ...m, groundY: m.groundY - support * m.characterHeight };
     ctx.globalAlpha = fade;
     const lanceur = entity.id === BOSS_IDS.macron && !entity.combat?.attack_id && !entity.combat?.stun_ticks && !entity.moving ? lanceurFrame(state) : null;
-    if (lanceur == null || !drawSheetFrame(renderer, 'boss-macron-lanceur', MACRON_LANCEUR[lanceur], renderer.screenX(x), m.groundY - h * m.characterHeight, entity.facing || -1))
+    if (!(entity.id === BOSS_IDS.brigitte && drawSlapper(renderer, state, entity, renderer.screenX(x), m.groundY - h * m.characterHeight))
+      && (lanceur == null || !drawSheetFrame(renderer, 'boss-macron-lanceur', MACRON_LANCEUR[lanceur], renderer.screenX(x), m.groundY - h * m.characterHeight, entity.facing || -1)))
       drawStruck(renderer, { ...entity, x, combat: entity.combat && { ...entity.combat, height: Math.max(0, h - support) } }, renderer.screenX(x), state);
     ctx.globalAlpha = 1;
     renderer.metrics = m;
@@ -233,6 +237,7 @@ export function drawBossMode(renderer, state, previous, alpha) {
     if (entity.role === 'CANDIDAT') heads.set(entity.id, { x: renderer.screenX(x), y: feetY - m.characterHeight * 1.12 });
   }
   drawCombatEffects(renderer, state, false);
+  drawSlapMark(renderer, state);
   const jupiterHead = drawJupiterFront(renderer, state, previous, alpha);
   if (jupiterHead) heads.set(BOSS_IDS.macron, jupiterHead);
   // Cris de combat et répliques des scènes, au-dessus de la tête de celui qui parle.

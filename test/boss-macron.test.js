@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { validateConfig } from '../src/config.js';
+import { slapPose } from '../src/presentation/boss/boss-slap.js';
 import { BossMatch, PERRON_RAMP, BOSS_IDS, BOSS_DOOR_X, bossEligible } from '../src/simulation/boss-macron.js';
 import { DebateSimulation } from '../src/simulation/debate-simulation.js';
 import { backHitLean, creditsLine } from '../src/presentation/boss/boss-mode.js';
@@ -509,4 +510,27 @@ test('Phase 2, Jupiter : Attal et Retailleau continuent d’attaquer pendant l�
 test('le générique de la fausse fin s’accorde avec la personne élue', () => {
   for (const faction of ['le_pen', 'arthaud']) assert.match(creditsLine(faction), /^La nouvelle présidente /);
   for (const faction of ['melenchon', 'philippe', 'villepin']) assert.match(creditsLine(faction), /^Le nouveau président /);
+});
+
+test('Baffe de Brigitte : le bras s’arme, balaie, touche ; l’enchaînement finit en revers', () => {
+  const poses = [];
+  for (const weak of [false, true]) {
+    const match = new BossMatch(config, player, { seed: 8, startAt: 'brigitte' }), s = match.state, seen = [];
+    untilFight(match);
+    const p = me(match), brigitte = find(match, BOSS_IDS.brigitte);
+    if (weak) brigitte.debate_hp = brigitte.debate_initial_hp * 0.2;
+    for (let i = 0; i < hz * 4 && !(s.boss.slap_mark && !s.boss.slap); i++) {
+      p.debate_hp = 100; if (!s.boss.slap) p.x = brigitte.x - 2;
+      // Affaiblie, elle rate la première : la seconde part en revers.
+      if (weak && !s.boss.slap?.backhand) p.combat.invulnerable_until_tick = s.tick + 2;
+      match.step();
+      const pose = slapPose(s, brigitte, match.config);
+      if (pose != null && pose !== seen.at(-1)) seen.push(pose);
+    }
+    assert.ok(s.boss.slap_mark, 'la baffe a touché');
+    poses.push(seen);
+  }
+  assert.deepEqual(poses[0].slice(0, 2), [0, 6], 'elle s’arme puis s’enroule');
+  assert.ok(poses[0].includes(2) && poses[0].at(-1) === 3, `impact puis fin du geste : ${poses[0]}`);
+  assert.ok(poses[1].includes(4) && poses[1].at(-1) === 5, `revers : ${poses[1]}`);
 });
