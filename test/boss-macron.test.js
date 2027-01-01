@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { validateConfig } from '../src/config.js';
-import { BossMatch, PERRON_RAMP, BOSS_IDS, bossEligible } from '../src/simulation/boss-macron.js';
+import { BossMatch, PERRON_RAMP, BOSS_IDS, BOSS_DOOR_X, bossEligible } from '../src/simulation/boss-macron.js';
 import { DebateSimulation } from '../src/simulation/debate-simulation.js';
 import { backHitLean, creditsLine } from '../src/presentation/boss/boss-mode.js';
 import { hit } from '../src/simulation/combat-state.js';
@@ -165,7 +165,7 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
   assert.equal(match.state.boss.segments.perron, 0);
   assert.ok(macron().debate_hp > 0, 'Macron reste debout pour rentrer dans le palais');
   let guard = 0;
-  while (match.state.stage !== 'palais' && guard++ < hz * 8) run(match, 1);
+  while (match.state.stage !== 'palais' && guard++ < hz * 12) run(match, 1);
   assert.equal(match.state.stage, 'palais');
   assert.equal(match.state.phase, 'SCENE');
   untilFight(match);
@@ -365,10 +365,18 @@ test('Phase 3 : joueur à gauche, Brigitte au milieu, Macron caché à droite ; 
   me(match).combat.charge_active = true; me(match).combat.press_tick = match.state.tick;
   match.startScene('brigitte');
   assert.equal(me(match).combat.charge_active, false, 'la scène annule la charge');
-  // Brigitte et le joueur sont à leur place dès le retour de l'image : ils ne marchent pas pendant la scène.
-  const start = [me(match).x, find(match, BOSS_IDS.brigitte).x];
+  // Brigitte est déjà là et ne bouge pas ; le joueur n'apparaît qu'une fois Macron caché, puis marche jusqu'à sa place.
+  const start = find(match, BOSS_IDS.brigitte).x; let seen = false;
   match.step();
-  while (match.state.phase === 'SCENE') { assert.deepEqual([me(match).x, find(match, BOSS_IDS.brigitte).x], start); assert.equal(find(match, BOSS_IDS.brigitte).moving, false); match.step(); }
+  while (match.state.phase === 'SCENE') {
+    assert.equal(find(match, BOSS_IDS.brigitte).x, start);
+    if (me(match).boss_alpha > 0) { seen = true; assert.ok(find(match, BOSS_IDS.macron).boss_hidden, 'Macron est caché avant l’arrivée du joueur'); }
+    if (match.state.boss.scene?.lines.some(l => match.state.tick >= l.from)) assert.equal(me(match).script_to, null, 'elle parle une fois le joueur en place');
+    match.step();
+  }
+  assert.ok(seen);
+  assert.equal(me(match).x, 11);
+  assert.equal(find(match, BOSS_IDS.brigitte).facing, -1);
   untilFight(match);
   const p = me(match), brigitte = find(match, BOSS_IDS.brigitte), macron = find(match, BOSS_IDS.macron);
   assert.ok(p.x < brigitte.x && brigitte.x < macron.x, `ordre ${p.x} < ${brigitte.x} < ${macron.x}`);
@@ -392,7 +400,7 @@ test('Phase 1 gagnée en frappant sans arrêt : la sortie vers le palais se joue
   p.x = macron.x - 0.8; p.facing = 1; p.debate_hp = 999; macron.debate_hp = 0.5;
   const xs = [];
   let spoken = 0;
-  for (let i = 0; i < hz * 8 && s.stage === 'perron'; i++) { match.step(i % 2 ? [] : [{ type: 'Attack', candidateId: p.id }]); if (s.boss.scene?.id === 'vers_palais') { xs.push(macron.x); if (s.tick < s.boss.scene.lines[0].to) spoken++; } }
+  for (let i = 0; i < hz * 12 && s.stage === 'perron'; i++) { match.step(i % 2 ? [] : [{ type: 'Attack', candidateId: p.id }]); if (s.boss.scene?.id === 'vers_palais') { xs.push(macron.x); const line = s.boss.scene.lines[0]; if (s.tick >= line.from && s.tick < line.to) spoken++; } }
   assert.ok(xs.length > hz * 4, 'la scène ne doit pas être sautée');
   assert.ok(spoken >= hz * 2.3, `réplique coupée après ${(spoken / hz).toFixed(1)} s`);
   // Macron marche vers la porte pas à pas (pas de téléportation).
@@ -425,12 +433,16 @@ test('Fin de la phase 1 : les CRS restent figés, et un joueur déjà près de l
   p.x = 23; p.debate_hp = 999; macron.debate_hp = 0;
   const crs = s.temporary_units.filter(u => u.role === 'CRS');
   let macronGone = null, playerGone = null, start = null, macronX = null;
-  for (let i = 0; i < hz * 8 && s.stage === 'perron'; i++) {
+  for (let i = 0; i < hz * 12 && s.stage === 'perron'; i++) {
     match.step();
     if (s.boss.scene?.id !== 'vers_palais') continue;
-    // Macron dit sa réplique sur place, face au joueur, avant de rentrer.
-    macronX ??= macron.x;
-    if (s.tick - s.boss.scene.started_tick < 2 * hz) assert.equal(macron.x, macronX);
+    // Macron rejoint la porte, puis dit sa réplique à l’arrêt, face au joueur, avant de disparaître.
+    const line = s.boss.scene.lines[0];
+    if (s.tick >= line.from && s.tick < line.to) {
+      macronX ??= macron.x; assert.equal(macronX, BOSS_DOOR_X.perron);
+      assert.equal(macron.x, macronX); assert.equal(macron.moving, false); assert.equal(macron.boss_alpha ?? 1, 1);
+      assert.equal(macron.facing, Math.sign(p.x - macron.x)); assert.ok(p.x < macron.x - 1, 'le joueur lui laisse la place');
+    }
     start ??= crs.map(u => u.x);
     assert.deepEqual(crs.map(u => u.x), start);
     if (macronGone == null && (macron.boss_alpha ?? 1) < 0.05) macronGone = i;
