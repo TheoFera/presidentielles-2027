@@ -5,6 +5,7 @@ import { drawCombatEffects } from '../effets/combat-effects.js';
 import { arenaSupportHeight } from '../debat/debate-arenas.js';
 import { portraitContent, hydrateSelectionPortraits } from '../debat/debate-selection.js';
 import { isOutfitSheet } from '../carte/illustrated-world.js';
+import { candidateGender } from '../personnages/candidate-gender.js';
 import { BossPause } from './boss-pause.js';
 import { drawJupiterBack, drawJupiterFront } from './boss-jupiter.js';
 import { setClass, setHidden, setStyle } from '../interface/dom-updates.js';
@@ -180,6 +181,9 @@ function drawStruck(renderer, entity, x, state) {
   try { renderer.drawPerson({ ...entity, moving: entity.moving && !entity.combat.stun_ticks, combat: { ...entity.combat, stun_ticks: 0, knockback_velocity: 0 } }, x, state); } finally { ctx.restore(); }
 }
 
+/** Phrase du générique, accordée avec la personne élue. */
+export const creditsLine = faction => `${candidateGender(faction) === 'f' ? 'La nouvelle présidente' : 'Le nouveau président'} entre à l’Élysée…`;
+
 /** Images à charger : planches des candidats du boss (Attal, Retailleau, le joueur), CRS et ultimes. */
 export function bossAssetIds(manifest, faction, style) {
   return Object.keys(manifest).filter(id => id.startsWith('boss-') || id.startsWith('ultimate-') || id.startsWith('character-ultimate-') || id.startsWith('crs-')
@@ -352,11 +356,11 @@ export class BossModeDisplay {
   }
   /** Fausse fin : le générique défile par-dessus la cour de l’Élysée, jusqu’à ce que Macron le coupe en plein défilement
    * avec « … Pas si vite. » (interruptCredits, appelé par update au début de cette réplique). */
-  fakeEnding() {
+  fakeEnding(faction) {
     const credits = this.credits;
     this.layer.hidden = false;
     this.layer.classList.add('credits-only');
-    credits.innerHTML = `<div class="boss-credits-roll"><h2>FIN</h2><p>Présidentielle 2027</p><p>Merci d’avoir joué !</p><p class="small">Le nouveau président entre à l’Élysée…</p></div>`;
+    credits.innerHTML = `<div class="boss-credits-roll"><h2>FIN</h2><p class="boss-credits-winner">${creditsLine(faction)}</p><p>Merci d’avoir joué !</p></div>`;
     credits.classList.remove('stopped');
     credits.hidden = false;
     return new Promise(resolve => {

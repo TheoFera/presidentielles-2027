@@ -4,7 +4,7 @@ import { campaignConfig } from '../scripts/validate-campaign.mjs';
 import { validateConfig } from '../src/config.js';
 import { BossMatch, PERRON_RAMP, BOSS_IDS, bossEligible } from '../src/simulation/boss-macron.js';
 import { DebateSimulation } from '../src/simulation/debate-simulation.js';
-import { backHitLean } from '../src/presentation/boss/boss-mode.js';
+import { backHitLean, creditsLine } from '../src/presentation/boss/boss-mode.js';
 import { hit } from '../src/simulation/combat-state.js';
 
 const config = validateConfig(campaignConfig());
@@ -485,4 +485,9 @@ test('Phase 2, Jupiter : Attal et Retailleau continuent d’attaquer pendant l�
   const attackers = new Set();
   for (let i = 0; i < hz * 12 && s.boss.jupiter; i++) { match.playerFighter.debate_hp = 100; match.step(); for (const a of s.attacks) attackers.add(a.owner_id); }
   assert.ok(attackers.has(BOSS_IDS.attal) && attackers.has(BOSS_IDS.retailleau), [...attackers].join());
+});
+
+test('le générique de la fausse fin s’accorde avec la personne élue', () => {
+  for (const faction of ['le_pen', 'arthaud']) assert.match(creditsLine(faction), /^La nouvelle présidente /);
+  for (const faction of ['melenchon', 'philippe', 'villepin']) assert.match(creditsLine(faction), /^Le nouveau président /);
 });

@@ -511,7 +511,7 @@ async function start() {
     document.body.classList.add('debate-mode', 'boss-mode');
     bossStarting = false; paused = false; clock.reset(); input.clear(); human.reset(); canvas.focus();
     // Fausse fin : le générique défile par-dessus la cour de l’Élysée, où le candidat arrive déjà (scène d’intro).
-    if (!startAt) void bossDisplay.fakeEnding();
+    if (!startAt) void bossDisplay.fakeEnding(player.faction);
   }
   /** Pause du boss : possible pendant le combat et les scènes, pas pendant le générique de la fausse fin ni après la fin. */
   function canBossPause() {
