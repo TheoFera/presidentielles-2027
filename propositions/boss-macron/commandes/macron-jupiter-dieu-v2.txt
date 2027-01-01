@@ -1,0 +1,19 @@
+Tâche : utilise ton outil intégré de génération d'images (image generation) pour créer UNE planche de sprites d'animation pour un jeu vidéo existant. Use case: identity-preserve + correction de proportions.
+IMAGE 1 (macron-base-v2) = le personnage VERROUILLÉ : elle fait foi pour le visage, les cheveux, les tempes grises, le TRAIT NOIR ÉPAIS, l'ombrage et surtout les PROPORTIONS du corps.
+IMAGE 2 (macron-jupiter-dieu-v1) = la planche précédente : elle fait foi pour la TENUE (toge blanche à liseré d'or et broche ronde drapée par-dessus le costume bleu marine, chemise blanche, cravate, couronne de laurier dorée), pour les éclairs, pour l'ordre des cases et pour les 8 POSES. Mais son corps est BEAUCOUP TROP COURT et tassé (2,16 têtes de haut) : c'est le défaut à corriger. Ne recopie PAS ses proportions.
+PROPORTIONS, LE PLUS IMPORTANT : EXACTEMENT les proportions de l'image macron-base-v2. La hauteur totale debout, des cheveux aux semelles, vaut 2,7 à 2,85 fois la hauteur de la tête (cheveux au menton). Exemple : tête de 185 px, personnage debout de 500 à 527 px. Jambes et buste nettement plus longs que sur la planche v1 : sous l'ourlet de la toge, qui s'arrête aux genoux, on voit tout le bas des deux jambes de pantalon bleu marine avant les chaussures. Largeur d'épaules et de jambes de macron-base-v2 : il est plus grand, pas plus maigre. La tête reste penchée vers le bas mais SANS rentrer dans les épaules : le cou et les épaules restent visibles, le menton ne recouvre pas la poitrine.
+FORMAT : 2172×1448, grille régulière de 4 colonnes × 2 rangées (cases 543×724). UNE figure entière par case, bien centrée, rien ne dépasse de sa case (ni bras, ni éclair, ni toge), larges marges transparentes entre les figures. Pieds sur la même ligne horizontale dans chaque rangée. MÊME taille de tête, mêmes proportions, même tenue complète dans les 8 figures. Le nuage n'est PAS dessiné : il se tient debout sur du vide transparent. Fond totalement transparent, aucun décor, aucune ombre au sol, aucun halo, aucun texte, aucun numéro, aucune grille.
+REGARD : Macron est en hauteur, le joueur est JUSTE EN DESSOUS de lui, sous ses pieds. Dans les 8 figures sans exception, la tête est PENCHÉE VERS LE BAS (dessus des cheveux et couronne bien visibles) et les pupilles sont TOUT EN BAS des yeux, paupières baissées. Jamais de regard à l'horizontale, jamais vers le spectateur.
+Corps de trois quarts tourné vers la droite. POSES :
+Rangée du haut :
+(1) debout bien droit, bras croisés, sourire supérieur, il toise quelqu'un sous ses pieds ;
+(2) exactement la même pose que (1), seul le bas de la toge est légèrement soulevé par le vent ;
+(3) debout bien droit, il lève un bras à hauteur d'épaule, un PETIT éclair doré naît dans sa main ;
+(4) debout bien droit, bras bien levé, il brandit au-dessus de l'épaule un grand éclair doré en zigzag à contour noir, comme un javelot, pointe dirigée vers le BAS, prêt à lancer.
+Rangée du bas :
+(5) il lance : buste légèrement penché en avant, jambes longues presque tendues, bras qui s'abat vers le bas, l'éclair pointe en bas en train de quitter sa main, entier dans la case ;
+(6) juste après : exactement la même pose que (5), bras tendu vers le bas, main ouverte et VIDE, aucun éclair ;
+(7) debout bien droit, il rit bouche ouverte en regardant en bas, mains sur les hanches ;
+(8) genoux un peu fléchis seulement (pas accroupi), bras légèrement écartés pour l'équilibre, comme sur une plateforme qui descend.
+Ensuite copie le PNG généré vers nouveau/macron-jupiter-dieu-v2.png (relatif au dossier courant). Vérifie avec Python/PIL que l'image a un vrai canal alpha (coins transparents) ; sinon détoure proprement (fond uni retiré, bords nets, sans halo, sans trouer la toge blanche) et enregistre avec alpha. Vérifie aussi qu'il y a 8 figures séparées.
+Ne modifie aucun autre fichier. Réponds seulement par le chemin, les dimensions et le nombre de figures.
