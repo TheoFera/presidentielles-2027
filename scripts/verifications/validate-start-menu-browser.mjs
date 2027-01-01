@@ -101,11 +101,11 @@ try {
   const thirdBefore = await host.evaluate(() => window.lastSnapshot.candidates.find(c => c.faction_id === 'philippe').x);
   await third.keyboard.down('ArrowRight'); await third.waitForTimeout(700); await third.keyboard.up('ArrowRight');
   await host.waitForFunction(x => window.lastSnapshot.candidates.find(c => c.faction_id === 'philippe').x > x + 1, thirdBefore);
-  // Static hosting reports the missing server and keeps Solo accessible.
+  // Static hosting hides the local server choice and keeps Solo accessible.
   const offline = await pageAt();
   await offline.route('**/api/multiplayer/status', route => route.fulfill({ status: 404, body: 'Absent' }));
-  await offline.locator('#multiplayer').click(); await offline.locator('#offline-mode').click(); await offline.locator('#network-method').selectOption('server'); await offline.locator('#server-status').filter({ hasText: 'nécessite un serveur' }).waitFor();
-  assert.equal(await offline.locator('#create-room').isDisabled(), true);
+  await offline.locator('#multiplayer').click(); await offline.locator('#offline-mode').click(); await offline.locator('#scan-invitation').waitFor();
+  assert.equal(await offline.locator('#network-method').isVisible(), false);
   await offline.locator('#menu-back').click(); await offline.locator('#solo').waitFor();
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, 'report.json'), JSON.stringify({ success: true, errors, checks: ['accueil et clavier', 'candidat transmis à la simulation', 'annulation du chargement', 'tutoriel mobile portrait et paysage', 'salon avec candidat unique', 'départ synchronisé', 'déplacement invité', 'pause partagée', 'déconnexion'] }, null, 2));

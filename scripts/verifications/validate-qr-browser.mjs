@@ -2,7 +2,6 @@ import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { decodeInvitation } from '../../src/network/peer-session.js';
 const require = createRequire(import.meta.url);
 const { chromium } = require(path.join(process.env.CAMPAIGN_TEST_NODE_MODULES, 'playwright'));
 const output = path.resolve('artifacts/qr-connection'); await mkdir(output, { recursive: true });
@@ -56,10 +55,6 @@ try {
   const host = await open(), guest = await open(), third = await open();
   await host.locator('#create-room').click();
   await host.locator('.qr-card svg').first().waitFor(); assert.equal(await host.locator('.qr-card svg').count(), 2);
-  for (const slot of [2, 3]) {
-    await host.locator(`[data-qr-slot="${slot}"] .qr-copy`).click();
-    assert.equal(decodeInvitation(await host.evaluate(() => window.copiedCode), 'offer').slot, slot);
-  }
   for (const viewport of [{ width: 667, height: 375 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
     await host.setViewportSize(viewport); await fits(host, `Deux QR ${viewport.width}x${viewport.height}`);
     await host.screenshot({ path: path.join(output, `invitations-${viewport.width}x${viewport.height}.png`) });
@@ -76,8 +71,6 @@ try {
     await page.locator('#scan-invitation').click(); await page.waitForFunction(() => window.cameraCanvas);
     await fits(page, 'Scanner invitation');
     await transfer(host.locator(`[data-qr-slot="${slot}"] .qr-image`), page, () => page.locator('[data-screen="qr-answer"] svg').isVisible());
-    await page.locator('#copy-answer').click();
-    assert.equal(decodeInvitation(await page.evaluate(() => window.copiedCode), 'answer').type, 'answer');
     assert.equal(await page.evaluate(() => window.cameraStreams.every(s => s.getTracks().every(t => t.readyState === 'ended'))), true);
     for (const viewport of [{ width: 667, height: 375 }, { width: 844, height: 390 }]) { await page.setViewportSize(viewport); await fits(page, `Réponse joueur ${slot} ${viewport.width}x${viewport.height}`); }
   }
@@ -101,7 +94,7 @@ try {
   await host.locator('#prepare-game:not([disabled])').click();
   for (const p of [host, guest, third]) { await p.locator('#start-campaign:not([disabled])').waitFor(); await p.locator('#start-campaign').click(); }
   for (const p of [host, guest, third]) await p.locator('#start-menu').waitFor({ state: 'hidden' });
-  report.flows.push('Deux invitations simultanées, lecture réelle des QR animés, réponses dans l’ordre inverse, copie des invitations et réponses, choix des candidats après connexion, trois joueurs démarrent, caméras arrêtées');
+  report.flows.push('Deux invitations simultanées, lecture réelle des QR animés, réponses dans l’ordre inverse, choix des candidats après connexion, trois joueurs démarrent, caméras arrêtées');
   assert.deepEqual(report.errors, []); console.log(JSON.stringify(report, null, 2));
 } catch (error) { report.failure = error.stack; for (const [i, context] of browser.contexts().entries()) await context.pages()[0]?.screenshot({ path: path.join(output, `failure-${i}.png`) }); throw error; }
 finally { await writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2)); await browser.close(); }

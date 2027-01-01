@@ -9,7 +9,7 @@ Trois façons de se connecter :
 | Méthode | Quand | Serveur |
 |---|---|---|
 | **En ligne, avec un code** (par défaut) | amis à distance, sur des réseaux différents | serveur de salons Cloudflare (`serveur-en-ligne/`) |
-| **Même Wi-Fi, par QR codes** | pas d'Internet, appareils côte à côte | aucun |
+| **Dans la même pièce, par QR code** | tous sur le même Wi-Fi (marche même si Internet est coupé) | aucun |
 | **Serveur local** | un ordinateur du Wi-Fi lance le jeu | `scripts/serve.mjs` sur l'ordinateur |
 
 Selon la configuration des comptes, le multijoueur peut demander d'être connecté à un compte PartageTonJeu ; seules les parties en ligne sont classées. Voir [comptes-partagetonjeu.md](comptes-partagetonjeu.md).
@@ -72,23 +72,23 @@ npx wrangler secret put TURN_KEY_API_TOKEN
 - Si l'hôte perd Internet moins d'une minute dans le salon, il retrouve son code ; au-delà, plus personne ne peut entrer.
 - Tous les appareils doivent avoir la même version du jeu (sinon : « Les versions du jeu diffèrent »).
 
-## Même Wi-Fi, par QR codes
+## Dans la même pièce, par QR code
 
-Lien **« Pas d'Internet ? Jouez sur le même Wi-Fi avec des QR codes »** dans le menu Multijoueur, puis **Entre téléphones · Wi-Fi**. Aucun serveur : les appareils échangent leurs invitations par QR code.
+Lien **« Dans la même pièce ? Jouez avec un QR code »** dans le menu Multijoueur. Ne pas écrire « sans Internet » dans le jeu : pour les joueurs, Wi-Fi et Internet sont la même chose. Aucun serveur : les appareils échangent leurs invitations par QR code.
 
-1. L'hôte crée le salon : deux QR s'affichent, un par place (joueur 2 et joueur 3).
-2. Chaque ami touche **Scanner un QR**, autorise la caméra et vise une place, puis affiche sa réponse en QR.
+1. L'hôte touche **Créer** : deux QR s'affichent, un par place (joueur 2 et joueur 3).
+2. Chaque ami touche **Scanner**, autorise la caméra et vise une place, puis affiche sa réponse en QR.
 3. L'hôte touche **Scanner une réponse** et vise l'écran de l'ami. Les QR défilent : garder le cadre quelques secondes. **Agrandir** aide sur un petit écran.
 4. Une fois tout le monde **Connecté**, chacun choisit son candidat ; l'hôte prépare la partie.
 
-- **Sans caméra** : **Copier l'invitation**, puis **Mode texte** chez l'ami pour coller l'invitation (texte commençant par `P27:`) et **Copier la réponse** ; l'hôte colle la réponse dans son **Mode texte**.
+- **Sans caméra** : **Pas de caméra ?** chez l'hôte et chez l'ami. L'hôte copie et envoie l'invitation (texte commençant par `P27:`), l'ami la colle puis renvoie sa réponse, que l'hôte colle à son tour.
 - La caméra demande une page en **HTTPS** (site publié) ou `localhost`. Les images de la caméra restent sur l'appareil ; la caméra s'arrête après le scan.
 - Un réseau invité qui isole les appareils, un VPN ou un blocage des échanges locaux peut empêcher la liaison. Autoriser l'accès au réseau local si le navigateur le demande.
 - Le service STUN public de Google aide à trouver un chemin réseau ; il ne reçoit pas l'état du jeu.
 
 ## Serveur local sur un ordinateur
 
-**Lancer le jeu.cmd** ouvre aussi le jeu au réseau local (port 2027 ; Windows peut demander d'autoriser Node.js sur le réseau privé). Dans le menu, choisir **Avec un serveur local** : l'hôte crée un salon et partage l'adresse affichée, les autres l'ouvrent. La fenêtre du serveur doit rester ouverte. `HOST=127.0.0.1` limite le serveur à l'ordinateur.
+**Lancer le jeu.cmd** ouvre aussi le jeu au réseau local (port 2027 ; Windows peut demander d'autoriser Node.js sur le réseau privé). Dans le menu, **Connexion** n'apparaît que si ce serveur répond : choisir **Par cet ordinateur**. L'hôte crée un salon et partage l'adresse affichée, les autres l'ouvrent. La fenêtre du serveur doit rester ouverte. `HOST=127.0.0.1` limite le serveur à l'ordinateur.
 
 ## Pendant la partie
 

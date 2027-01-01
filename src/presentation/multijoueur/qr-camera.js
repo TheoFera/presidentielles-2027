@@ -16,7 +16,7 @@ export function animateQr(container, text) {
     const draw = () => {
       image.innerHTML = pictures[index];
       image.querySelector('svg').setAttribute('preserveAspectRatio', 'xMidYMid meet');
-      step.textContent = pictures.length > 1 ? `Gardez le cadre · ${index + 1}/${pictures.length}` : 'Prêt à scanner';
+      step.textContent = pictures.length > 1 ? `Ne bougez plus · ${index + 1}/${pictures.length}` : 'Prêt à scanner';
       index = (index + 1) % pictures.length;
     };
     draw(); if (pictures.length > 1) timer = setInterval(draw, 650);
@@ -27,7 +27,7 @@ export function animateQr(container, text) {
 // All decoding runs on the device. Camera images are never uploaded.
 export function scanQr({ title, accept, done = () => {} }) {
   const dialog = document.createElement('dialog'); dialog.className = 'qr-scanner';
-  dialog.innerHTML = '<h2></h2><video autoplay muted playsinline></video><p role="status">Autorisez la caméra, puis visez un seul QR code.</p><div><button type="button" class="qr-switch">Changer de caméra</button><button type="button" class="qr-close">Annuler</button></div>';
+  dialog.innerHTML = '<h2></h2><video autoplay muted playsinline></video><p role="status">Autorisez la caméra, puis visez le QR code.</p><div><button type="button" class="qr-switch">Changer de caméra</button><button type="button" class="qr-close">Annuler</button></div>';
   dialog.querySelector('h2').textContent = title;
   document.body.append(dialog); dialog.showModal();
   const video = dialog.querySelector('video'), status = dialog.querySelector('p'), canvas = document.createElement('canvas');
@@ -67,17 +67,17 @@ export function scanQr({ title, accept, done = () => {} }) {
   async function start() {
     const current = ++generation; stopStream();
     if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      status.textContent = 'La caméra nécessite le site en HTTPS. Ouvrez le site publié, ou utilisez le mode texte.'; return;
+      status.textContent = 'Caméra indisponible ici. Revenez et touchez « Pas de caméra ? ».'; return;
     }
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } } });
       if (closed || current !== generation) { media.getTracks().forEach(track => track.stop()); return; }
       stream = media; video.srcObject = media; await video.play();
-      if (!closed && current === generation) { status.textContent = 'Visez un seul QR code et gardez le cadre quelques secondes.'; void read(); }
+      if (!closed && current === generation) { status.textContent = 'Visez un seul QR code, sans bouger.'; void read(); }
     } catch (error) {
       if (closed || current !== generation) return;
       stopStream();
-      status.textContent = error.name === 'NotAllowedError' ? 'Caméra refusée. Autorisez-la dans le navigateur ou utilisez le mode texte.' : 'Caméra indisponible. Fermez les autres applications qui l’utilisent, ou utilisez le mode texte.';
+      status.textContent = error.name === 'NotAllowedError' ? 'Caméra refusée. Autorisez-la, ou touchez « Pas de caméra ? ».' : 'Caméra indisponible. Fermez les autres applis, ou touchez « Pas de caméra ? ».';
     }
   }
   dialog.querySelector('.qr-switch').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; void start(); };
