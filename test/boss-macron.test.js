@@ -576,5 +576,5 @@ test('Fuite : Macron est sorti de sa cachette avant que l’hélicoptère ne se 
   const at = sec => { while (s.tick - s.boss.scene.started_tick < sec * hz) match.step(); };
   at(0.5); assert.equal(macron.boss_hidden, true);
   at(1.8); const x = macron.x; assert.equal(macron.boss_hidden, false); assert.ok(!macron.script_to, 'arrivé devant le vase');
-  for (const sec of [2.5, 3.2, 4.5, 5.8]) { at(sec); assert.equal(macron.x, x); assert.equal(macron.boss_hidden, false); }
+  for (const sec of [1.9, 2.5, 3.2, 3.8]) { at(sec); assert.equal(macron.facing, -1, 'tourné vers le joueur'); assert.equal(macron.x, x); assert.equal(macron.boss_hidden, false); }
 });
