@@ -345,7 +345,7 @@ test('Brigitte battue : l’hélicoptère se pose, « On se reverra ! », puis v
   strike(match, me(match), brigitte, 999);
   run(match, 1);
   assert.equal(match.state.boss.scene.id, 'escape');
-  assert.equal(match.state.boss.scene.lines[0].text, 'On se reverra !');
+  assert.deepEqual(match.state.boss.scene.lines.map(l => l.text), ['Bon… ils sont venus me chercher.', 'On se reverra !']);
   assert.ok(match.state.boss.heli);
   assert.ok(find(match, BOSS_IDS.macron).boss_hidden, 'Macron reste caché pendant que l’hélicoptère descend');
   let ran = false;
