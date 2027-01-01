@@ -39,6 +39,6 @@ export function warmUpBehindNotice(assets, ids) {
   }
   // Gros plans du débat et avatars (profil, lobby) avant les grandes planches de la campagne : sinon, sur un réseau lent,
   // ils attendent derrière plusieurs Mo d'images et les cases restent vides. Au plus 4 s d'attente.
-  const avatars = Promise.allSettled([...DEBATE_CANDIDATES.map(({ id }) => selectionCloseup(id)), ...ALL_CANDIDATE_IDS.map(id => avatarImage(id))]);
+  const avatars = Promise.allSettled([...DEBATE_CANDIDATES.flatMap(({ id }) => [selectionCloseup(id, true), selectionCloseup(id)]), ...ALL_CANDIDATE_IDS.map(id => avatarImage(id))]);
   void Promise.race([avatars, new Promise(resolve => setTimeout(resolve, 4000))]).then(() => assets.warmUp(ids));
 }
