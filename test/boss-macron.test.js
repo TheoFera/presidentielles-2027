@@ -174,7 +174,8 @@ test('Phase 1 en trois vagues : Macron remonte d’une marche, les CRS aussi, le
 /** Entre au palais et passe l’attente du premier geste. */
 const enterPalais = match => { let guard = 0; while ((match.state.phase !== 'FIGHT' || match.state.boss.waiting) && guard++ < hz * 20) match.step(match.state.phase === 'FIGHT' ? [{ type: 'Jump', candidateId: match.state.local_candidate_id }] : []); };
 /** Les deux ministres battus : Macron redescend de son nuage. */
-const beatMinisters = match => { for (const id of [BOSS_IDS.attal, BOSS_IDS.retailleau]) find(match, id).debate_hp = 0; for (let i = 0; i < hz * 8 && match.state.boss.jupiter; i++) { match.playerFighter.debate_hp = 100; match.step(); } assert.equal(match.state.boss.jupiter, null); };
+const beatMinisters = match => { for (const id of [BOSS_IDS.attal, BOSS_IDS.retailleau]) find(match, id).debate_hp = 0; for (let i = 0; i < hz * 8 && match.state.boss.jupiter; i++) { match.playerFighter.debate_hp = 100; match.step(); } assert.equal(match.state.boss.jupiter, null);
+  enterPalais(match); };
 
 test('Phase 2 : sur « En même temps », Attal et Retailleau arrivent de chaque côté et Macron monte sur son nuage, sans double', () => {
   const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' });
@@ -199,10 +200,10 @@ test('Phase 2 : sur « En même temps », Attal et Retailleau arrivent de chaque
   assert.ok(attal.is_ko && match.state.boss.jupiter, 'il attend la défaite des deux');
   beatMinisters(match);
   assert.equal(macron.boss_hidden, false);
-  // Attal et Retailleau ont autant de vie que leur candidat de campagne et frappent comme lui.
+  // Attal et Retailleau ont autant de vie que leur candidat de campagne mais frappent moins fort.
   for (const c of [attal, retailleau]) {
     assert.equal(c.debate_initial_hp, config.balance.candidate_combat.resistance_max);
-    assert.equal(c.debate_damage_multiplier ?? 1, 1);
+    assert.equal(c.debate_damage_multiplier, config.balance.boss_macron.minister_damage_ratio);
   }
 });
 
@@ -251,6 +252,36 @@ test('Phase 2, duel : Macron souffle sa poudre en redescendant, la gauche et la 
     assert.equal(s.boss.scene?.id, 'sortie_palais');
     match.step();
     assert.ok(p.combat.confused_until_tick <= s.tick, 'la poudre se dissipe');
+  }
+});
+
+test('Phase 2, Jupiter : le nuage rejoint vite le joueur, s’arrête, charge, puis lance l’éclair', () => {
+  const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state, r = config.balance.boss_macron.jupiter;
+  enterPalais(match);
+  const p = match.playerFighter; let charges = 0;
+  for (let i = 0; i < hz * 12; i++) {
+    p.debate_hp = 100; [BOSS_IDS.attal, BOSS_IDS.retailleau].forEach((id, k) => { const c = find(match, id); c.x = k ? 27 : 1; c.debate_hp = 100; c.combat.stun_ticks = 5; });
+    const { x, strike_tick: strike } = s.boss.jupiter;
+    match.step([{ type: 'Move', candidateId: p.id, axis: i % 120 < 60 ? 1 : -1 }]);
+    const j = s.boss.jupiter;
+    if (strike != null) assert.equal(j.x, x, 'immobile pendant la charge');
+    if (strike == null && j.strike_tick != null) { charges++; assert.ok(Math.abs(j.x - p.x) < 0.3, 'arrêté au-dessus du joueur'); assert.ok(j.strike_tick - s.tick >= Math.ceil(r.charge_seconds * hz) - 1); }
+  }
+  assert.ok(charges >= 3);
+});
+
+test('Avant le duel : Macron et le joueur sont replacés face à face, à distance, et le combat attend le joueur', () => {
+  for (const x of [4, 14, 26]) {
+    const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
+    enterPalais(match);
+    const p = match.playerFighter, macron = find(match, BOSS_IDS.macron);
+    for (const id of [BOSS_IDS.attal, BOSS_IDS.retailleau]) find(match, id).debate_hp = 0;
+    p.x = x; let guard = 0, from = null;
+    while (!s.boss.waiting && guard++ < hz * 10) { p.debate_hp = 100; match.step(); if (s.boss.scene?.id === 'duel') from ??= s.tick; }
+    assert.ok(s.boss.waiting && s.tick - from >= hz * 3, 'le temps de souffler');
+    assert.ok(Math.abs(Math.abs(macron.x - p.x) - 2 * config.balance.boss_macron.jupiter.landing_distance_units) < 0.2, `écart ${macron.x - p.x}`);
+    assert.equal(p.facing, Math.sign(macron.x - p.x)); assert.equal(macron.facing, -p.facing); assert.equal(macron.boss_hidden, false);
+    run(match, hz * 2); assert.equal(s.powers.length, 0, 'rien ne part avant le premier geste');
   }
 });
 
@@ -428,6 +459,22 @@ test('Phase 1 : en marchant vers les CRS et en frappant, le joueur en bat un san
       ...(tick % period === 0 ? [{ type: 'PressAttack', candidateId: id }] : tick % period === 4 ? [{ type: 'ReleaseAttack', candidateId: id }] : [])]);
     assert.ok(standing() < total, `aucun CRS battu en frappant tous les ${period} pas`);
     assert.ok(me(match).debate_hp > 40, `il ne reste que ${me(match).debate_hp} PV`);
+  }
+});
+
+test('Phase 1 : sur toute la pente, un CRS se fait toucher aussi bien de droite à gauche que de gauche à droite', () => {
+  for (const x of [8, 13, 18, 20]) for (const side of [1, -1]) {
+    const match = new BossMatch(config, player, { seed: 1 }), s = match.state;
+    untilFight(match); match.step();
+    const [crs, other] = s.temporary_units.filter(u => u.role === 'CRS'), p = me(match);
+    other.expired = true; crs.combat.cooldown_ticks = 999; match.macron.x = 27; s.boss.gun = null;
+    crs.x = crs.hold_x = crs.post_x = x - side; p.x = x;
+    run(match, 5);
+    crs.x = p.x - side; match.supportActor(crs);
+    const before = crs.hidden_durability;
+    match.step([{ type: 'Move', candidateId: p.id, axis: -side }, { type: 'PressAttack', candidateId: p.id }]);
+    run(match, 12);
+    assert.ok(crs.hidden_durability < before, `coup dans le vide en x ${x}, CRS ${side > 0 ? 'en contrebas' : 'au-dessus'}`);
   }
 });
 

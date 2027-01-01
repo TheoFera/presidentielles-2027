@@ -42,7 +42,7 @@ const GAME_HINTS = [
   'Dès qu’ils sont trois, vos militants partent ensemble à la conquête de nouveaux électeurs.',
   'Achetez un garage : à vélo ou à scooter, vous traversez la France bien plus vite.',
   'Pour esquiver, appuyez deux fois vite sur une direction. Vos trois esquives se rechargent seules.',
-  'Gardez la frappe enfoncée une seconde : coup chargé, et vous êtes protégé pendant sa préparation.',
+  'Gardez la frappe enfoncée un peu plus d’une seconde : coup chargé, et vous êtes protégé pendant sa préparation.',
   'Sautez pour éviter les coups bas, puis frappez en l’air pour retomber sur votre adversaire.',
   'Un candidat mis K.-O. perd 30 % de son argent : ramassez vite les billets tombés !',
   'Chaque coup qui touche remplit votre jauge d’ultime. Dorée, elle est prête : déclenchez-la !',
