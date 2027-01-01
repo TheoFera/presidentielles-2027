@@ -2,12 +2,16 @@
 // La simulation (updateJupiter dans boss-macron.js) décide de tout ; ici on ne fait que dessiner.
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-// Planches mesurées (x, y, largeur, hauteur, appui x, appui y).
-const POSES = [[13,266,517,314,271,573],[553,112,522,461,811,573],[1098,269,518,304,1356,573],[1639,266,522,314,1897,573]];
-// Tête de 190 px sur cette planche : même taille à l’écran que Macron debout.
-const POSE_SCALE = 0.352 / 190;
-// Creux du nuage où il s’allonge, et pointe de l’éclair, en part de leur largeur ou hauteur.
-const CLOUD = [33,254,1052,318], CLOUD_SEAT = 0.36, BOLT = [1170,9,338,705], BOLT_TIP = 0.21, IMPACT = [1577,142,558,435];
+// Planches mesurées. Poses (x, y, largeur, hauteur, appui x, appui y) : bras croisés, toge au vent, éclair naissant,
+// éclair brandi, lancer, main vide, rire, genoux fléchis. La tête a la même taille dans toutes.
+const CELL_W = 362, FEET = 400.5, POSE_FEET = [176, 538.5, 900.5, 1262.5, 191.5, 521.5, 899, 1254.5];
+const POSE = { calm: 0, wind: 1, summon: 2, aim: 3, throw: 4, empty: 5, laugh: 6, ride: 7 };
+// Tête de 148 px sur cette planche : même taille à l’écran que Macron debout.
+const POSE_SCALE = 0.352 / 148;
+// Nuage calme et nuage chargé : même silhouette. Les pieds se posent un peu sous son bord.
+const CLOUDS = [[48, 97, 628, 289], [772, 97, 628, 289]], CLOUD_SEAT = 0.2;
+// Trois éclairs (le dernier nombre : x de la pointe), un grand et un petit impact.
+const BOLTS = [[70, 26, 92, 672, 51], [294, 26, 106, 672, 68], [540, 26, 86, 672, 63]], IMPACTS = [[750, 400, 380, 298], [1184, 520, 218, 178]];
 
 function sheet(renderer, id) {
   const image = renderer.assets.get(id);
@@ -35,7 +39,16 @@ export function drawJupiterBack(renderer, state, previous, alpha) {
   if (!j) return;
   const { ctx, metrics: m, width, height } = renderer, tick = state.tick + alpha;
   const dark = Math.min(1, (tick - j.start) / (j.storm_tick - j.start)) * (j.land_tick == null ? 1 : Math.max(0, (j.land_tick - tick) / (j.land_tick - j.descend_tick)));
-  ctx.fillStyle = `rgba(16, 18, 58, ${0.34 * dark})`; ctx.fillRect(0, 0, width, height);
+  // La nuit tombe sur le salon.
+  ctx.fillStyle = `rgba(7, 11, 56, ${0.62 * dark})`; ctx.fillRect(0, 0, width, height);
+  // Foudre : bref éclat dans la pièce, et le parquet reste éclairé un instant.
+  const since = j.last_strike_tick == null ? 9 : (tick - j.last_strike_tick) / renderer.config.balance.simulation_architecture.fixed_tick_hz;
+  if (since < 0.45) {
+    if (since < 0.14 && !reducedMotion()) { ctx.fillStyle = `rgba(255, 240, 190, ${0.3 * (1 - since / 0.14)})`; ctx.fillRect(0, 0, width, height); }
+    const reach = m.characterHeight * 1.9;
+    ctx.save(); ctx.translate(renderer.screenX(j.strike_x), m.groundY); ctx.scale(1, 0.2); ctx.globalAlpha = 1 - since / 0.45;
+    ctx.fillStyle = glow(ctx, reach, '255, 214, 90', 0.6); ctx.beginPath(); ctx.arc(0, 0, reach, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
   if (j.strike_tick == null) return;
   const x = cloudPlace(renderer, state, previous, alpha).x, r = renderer.config.balance.boss_macron.jupiter.radius_units * m.pixelsPerUnit;
   const charge = Math.min(1, Math.max(0, (tick - j.lock_tick) / (j.strike_tick - j.lock_tick)));
@@ -50,35 +63,59 @@ export function drawJupiterBack(renderer, state, previous, alpha) {
   ctx.restore();
 }
 
-/** Devant les personnages : le nuage et Macron allongé, l’éclair, l’impact. Renvoie la place de sa tête (pour ses bulles). */
+/** Lueur ronde autour de l’origine. */
+function glow(ctx, radius, rgb, opacity) {
+  const light = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  light.addColorStop(0, `rgba(${rgb}, ${opacity})`); light.addColorStop(1, `rgba(${rgb}, 0)`);
+  return light;
+}
+/** Pose selon le moment : il monte, file, fait naître l’éclair, le brandit, le lance, puis rit quand le nuage se recharge. */
+function poseAt(j, tick, hz, since, charge, bolts) {
+  if (j.land_tick != null || tick < j.storm_tick) return POSE.ride;
+  if (j.strike_tick != null) return charge < 0.3 ? POSE.summon : j.strike_tick - tick > 0.1 * hz ? POSE.aim : POSE.throw;
+  if (since < 0.3) return POSE.empty;
+  if (j.gliding) return POSE.wind;
+  if (j.shots >= bolts && since < 1.9) return POSE.laugh;
+  return !reducedMotion() && Math.floor(tick / hz * 2.5) % 2 ? POSE.wind : POSE.calm;
+}
+
+/** Devant les personnages : l’éclair, l’impact, puis le nuage et Macron debout dessus. Renvoie la place de sa tête (pour ses bulles). */
 export function drawJupiterFront(renderer, state, previous, alpha) {
   const j = state.boss.jupiter;
   if (!j) return null;
   const { ctx, metrics: m } = renderer, hz = renderer.config.balance.simulation_architecture.fixed_tick_hz, tick = state.tick + alpha;
-  const effects = sheet(renderer, 'boss-jupiter-effets'), poses = sheet(renderer, 'boss-macron-jupiter');
+  const clouds = sheet(renderer, 'boss-jupiter-nuage'), lightning = sheet(renderer, 'boss-jupiter-foudre'), poses = sheet(renderer, 'boss-macron-jupiter');
   const { x, y, shown } = cloudPlace(renderer, state, previous, alpha), h = m.characterHeight, since = j.last_strike_tick == null ? 9 : (tick - j.last_strike_tick) / hz;
-  const cloudWidth = h * 1.75, cloudHeight = cloudWidth * CLOUD[3] / CLOUD[2];
-  if (effects && since < 0.45) {
+  const charge = j.strike_tick == null ? Math.max(0, 1 - since / 0.35) : Math.min(1, Math.max(0, (tick - j.lock_tick) / (j.strike_tick - j.lock_tick)));
+  const cloudWidth = h * 1.4, cloudHeight = cloudWidth * CLOUDS[0][3] / CLOUDS[0][2], cloudTop = y - cloudHeight * CLOUD_SEAT, side = j.facing || 1;
+  if (lightning && since < 0.45) {
     const strikeX = renderer.screenX(j.strike_x), ground = m.groundY + h * 0.03;
-    if (since < 0.22) {
-      const top = y + cloudHeight * 0.3, length = ground - top, boltWidth = Math.min(length * BOLT[2] / BOLT[3], h * 0.8);
-      ctx.save(); ctx.globalAlpha = 1 - Math.max(0, since - 0.12) / 0.1;
-      ctx.drawImage(effects, ...BOLT, strikeX - boltWidth * BOLT_TIP, top, boltWidth, length); ctx.restore();
+    if (since < 0.24) {
+      // Un dessin différent à chaque éclair, parfois retourné.
+      const [sx, sy, w, height, tip] = BOLTS[j.shots % BOLTS.length], top = cloudTop + cloudHeight * 0.6, length = ground - top, stretch = length / height * 1.5;
+      ctx.save(); ctx.translate(strikeX, top); ctx.scale(Math.floor(j.last_strike_tick / 7) % 2 ? -1 : 1, 1); ctx.globalAlpha = 1 - Math.max(0, since - 0.12) / 0.12;
+      ctx.drawImage(lightning, sx, sy, w, height, -tip * stretch, 0, w * stretch, length); ctx.restore();
     }
-    const width = h * (1.15 + since * 0.8), impactHeight = width * IMPACT[3] / IMPACT[2];
+    const [sx, sy, w, height] = IMPACTS[since < 0.2 ? 0 : 1], k = h * 1.5 / IMPACTS[0][2] * (since < 0.2 ? 0.8 + since : 1);
     ctx.save(); ctx.globalAlpha = 1 - (since / 0.45) ** 2;
-    ctx.drawImage(effects, ...IMPACT, strikeX - width / 2, ground - impactHeight, width, impactHeight); ctx.restore();
+    ctx.drawImage(lightning, sx, sy, w, height, strikeX - w * k / 2, ground - height * k, w * k, height * k); ctx.restore();
   }
   ctx.save(); ctx.globalAlpha = shown;
-  if (effects) ctx.drawImage(effects, ...CLOUD, x - cloudWidth / 2, y - cloudHeight * CLOUD_SEAT, cloudWidth, cloudHeight);
-  const pose = POSES[j.land_tick != null ? 3 : since < 0.4 ? 2 : j.strike_tick != null ? 1 : 0], k = h * POSE_SCALE;
-  if (poses) { const [sx, sy, w, ph, ax, ay] = pose; ctx.drawImage(poses, sx, sy, w, ph, x + (sx - ax) * k, y + (sy - ay) * k, w * k, ph * k); }
-  ctx.restore();
-  // Éclairs restants, au bord du nuage : le joueur sait combien il en reste à éviter.
-  const left = renderer.config.balance.boss_macron.jupiter.bolts - j.shots;
-  if (effects && j.land_tick == null) for (let i = 0; i < left; i++) {
-    const height = h * 0.34, width = height * Math.max(0.5, BOLT[2] / BOLT[3]);
-    ctx.drawImage(effects, ...BOLT, x + (i - (left - 1) / 2) * h * 0.26 - width / 2, y + cloudHeight * 0.32, width, height);
+  // Lumière dorée derrière lui : discrète, plus vive pendant la charge.
+  ctx.save(); ctx.translate(x, y - h * 0.4); ctx.fillStyle = glow(ctx, h * 0.95, '255, 205, 80', 0.2 + 0.4 * charge);
+  ctx.beginPath(); ctx.arc(0, 0, h * 0.95, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  // Le nuage respire, et tremble à peine quand il est chargé.
+  const still = reducedMotion(), breath = still ? 0 : Math.sin(tick / hz * 2.2) * 0.02, shake = still || j.strike_tick == null ? 0 : Math.sin(tick * 1.9) * h * 0.012 * charge;
+  if (clouds) {
+    const width = cloudWidth * (1 + breath), height = cloudHeight * (1 - breath), place = [x + shake - width / 2, y - height * CLOUD_SEAT, width, height];
+    ctx.drawImage(clouds, ...CLOUDS[0], ...place);
+    if (charge > 0.02) { ctx.globalAlpha = shown * charge * (still ? 0.8 : 0.8 + 0.2 * Math.sin(tick * 0.9)); ctx.drawImage(clouds, ...CLOUDS[1], ...place); ctx.globalAlpha = shown; }
   }
-  return { x: x - h * 0.35, y: y - h * 0.72 };
+  if (poses) {
+    const index = poseAt(j, tick, hz, since, charge, renderer.config.balance.boss_macron.jupiter.bolts), k = h * POSE_SCALE, sx = index % 4 * CELL_W, row = Math.floor(index / 4);
+    ctx.translate(x + shake, y); ctx.scale(side, 1);
+    ctx.drawImage(poses, sx, row * 482.67, CELL_W, 410, (sx - POSE_FEET[index]) * k, -FEET * k, CELL_W * k, 410 * k);
+  }
+  ctx.restore();
+  return { x: x - h * 0.1, y: y - h * 0.85 };
 }

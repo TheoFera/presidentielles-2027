@@ -1,0 +1,5 @@
+L'image 2 montre l'éclair d'or effilé et l'impact en étoile validés par l'auteur : reprends ce style, sans personnage, sans nuage, sans décor.
+5 objets sur UNE SEULE rangée, format 2172×1086, 5 zones de gauche à droite, chaque objet entier dans sa zone, marges transparentes nettes :
+(1), (2), (3) dans la moitié gauche, une colonne de 362 px chacun : 3 éclairs d'or VERTICAUX tous DIFFÉRENTS, longs (environ 1000 px de haut, même hauteur tous les trois), FINS et EFFILÉS comme une lance, cœur blanc, bords or, fin contour noir, quelques petites ramifications, pointe en BAS ; la pointe du bas est à la verticale du haut de l'éclair ;
+(4) puis un GRAND impact de foudre au sol (environ 560 px de large) : gerbe d'étincelles dorées en étoile, cœur blanc, qui jaillit vers le haut, base PLATE et horizontale ;
+(5) à l'extrême droite un impact plus PETIT (environ 320 px de large) qui se dissipe : pointes plus courtes, quelques étincelles détachées tout près, base plate à la même hauteur que (4).

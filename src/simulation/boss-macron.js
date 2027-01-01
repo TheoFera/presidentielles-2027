@@ -4,7 +4,7 @@
 //  2. Dans le palais : « En même temps », Attal entre par la porte de gauche et Retailleau par celle de
 //     droite, et ils combattent ensemble pendant que
 //     Macron, sur son nuage (« Jupiter »), lance des éclairs. Les deux ministres battus, il redescend et se bat en
-//     duel : il souffle d’abord sa poudre de perlimpinpin, qui inverse les commandes du joueur jusqu’à la fin.
+//     duel : il souffle d’abord sa poudre de perlimpinpin, qui inverse les commandes du joueur 10 s, et recommence après 6 s de répit.
 //  3. Haut du perron : Brigitte défend Macron caché derrière le vase, baffes armées qui font tomber du perron.
 // Brigitte battue : l’hélicoptère se pose, Macron s’enfuit en criant « On se reverra ! ».
 // Entre les phases, des scènes jouées par les personnages eux-mêmes (marches, entrées par les portes, fondus).
@@ -729,7 +729,7 @@ export class BossMatch {
     Object.assign(macron, { boss_hidden: true, axis: 0, moving: false, dash_active: false });
     macron.combat = { ...combatState(), height: 0 };
     b.powder = null;
-    b.jupiter = { x: macron.x, start: s.tick, storm_tick: s.tick + this.secondsToTicks(r.rise_seconds), shots: 0,
+    b.jupiter = { x: macron.x, facing: -1, start: s.tick, storm_tick: s.tick + this.secondsToTicks(r.rise_seconds), shots: 0,
       gliding: false, lock_tick: null, strike_tick: null, last_strike_tick: null, descend_tick: null, land_tick: null, land_x: null, from_x: null };
     this.emit('BossJupiter', { x: macron.x });
     this.updateSegments(macron, null);
@@ -773,6 +773,7 @@ export class BossMatch {
         if (j.last_strike_tick != null && s.tick - j.last_strike_tick < this.secondsToTicks(pause)) return;
         if (j.shots >= r.bolts) j.shots = 0;
         j.gliding = true;
+        j.facing = Math.sign(player.x - j.x) || j.facing;
       }
       // Bien plus rapide que le joueur : il est toujours rattrapé. Arrivé au-dessus de lui, le nuage ne bouge plus.
       const goal = Math.max(bounds.min, Math.min(bounds.max, player.x)), step = r.follow_speed / this.hz;
@@ -795,11 +796,17 @@ export class BossMatch {
     this.emit('BossLightning', { x: j.x });
   }
   /** Duel : à peine redescendu, Macron souffle sa poudre (le vrai ultime). Dès qu’elle atteint le joueur, ou retombe,
-   * ses commandes restent inversées jusqu’à la fin du duel (choix de Théo). */
+   * ses commandes sont inversées 10 s, puis normales 6 s ; Macron recommence alors, jusqu’à la fin du duel (choix de Théo). */
   updatePowderDuel(sim, macron, player) {
     const s = this.state, w = s.boss.powder;
     if (!w || !macron || macron.boss_hidden) return;
-    if (w.done) { player.combat.confused_until_tick = s.tick + this.secondsToTicks(60); return; }
+    if (w.done) {
+      macron.special_charge = 0; // jamais de poudre en dehors du rythme prévu
+      if (s.tick < w.next_tick) return;
+      // Il finit son geste en cours avant de souffler de nouveau.
+      if (airborne(macron) || macron.combat.attack_id || macron.combat.stun_ticks || macron.dash_active) return;
+      Object.assign(w, { done: false, power_id: null });
+    }
     macron.combat.invulnerable_until_tick = s.tick + 1;
     const power = s.powers.find(p => p.id === w.power_id);
     if (!w.power_id) {
@@ -812,9 +819,9 @@ export class BossMatch {
     }
     if (power && !power.launched) macron.facing = Math.sign(player.x - macron.x) || macron.facing;
     if (power && !power.hit_ids.includes(player.id)) return;
-    w.done = true;
+    Object.assign(w, { done: true, next_tick: s.tick + this.secondsToTicks(this.rules.powder_confused_seconds + this.rules.powder_rest_seconds) });
     if (!power) { player.combat.confused_tick = s.tick; player.axis = 0; this.emit('CandidateConfused', { candidate_id: macron.id, target_id: player.id }); }
-    player.combat.confused_until_tick = s.tick + this.secondsToTicks(60);
+    player.combat.confused_until_tick = s.tick + this.secondsToTicks(this.rules.powder_confused_seconds);
   }
   /** Brigitte : marche vers le joueur, arme sa baffe (main qui brille), puis frappe en avançant d’un pas.
    * La baffe est un vrai coup du moteur : mêmes poses que les coups des autres candidats (armer, frapper, revenir). */

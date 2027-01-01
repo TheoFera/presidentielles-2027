@@ -229,7 +229,7 @@ test('Phase 2, Jupiter : trois éclairs qu’on esquive en bougeant, puis une pa
   assert.ok(storm(false) >= r.damage * 2, 'immobile, on les prend');
 });
 
-test('Phase 2, duel : Macron souffle sa poudre en redescendant, la gauche et la droite restent inversées jusqu’à la fin', () => {
+test('Phase 2, duel : Macron souffle sa poudre en redescendant, 10 s de commandes inversées, 6 s normales, puis il recommence', () => {
   for (const dodge of [false, true]) {
     const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
     enterPalais(match); beatMinisters(match);
@@ -240,11 +240,18 @@ test('Phase 2, duel : Macron souffle sa poudre en redescendant, la gauche et la 
       match.step(); powder ||= s.powers.some(q => q.kind === 'POWDER' && q.owner_id === macron.id);
     }
     assert.ok(powder && s.boss.powder.done, 'la poudre part tout de suite');
-    // Bien plus long que l’effet normal (4 s) : les commandes sont toujours inversées.
-    for (let i = 0; i < hz * 12; i++) { p.debate_hp = 100; p.x = 14; macron.x = 24; match.step(); }
-    p.combat = { ...p.combat, stun_ticks: 0, knockback_velocity: 0, attack_id: null, knockdown_tick: null };
-    match.step([{ type: 'Move', candidateId: p.id, axis: 1 }]);
-    assert.equal(p.axis, -1);
+    // Trois cycles : chaque seconde, le sens réellement suivi quand on tient la droite.
+    const turns = []; let confused = true, since = s.tick;
+    for (let i = 0; i < hz * 50; i++) {
+      p.debate_hp = macron.debate_hp = 95; p.x = 14; macron.x = 20; p.combat.stun_ticks = 0;
+      if (dodge) p.combat.invulnerable_until_tick = s.tick + 5;
+      match.step([{ type: 'Move', candidateId: p.id, axis: 1 }]);
+      const now = p.combat.confused_until_tick > s.tick;
+      if (now !== confused) { turns.push(Math.round((s.tick - since) / hz)); confused = now; since = s.tick; }
+      else assert.equal(p.axis, now ? -1 : 1);
+    }
+    assert.deepEqual([turns[0], turns[2]], [10, 10]);
+    assert.ok([turns[1], turns[3]].every(rest => rest >= 6 && rest <= 9), `répit : ${turns}`);
     // Macron ne remonte plus sur son nuage ; battu, il s’enfuit et les commandes reviennent.
     macron.combat.invulnerable_until_tick = -1; macron.debate_hp = 0.5; match.step();
     assert.equal(s.boss.jupiter, null);
