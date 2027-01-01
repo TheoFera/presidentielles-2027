@@ -7,6 +7,7 @@ Les décors, Brigitte et l'hélicoptère sont construits d'après de vraies phot
 - `base.sh`, `planche.sh`, `relancer.sh` : copies de `../nouveaux-candidats/`. `CONSIGNE=consigne-poses ./planche.sh …` dessine de nouvelles poses au format d'une planche officielle.
 - Pouvoirs de Macron jouable (dans `assets/images/pouvoirs/`, 2172×724) : `macron-poudre-v1` (sort la poudre, gonfle les joues, souffle, s'époussette) et `macron-jupiter-v1` (allongé : détendu, brandit l'éclair, le lance, rit), 4 figures chacune, `CONSIGNE=consigne-poses`.
 - Leurs effets (même dossier) : `jupiter-effets-v1` (nuage, éclair, impact) et `poudre-effets-v1` (3 bouffées, couronne d'étoiles), `CONSIGNE=consigne-effets ./planche.sh NOM macron-base-v2.png wave-v2.png`.
+- Boss sur son nuage, « dieu Jupiter » (proposition B retenue, `assets/images/pouvoirs/`) : `macron-jupiter-dieu-v1` (2172×1448, 8 poses 4×2, regard vers le bas, `CONSIGNE=consigne-poses`), `jupiter-nuage-v2` (calme, chargé) et `jupiter-foudre-v1` (3 éclairs, 2 impacts), `CONSIGNE=consigne-effets`, avec `macron-base-v2.png` et `nuage/proposition-B.png` en images jointes (`jupiter-nuage-v2` : premier essai `nuage/jupiter-nuage-v1-essai.png` joint à la place de la proposition).
 - `lot2.sh` : la deuxième série (planches de Brigitte, Macron, hélico).
 - `nuage.sh proposition-A` (B, C) : propositions de dessin pour Macron sur son nuage en phase 2 (orage, dieu Jupiter, nonchalant), dans `nuage/`. Simples concepts, non intégrés au jeu.
 

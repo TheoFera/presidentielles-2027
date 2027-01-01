@@ -1,0 +1,4 @@
+L'image 2 montre le nuage aux bords dorés validé par l'auteur (en haut au centre) : reprends ce genre de nuage, sans le personnage, sans les rayons, sans le décor.
+2 objets sur UNE SEULE rangée, format 2172×724, un par moitié d'image (1086×724), centrés dans leur moitié, rien ne dépasse, au moins 50 px de marge transparente :
+(1) à gauche, nuage CALME : gros nuage blanc moelleux, bordé de volutes dorées, contour noir épais, dessus assez PLAT pour qu'un personnage s'y tienne debout, environ 2,2 fois plus large que haut (environ 940×430) ;
+(2) à droite, le MÊME nuage CHARGÉ : exactement la même silhouette, la même taille, les mêmes volutes et la même hauteur dans l'image, mais l'intérieur est illuminé d'or et parcouru de petits arcs électriques qui restent À L'INTÉRIEUR de la silhouette.
