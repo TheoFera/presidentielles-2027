@@ -783,7 +783,7 @@ export class BossMatch {
         j.gliding = true;
         j.facing = Math.sign(player.x - j.x) || j.facing;
       }
-      // Bien plus rapide que le joueur : il est toujours rattrapé. Arrivé au-dessus de lui, le nuage ne bouge plus.
+      // Un peu plus rapide que le joueur à pied (4,4) : il finit par le rattraper, mais courir fait gagner du temps. Arrivé au-dessus de lui, le nuage ne bouge plus.
       const goal = Math.max(bounds.min, Math.min(bounds.max, player.x)), step = r.follow_speed / this.hz;
       j.x += Math.max(-step, Math.min(step, goal - j.x)); macron.x = j.x;
       if (Math.abs(goal - j.x) > 0.05) return;

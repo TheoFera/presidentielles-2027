@@ -52,8 +52,8 @@ export function drawJupiterBack(renderer, state, previous, alpha) {
   if (j.strike_tick == null) return;
   const x = cloudPlace(renderer, state, previous, alpha).x, r = renderer.config.balance.boss_macron.jupiter.radius_units * m.pixelsPerUnit;
   const charge = Math.min(1, Math.max(0, (tick - j.lock_tick) / (j.strike_tick - j.lock_tick)));
-  // Jaune pendant la charge, puis il clignote : la foudre tombe.
-  const urgent = charge > 0.45, color = !urgent ? '#ffd24a' : Math.floor(state.tick / 4) % 2 ? '#ffffff' : '#ff5a3c';
+  // Jaune pendant la charge, puis il clignote la dernière demi-seconde : la foudre tombe.
+  const urgent = (j.strike_tick - tick) / renderer.config.balance.simulation_architecture.fixed_tick_hz < 0.55, color = !urgent ? '#ffd24a' : Math.floor(state.tick / 4) % 2 ? '#ffffff' : '#ff5a3c';
   ctx.save(); ctx.translate(x, m.groundY); ctx.scale(1, 0.24);
   ctx.fillStyle = urgent ? 'rgba(255, 90, 60, .4)' : 'rgba(255, 210, 74, .22)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
   // Un second cercle se resserre jusqu’au moment de la foudre.

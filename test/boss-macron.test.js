@@ -217,7 +217,7 @@ test('Phase 2, Jupiter : trois éclairs qu’on esquive en bougeant, puis une pa
     enterPalais(match);
     const p = match.playerFighter, hp = p.debate_hp, strikes = []; let away = 0;
     // Seul l'orage est mesuré : les ministres sont immobiles, loin du joueur.
-    for (let i = 0; i < hz * 14; i++) {
+    for (let i = 0; i < hz * 20; i++) {
       [BOSS_IDS.attal, BOSS_IDS.retailleau].forEach((id, k) => { const c = find(match, id); c.x = k ? 27 : 1; c.debate_hp = 100; c.combat.stun_ticks = 5; });
       const j = s.boss.jupiter, locked = j.strike_tick != null && s.tick >= j.lock_tick, last = j.last_strike_tick;
       away = locked ? away || (p.x < 14 ? 1 : -1) : 0;
@@ -265,7 +265,7 @@ test('Phase 2, duel : Macron souffle sa poudre en redescendant, 10 s de commande
   }
 });
 
-test('Phase 2, Jupiter : le nuage rejoint vite le joueur, s’arrête, charge, puis lance l’éclair', () => {
+test('Phase 2, Jupiter : le nuage rejoint le joueur, s’arrête, charge, puis lance l’éclair', () => {
   const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state, r = config.balance.boss_macron.jupiter;
   enterPalais(match);
   const p = match.playerFighter; let charges = 0;
