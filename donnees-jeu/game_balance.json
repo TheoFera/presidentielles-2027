@@ -1242,7 +1242,7 @@
     "continue_seconds": 2.6,
     "macron_hp": { "perron": 90, "palais": 95 },
     "brigitte_hp": 150,
-    "max_attackers": 4, "crowd_gap_units": 1.8, "minister_damage_ratio": 0.35,
+    "max_attackers": 4, "crowd_gap_units": 1.8, "minister_damage_ratio": 0.35, "duel_heal": 30,
     "powder_confused_seconds": 10, "powder_rest_seconds": 6,
     "waiting_distance_units": 3.5,
     "crs_waves": [2, 3, 4], "crs_damage": 4, "crs_cooldown_seconds": 1.8, "crs_run_speed": 8, "wait_seconds": 1,

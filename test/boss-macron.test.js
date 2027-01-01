@@ -232,17 +232,11 @@ test('Phase 2, Jupiter : trois éclairs qu’on esquive en bougeant, puis une pa
   assert.ok(storm(false) >= r.damage * 2, 'immobile, on les prend');
 });
 
-test('Phase 2, duel : Macron souffle sa poudre en redescendant, 10 s de commandes inversées, 6 s normales, puis il recommence', () => {
+test('Phase 2, duel : 10 s de commandes inversées, 6 s normales, puis il recommence', () => {
   for (const dodge of [false, true]) {
     const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
     enterPalais(match); beatMinisters(match);
     const p = match.playerFighter, macron = find(match, BOSS_IDS.macron);
-    let powder = false;
-    for (let i = 0; i < hz * 4 && !s.boss.powder.done; i++) {
-      p.debate_hp = 100; if (dodge) p.combat.invulnerable_until_tick = s.tick + 5;
-      match.step(); powder ||= s.powers.some(q => q.kind === 'POWDER' && q.owner_id === macron.id);
-    }
-    assert.ok(powder && s.boss.powder.done, 'la poudre part tout de suite');
     // Trois cycles : chaque seconde, le sens réellement suivi quand on tient la droite.
     const turns = []; let confused = true, since = s.tick;
     for (let i = 0; i < hz * 50; i++) {
@@ -280,18 +274,33 @@ test('Phase 2, Jupiter : le nuage rejoint le joueur, s’arrête, charge, puis l
   assert.ok(charges >= 3);
 });
 
-test('Avant le duel : Macron et le joueur sont replacés face à face, à distance, et le combat attend le joueur', () => {
-  for (const x of [4, 14, 26]) {
-    const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state;
+test('Avant le duel : face à face, deux répliques, la poudre, + 30 PV, puis rien ne bouge avant un nouveau geste du joueur', () => {
+  for (const [x, hp] of [[4, 20], [14, 50], [26, 90]]) {
+    const match = new BossMatch(config, player, { seed: 6, startAt: 'palais' }), s = match.state, r = config.balance.boss_macron;
     enterPalais(match);
-    const p = match.playerFighter, macron = find(match, BOSS_IDS.macron);
+    const p = match.playerFighter, macron = find(match, BOSS_IDS.macron), hold = { type: 'Move', candidateId: p.id, axis: 1 };
     for (const id of [BOSS_IDS.attal, BOSS_IDS.retailleau]) find(match, id).debate_hp = 0;
-    p.x = x; let guard = 0, from = null;
-    while (!s.boss.waiting && guard++ < hz * 10) { p.debate_hp = 100; match.step(); if (s.boss.scene?.id === 'duel') from ??= s.tick; }
-    assert.ok(s.boss.waiting && s.tick - from >= hz * 3, 'le temps de souffler');
-    assert.ok(Math.abs(Math.abs(macron.x - p.x) - 2 * config.balance.boss_macron.jupiter.landing_distance_units) < 0.2, `écart ${macron.x - p.x}`);
+    p.x = x; let guard = 0, powder = false; const lines = [];
+    while (s.boss.scene?.id !== 'duel' && guard++ < hz * 5) { p.debate_hp = hp; match.step(); }
+    // Il martèle Frapper et garde la flèche enfoncée : la scène se joue quand même en entier.
+    while (!s.boss.waiting && guard++ < hz * 15) {
+      match.step([hold, { type: 'PressAttack', candidateId: p.id }]);
+      const line = s.boss.scene?.lines.find(l => s.tick >= l.from && s.tick < l.to)?.text;
+      if (line && !lines.includes(line)) lines.push(line);
+      powder ||= s.powers.some(q => q.kind === 'POWDER' && q.owner_id === macron.id);
+    }
+    assert.deepEqual(lines, ['La droite, la gauche après tout…', 'C’est de la poudre de perlimpinpin !']);
+    assert.ok(powder, 'on voit la poudre'); assert.equal(Math.round(p.debate_hp), Math.min(100, hp + r.duel_heal));
+    assert.ok(Math.abs(Math.abs(macron.x - p.x) - 2 * r.jupiter.landing_distance_units) < 0.2, `écart ${macron.x - p.x}`);
     assert.equal(p.facing, Math.sign(macron.x - p.x)); assert.equal(macron.facing, -p.facing); assert.equal(macron.boss_hidden, false);
-    run(match, hz * 2); assert.equal(s.powers.length, 0, 'rien ne part avant le premier geste');
+    const at = macron.x;
+    for (let i = 0; i < hz * 3; i++) match.step([hold]);
+    assert.ok(s.boss.waiting, 'une flèche restée enfoncée ne lance pas le combat');
+    run(match, hz * 20);
+    assert.ok(s.boss.waiting && macron.x === at && !s.powers.length);
+    match.step([hold]);
+    assert.equal(s.boss.waiting, null);
+    assert.ok(Math.abs(p.combat.confused_until_tick - s.tick - r.powder_confused_seconds * hz) <= 1, 'les 10 s partent du premier geste');
   }
 });
 
