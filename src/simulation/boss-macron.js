@@ -4,7 +4,7 @@
 //  2. Dans le palais : « En même temps », Attal entre par la porte de gauche et Retailleau par celle de
 //     droite, et ils combattent ensemble pendant que
 //     Macron, sur son nuage (« Jupiter »), lance des éclairs. Les deux ministres battus, il redescend et se bat en
-//     duel : il souffle d’abord sa poudre de perlimpinpin, qui inverse les commandes du joueur 10 s, et recommence après 6 s de répit.
+//     duel : sa poudre de perlimpinpin, soufflée pendant la scène, inverse les commandes du joueur 10 s, et il recommence après 6 s de répit.
 //  3. Haut du perron : Brigitte défend Macron caché derrière le vase, baffes armées qui font tomber du perron.
 // Brigitte battue : l’hélicoptère se pose, Macron s’enfuit en criant « On se reverra ! ».
 // Entre les phases, des scènes jouées par les personnages eux-mêmes (marches, entrées par les portes, fondus).
@@ -65,6 +65,9 @@ const PALAIS_CENTER = 14, HELPER_GAP = 6.6;
 /** Vitesse de marche des candidats (unités par seconde). */
 const WALK = 4.4;
 
+/** Scène du duel : le joueur reprend ses PV (`duel_heal`) entre ces deux instants, en secondes. */
+const DUEL_HEAL = { from: 2, to: 6.8 };
+
 /** Scènes : répliques (qui, texte, début, durée en secondes) et actions minutées des personnages.
  * `next` : 'fight' (début de phase), 'resume' (reprise du combat en cours), 'won', 'lost' ou une autre scène. */
 const SCENES = {
@@ -116,10 +119,17 @@ const SCENES = {
     [3.8, m => m.startJupiter(m.macron)],
   ], next: 'fight' },
   // Les deux ministres battus : Macron redescend de son nuage pendant que le joueur recule à sa place, face à lui et à
-  // distance ; puis on attend le premier geste du joueur, comme au début d’une phase.
-  duel: { map: 'palais', duration: 3.2, lines: [], cues: [
+  // distance. Il lance ses deux répliques et souffle sa poudre pendant que le joueur reprend 30 PV ; puis tout s’arrête et on
+  // attend le premier geste du joueur : c’est lui qui lance le combat (déroulé choisi par Théo, 01/01).
+  duel: { map: 'palais', duration: 7.2, lines: [
+    ['macron', 'La droite, la gauche après tout…', DUEL_HEAL.from, 2.3],
+    ['macron', 'C’est de la poudre de perlimpinpin !', 4.5, 2.4],
+  ], cues: [
     [0, m => m.startDuel()],
-  ], next: 'resume' },
+    [5, m => m.blowPowder()],
+    [6.2, m => m.confusePlayer()],
+    [6.6, m => { m.macron.scripted_guard = true; }],
+  ], fresh_gesture: true, next: 'resume' },
   // Macron s’enfuit dehors en appelant Brigitte ; ses renforts repartent par leur porte.
   sortie_palais: { map: 'palais', duration: 3.4, cinema: true, lines: [
     ['macron', 'Brigitte ! BRIGITTE !', 0.8, 1.8],
@@ -448,8 +458,8 @@ export class BossMatch {
   }
   skipLine() {
     const s = this.state, scene = s.boss.scene;
-    // La réplique de fin de phase 1 se joue toujours en entier : les derniers coups du joueur la coupaient.
-    if (!scene || scene.id === 'vague' || scene.id === 'vers_palais' || scene.id === 'intro' && s.tick - scene.started_tick < this.secondsToTicks(5.4)) return;
+    // Les répliques de fin de phase 1 et d’avant le duel se jouent toujours en entier : les derniers coups du joueur les coupaient.
+    if (!scene || ['vague', 'vers_palais', 'duel'].includes(scene.id) || scene.id === 'intro' && s.tick - scene.started_tick < this.secondsToTicks(5.4)) return;
     // Le coup qui gagne une phase est souvent suivi d’autres frappes : la première seconde d’une scène ne se passe pas.
     if (s.tick - scene.started_tick < this.secondsToTicks(1)) return;
     // Ni pendant une marche ou un fondu : avancer d’un coup ferait disparaître tout le monde sans transition.
@@ -481,7 +491,7 @@ export class BossMatch {
     this.perronFooting(grounded);
     this.updateScripts();
     this.pushPlayerByCrs();
-    if (scene.id === 'duel') this.updateJupiterLanding();
+    if (scene.id === 'duel') { this.updateJupiterLanding(); this.healBeforeDuel(); this.holdPowder(); }
     if (SCENES[scene.id].fade_on_player_exit && (this.playerFighter?.boss_alpha ?? 1) <= 0) this.fadeOutScene();
     if (s.tick < scene.end_tick) return;
     s.boss.scene = null;
@@ -495,12 +505,15 @@ export class BossMatch {
     s.phase = 'FIGHT';
     // On attend le joueur : au moins une seconde pour comprendre,
     // puis le combat part à son premier geste (gauche, droite, frapper, sauter…).
-    s.boss.waiting = { next: scene.next, min_tick: s.tick + this.secondsToTicks(this.rules.wait_seconds ?? 1) };
+    s.boss.waiting = { next: scene.next, min_tick: s.tick + this.secondsToTicks(this.rules.wait_seconds ?? 1),
+      // Une flèche restée enfoncée depuis la scène ne compte pas : il faut un nouvel appui.
+      held: !!SCENES[scene.id].fresh_gesture };
     if (scene.next !== 'resume') s.boss.fight_started_tick = s.tick;
   }
   beginFight(next) {
     const s = this.state;
     s.boss.waiting = null;
+    this.holdPowder(); if (s.boss.powder) s.boss.powder.pending = false;
     // Même chose au premier geste : une charge commencée pendant l’attente ne reste pas bloquée.
     const p = this.playerFighter; if (p && !p.combat.attack_id) Object.assign(p.combat, { press_tick: null, press_delay_ticks: 0, charge_active: false, press_airborne: false });
     if (this.playerFighter) this.playerFighter.scripted_guard = false;
@@ -569,7 +582,8 @@ export class BossMatch {
       return;
     }
     if (s.boss.waiting) {
-      const go = commands.some(c => c.candidateId === s.local_candidate_id && (c.type === 'Move' ? !!c.axis : ['Attack', 'PressAttack', 'Jump', 'Dash', 'ActivateUltimate'].includes(c.type)));
+      if (!commands.some(c => c.candidateId === s.local_candidate_id && c.type === 'Move' && c.axis)) s.boss.waiting.held = false;
+      const go = commands.some(c => c.candidateId === s.local_candidate_id && (c.type === 'Move' ? !!c.axis && !s.boss.waiting.held : ['Attack', 'PressAttack', 'Jump', 'Dash', 'ActivateUltimate'].includes(c.type)));
       if (!go || s.tick < s.boss.waiting.min_tick) { this.idleStep(); return; }
       this.beginFight(s.boss.waiting.next);
     }
@@ -626,6 +640,7 @@ export class BossMatch {
   }
   idleStep() {
     const s = this.state;
+    this.holdPowder();
     for (const c of s.candidates) { c.axis = 0; c.moving = false; }
     for (const u of s.temporary_units) if (u.role === 'CRS' && !u.expired) { u.ready_tick = Math.max(u.ready_tick ?? 0, s.tick + 2); u.moving = false; u.combat.attack_id = null; }
     const grounded = this.groundedOnPerron();
@@ -776,6 +791,34 @@ export class BossMatch {
     Object.assign(macron, { boss_hidden: false, scripted_guard: true, facing: Math.sign(PALAIS_CENTER - macron.x) });
     s.boss.jupiter = null; s.boss.powder = { done: false, power_id: null };
     this.emit('BossJupiterLanded', { x: macron.x });
+  }
+  /** Scène du duel : le joueur reprend un peu de vie pendant les répliques de Macron. */
+  healBeforeDuel() {
+    const s = this.state, p = this.playerFighter, t = (s.tick - s.boss.scene.started_tick) / this.hz;
+    if (!p || p.is_ko) return;
+    const from = s.boss.scene.heal_from ??= p.debate_hp, done = Math.max(0, Math.min(1, (t - DUEL_HEAL.from) / (DUEL_HEAL.to - DUEL_HEAL.from)));
+    p.debate_hp = Math.min(p.debate_initial_hp, from + this.rules.duel_heal * done);
+  }
+  /** Scène du duel : Macron souffle la vraie poudre de son ultime. */
+  blowPowder() {
+    const s = this.state, macron = this.macron;
+    Object.assign(macron, { special_charge: 100, campaign_active: true, scripted_guard: false });
+    new DebateSimulation(this.config, s).applyCommand({ type: 'ActivateUltimate', candidateId: macron.id });
+    macron.special_charge = 0;
+  }
+  /** La poudre atteint le joueur : ses commandes s’inversent. Les 10 s ne sont comptées qu’à partir de son premier geste. */
+  confusePlayer() {
+    const s = this.state, player = this.playerFighter;
+    player.combat.confused_tick = s.tick; player.axis = 0;
+    s.boss.powder = { done: true, power_id: null, pending: true };
+    this.holdPowder();
+    this.emit('CandidateConfused', { candidate_id: BOSS_IDS.macron, target_id: player.id });
+  }
+  holdPowder() {
+    const s = this.state, w = s.boss.powder, r = this.rules;
+    if (!w?.pending) return;
+    this.playerFighter.combat.confused_until_tick = s.tick + this.secondsToTicks(r.powder_confused_seconds);
+    w.next_tick = s.tick + this.secondsToTicks(r.powder_confused_seconds + r.powder_rest_seconds);
   }
   /** Le nuage file droit au-dessus du joueur, s’arrête, charge (cercle au sol), puis l’éclair tombe droit dessous.
    * Il frappe tout le monde sous le nuage : attirer Attal ou Retailleau dessous les blesse aussi. */
