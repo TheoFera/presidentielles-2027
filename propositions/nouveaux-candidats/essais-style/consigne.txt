@@ -1,0 +1,15 @@
+Tâche : utilise ton outil intégré de génération d'images (image generation) pour REDESSINER le personnage de l'IMAGE 1 dans le style des IMAGES 2, 3 et 4. Crée UNE seule image.
+IMAGE 1 = un personnage d'un jeu vidéo satirique français. Garde EXACTEMENT : sa pose, l'orientation de son corps et de son regard, la taille de sa tête par rapport au corps, sa corpulence, ses vêtements et leurs couleurs, son cadrage. On doit reconnaître la même personne au premier coup d'œil.
+DÉFAUT À CORRIGER : dans l'IMAGE 1, le VISAGE et les CHEVEUX sont trop réalistes, presque photographiques (peau en dégradé, pores, barbe poil par poil, aucun trait dessiné). Ne conserve PAS ce rendu. Le corps est déjà dans le bon style.
+IMAGES 2, 3 et 4 = personnages officiels du même jeu, au style VOULU. Elles servent seulement au trait, jamais à la ressemblance, aux vêtements ou à la pose. Le visage doit sembler dessiné par le même illustrateur, le même jour :
+- contour extérieur noir, épais et continu, autour de la tête, de l'oreille, du cou et des mains ;
+- traits intérieurs à l'encre noire, nets et d'épaisseur variable : paupières, sourcils, aile du nez, bouche, pli du sourire, mâchoire, intérieur de l'oreille, rides si la personne en a ;
+- peau en APLATS : une couleur de base chaude, une seule ombre plus foncée à bord net, un petit reflet clair ; aucun dégradé photographique, aucun pore, aucun grain ;
+- yeux dessinés : blanc de l'œil net, iris simple, pupille noire, paupière encrée ;
+- cheveux et barbe en grosses mèches ou en masses dessinées, avec contour noir et quelques traits d'encre, jamais poil par poil ;
+- caricature bienveillante : accentue légèrement les traits marquants, sans déformer la personne.
+La même couleur de peau sur le visage, l'oreille, le cou et les mains.
+Personnage entier de la tête aux pieds, aucun morceau coupé, au moins 40 pixels vides autour. Fond totalement transparent, sans ombre au sol, sans halo, sans texte.
+Ensuite copie le PNG généré vers resultats/NOM.png (relatif au dossier courant). Vérifie avec Python/PIL que l'image a un vrai canal alpha (coins transparents) ; sinon détoure proprement (fond uni retiré, bords nets, sans halo) et enregistre avec alpha.
+Ne modifie aucun autre fichier. Réponds seulement par le chemin et les dimensions.
+PERSONNE :
